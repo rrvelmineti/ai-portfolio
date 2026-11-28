@@ -56,7 +56,7 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
      (no type labels in model context); year-only dates that keep their shape; a
      DB-enforced delete guard; `received -> masked` only with a privacy report (ADR 0012)
 5. **RAG mapping:** data dictionaries + approved mappings in pgvector; compare Gemini vs
-   Groq (free tiers only) on accuracy, cost and speed — **In review** (PR open)
+   Groq (free tiers only) on accuracy, cost and speed — **Done**
    - Held-out clients 11-13 frozen first; heuristics (ported) + e5 retrieval (pgvector)
      + one model call per file, combined with calibrated confidence; abstains when unsure;
      approvals feed retrieval (ADRs 0013, 0014; [results](docs/mapping-results.md))
