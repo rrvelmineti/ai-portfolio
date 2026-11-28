@@ -61,8 +61,10 @@ def system_user(session: Session, tenant: Tenant) -> User:
     return user
 
 
-def seed_demo_claims(session: Session, tenant_slug: str = DEMO_TENANT) -> dict[str, int]:
-    """Load the dictionary, clients and week-1 file metadata. The caller commits."""
+def seed_demo_claims(session: Session, tenant_slug: str = DEMO_TENANT, *,
+                     files: bool = True) -> dict[str, int]:  # fmt: skip
+    """Load the dictionary, clients and (with ``files``) week-1 file metadata. The caller
+    commits. ``files=False`` is for the local walkthrough, which ingests real contents."""
     tenant = session.scalar(select(Tenant).where(Tenant.slug == tenant_slug))
     if tenant is None:
         raise SeedError(f"tenant {tenant_slug!r} not found: run scripts/seed_demo.py first")
@@ -95,6 +97,8 @@ def seed_demo_claims(session: Session, tenant_slug: str = DEMO_TENANT) -> dict[s
                                            name=f"{profile.name} (synthetic)")  # fmt: skip
             counts["clients"] += 1
         client.date_format, client.amount_style = profile.date_format, profile.amount_style
+        if not files:
+            continue
         entry = week1[profile.number]
         exists = session.scalar(scope.apply(select(ClaimsFile.id), ClaimsFile).where(
             ClaimsFile.client_id == client.id, ClaimsFile.sha256 == entry["sha256"]))  # fmt: skip
