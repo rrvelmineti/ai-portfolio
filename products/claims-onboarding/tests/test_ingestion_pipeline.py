@@ -89,7 +89,8 @@ def test_accepted_file_is_stored_encrypted_with_encrypted_rows(
     assert [r.line for r in rows] == [2, 3, 4] and [r.duplicate_of for r in rows] == [None, None, 1]
     masked = [r.masked or [] for r in rows]  # Phase 4: masked copies, names replaced
     assert masked[0] == masked[2] and masked[0][1] != SENTINEL
-    assert len(masked[0][1]) == len(SENTINEL) and masked[0][2] == "10.00"
+    # default-deny: a formula cell means "Billed" isn't positively all amounts -> masked
+    assert len(masked[0][1]) == len(SENTINEL) and masked[0][2] != "10.00"
     assert masked[1][1] != "Ana Ruiz"
     plain = hashlib.sha256(canonical_row(["C1", SENTINEL, "10.00"])).hexdigest()
     assert rows[0].row_hash != plain and rows[0].hash_key == ingestion.hash_keys.current.key_id

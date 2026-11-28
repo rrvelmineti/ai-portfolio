@@ -39,6 +39,8 @@ def evaluate(synthetic_dir: Path = SYNTHETIC_DIR, *, hide_headers: bool = False)
     manifest = json.loads((synthetic_dir / "manifest.json").read_text("utf-8"))
     limits = Limits()
     tp = fp = fn = exact = 0
+    unmasked_pii: list[dict[str, str]] = []
+    default_masked: list[dict[str, str]] = []
     per_type: dict[str, Counter[str]] = {}
     mistakes: list[dict[str, str]] = []
     rows = 0
@@ -60,6 +62,10 @@ def evaluate(synthetic_dir: Path = SYNTHETIC_DIR, *, hide_headers: bool = False)
             tp += is_pii and predicted_pii
             fp += predicted_pii and not is_pii
             fn += is_pii and not predicted_pii
+            if is_pii and not cls.masked:
+                unmasked_pii.append({"file": entry["path"], "header": header, "type": expected})
+            if not is_pii and cls.type == "UNCLASSIFIED":
+                default_masked.append({"file": entry["path"], "header": header})
             if is_pii and cls.type == expected:
                 exact += 1
             if cls.type == expected:
@@ -80,6 +86,11 @@ def evaluate(synthetic_dir: Path = SYNTHETIC_DIR, *, hide_headers: bool = False)
         "precision": _ratio(tp, tp + fp),
         "recall": _ratio(tp, tp + fn),
         "type_accuracy": _ratio(exact, tp + fn),
+        "pii_columns_unmasked": len(unmasked_pii),
+        "unmasked_pii": unmasked_pii,
+        "non_pii_columns": sum(c["columns"] for t, c in per_type.items() if t == "NONE"),
+        "non_pii_masked_by_default": len(default_masked),
+        "default_masked": default_masked,
         "per_type": {
             t: {"columns": c["columns"], "exact": _ratio(c["exact"], c["columns"])}
             for t, c in sorted(per_type.items())
