@@ -24,6 +24,7 @@ from claims_onboarding.models import (
     RuleResult,
     Severity,
 )
+from claims_onboarding.privacy import service as privacy
 from claims_onboarding.service import FourEyesViolation, GuardFailed
 from claims_onboarding.status import InvalidTransition
 from sqlalchemy import select, text
@@ -69,7 +70,15 @@ def _move(
     reason: str | None = None,
 ) -> None:
     for target in targets:
+        if target == FileStatus.MASKED:
+            _privacy_report(session, org, file)
         service.transition(session, org.scope, actor or org.analyst, file.id, target, reason=reason)
+
+
+def _privacy_report(session: Session, org: Org, file: ClaimsFile) -> None:
+    """A values-free stand-in for the report the masking pipeline writes."""
+    privacy.save_report(session, org.scope, org.analyst, file,
+                        {"rows": 0, "columns": [], "masked_counts": {}})  # fmt: skip
 
 
 def _approve_all(session: Session, org: Org, file: ClaimsFile, approver: User) -> None:
@@ -281,17 +290,15 @@ def test_blocker_rules_that_passed_dont_block(session: Session, org_a: Org) -> N
     _move(session, org_a, file, FileStatus.READY_FOR_SIGNOFF)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Spec 1 Phase 4: leaving masked will need a privacy "
-    "report for the file; until then masked is a status-only placeholder",
-)
-def test_cannot_leave_masked_without_a_privacy_report(session: Session, org_a: Org) -> None:
-    """Phase 4 makes this pass and must then remove the xfail marker."""
+def test_cannot_be_masked_without_a_privacy_report(session: Session, org_a: Org) -> None:
+    """Was a strict xfail in Phase 1; Phase 4 adds the privacy report and the guard."""
     file = _file(session, org_a, _client(session, org_a))
-    _move(session, org_a, file, FileStatus.MASKED)
     with pytest.raises(GuardFailed, match="privacy report"):
-        _move(session, org_a, file, FileStatus.MAPPED)
+        service.transition(session, org_a.scope, org_a.analyst, file.id, FileStatus.MASKED)
+    assert file.status == FileStatus.RECEIVED
+    _privacy_report(session, org_a, file)
+    service.transition(session, org_a.scope, org_a.analyst, file.id, FileStatus.MASKED)
+    assert file.status == FileStatus.MASKED
 
 
 # ---------------------------------------------------------------- resubmissions

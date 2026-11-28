@@ -14,6 +14,7 @@ TABLES = {
     "data_dictionaries",
     "files",
     "file_columns",
+    "privacy_reports",
     "mappings",
     "rule_definitions",
     "rule_results",

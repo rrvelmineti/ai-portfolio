@@ -31,7 +31,10 @@ CLAIMS_GRANTS: dict[str, tuple[str, ...]] = {
     "claims.data_dictionaries": ("SELECT", "INSERT", "UPDATE"),
     "claims.files": ("SELECT", "INSERT", "UPDATE"),
     "claims.file_columns": ("SELECT", "INSERT", "DELETE"),
-    "claims.file_rows": ("SELECT", "INSERT", "DELETE"),
+    # rows: re-masking updates only the masked copy (a column-level grant), never the
+    # ciphertext; deletes also need the DB guard (file at received, own tenant).
+    "claims.file_rows": ("SELECT", "INSERT", "DELETE", "UPDATE (masked)"),
+    "claims.privacy_reports": ("SELECT", "INSERT", "UPDATE"),
     "claims.intakes": ("SELECT", "INSERT", "UPDATE"),
     "claims.mappings": ("SELECT", "INSERT", "UPDATE"),
     "claims.rule_definitions": ("SELECT", "INSERT", "UPDATE"),

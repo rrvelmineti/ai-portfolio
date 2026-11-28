@@ -1,0 +1,69 @@
+{
+  "file": "week2.csv",
+  "columns": [
+    {
+      "header": "claim_ID",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "Member_Number",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "birth_DATE",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "Npi",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "Service_Dt",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "PAID_dt",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "ICD10",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Proc_Code",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Place_Of_Svc",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Charge_Total",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Allowed_AMT",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Paid_AMT",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "claim_status",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Member_Zip",
+      "pii_type": "ZIP_CODE"
+    },
+    {
+      "header": "Payer_Ref",
+      "pii_type": "IDENTIFIER"
+    },
+    {
+      "header": "Line_Seq",
+      "pii_type": "NONE"
+    }
+  ]
+}

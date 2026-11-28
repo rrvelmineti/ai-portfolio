@@ -20,6 +20,7 @@ from claims_onboarding import service
 from claims_onboarding.db import CLAIMS_GRANTS
 from claims_onboarding.db import migrate as migrate_claims
 from claims_onboarding.models import ClaimsFile, Client, DataDictionary, FileColumn, FileStatus
+from claims_onboarding.privacy import service as privacy
 from claims_onboarding.synthetic.generate import SYNTHETIC_DIR
 from claims_onboarding.synthetic.seed import (
     SYSTEM_USERNAME,
@@ -138,6 +139,8 @@ def test_clear_removes_every_claims_row_of_that_tenant_only(
         size_bytes=1,
         headers=["Claim"],
     )
+    privacy.save_report(session, scope, actor, first, {"rows": 0, "columns": [],
+                                                       "masked_counts": {}})  # fmt: skip
     service.transition(session, scope, actor, first.id, FileStatus.MASKED)
     column = service.file_columns(session, scope, first.id)[0]
     m = service.suggest_mapping(
@@ -246,6 +249,20 @@ def test_app_role_gets_exactly_the_claims_grants(owner_db: URL, admin_url: URL) 
             granted: dict[str, set[str]] = {}
             for table, privilege in rows:
                 granted.setdefault(table, set()).add(privilege)
+            # column-level grants, e.g. UPDATE (masked) on file_rows: listed per column
+            columns = conn.execute(
+                text(
+                    "SELECT c.table_schema || '.' || c.table_name, c.privilege_type, "
+                    "c.column_name FROM information_schema.column_privileges c "
+                    "WHERE c.grantee = :r AND c.table_schema = 'claims' AND NOT EXISTS ("
+                    " SELECT 1 FROM information_schema.role_table_grants t"
+                    " WHERE t.grantee = c.grantee AND t.table_schema = c.table_schema"
+                    " AND t.table_name = c.table_name AND t.privilege_type = c.privilege_type)"
+                ),
+                {"r": role},
+            ).all()
+            for table, privilege, column in columns:
+                granted.setdefault(table, set()).add(f"{privilege} ({column})")
             assert granted == {t: set(p) for t, p in CLAIMS_GRANTS.items()}
         with engine.begin() as conn:
             conn.execute(text("CREATE TABLE claims.undecided (id int)"))

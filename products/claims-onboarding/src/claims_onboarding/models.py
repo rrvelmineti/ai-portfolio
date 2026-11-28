@@ -167,6 +167,9 @@ class Client(Base):
     # parse settings the analyst chose for this client's files (encoding, delimiter, ...)
     parse_overrides: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict,
                                                            server_default="{}")  # fmt: skip
+    # an analyst's corrections to column PII classification: header -> type
+    pii_overrides: Mapped[dict[str, str]] = mapped_column(JSONB, nullable=False, default=dict,
+                                                         server_default="{}")  # fmt: skip
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = _created_at()
 
@@ -281,7 +284,8 @@ class ClaimsFile(Base):
 
 class FileRow(Base):
     """One parsed row. ``data`` is the row encrypted with the file's data key; ``masked``
-    is filled by Phase 4 (privacy). Hashes are per-tenant HMACs, never plain SHA-256."""
+    is its masked copy (Phase 4, ADR 0012), the only form a model may see. Hashes are
+    per-tenant HMACs, never plain SHA-256."""
 
     __tablename__ = "file_rows"
     __table_args__ = (
@@ -297,11 +301,33 @@ class FileRow(Base):
     row_number: Mapped[int] = mapped_column(Integer, nullable=False)  # 1 = first record
     line: Mapped[int] = mapped_column(Integer, nullable=False)  # physical line / sheet row
     data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
-    masked: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    masked: Mapped[list[str] | None] = mapped_column(JSONB)
     row_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     hash_key: Mapped[str] = mapped_column(String(16), nullable=False)
     blank: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     duplicate_of: Mapped[int | None] = mapped_column(Integer)  # earlier identical row_number
+
+
+class PrivacyReport(Base):
+    """A file's privacy report: column types and masked counts, never values (ADR 0012).
+    A file can move from ``received`` to ``masked`` only once it has one."""
+
+    __tablename__ = "privacy_reports"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_privacy_reports_tenant_id"),
+        UniqueConstraint("tenant_id", "file_id", name="uq_privacy_reports_file"),
+        _fk("fk_privacy_reports_file", "file_id", "files"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    file_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    report: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
 
 
 class FileColumn(Base):

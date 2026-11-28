@@ -1,0 +1,73 @@
+{
+  "file": "week2.txt",
+  "columns": [
+    {
+      "header": "CLM_NBR",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "MBR_ID",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "MBR_NM",
+      "pii_type": "PERSON"
+    },
+    {
+      "header": "MBR_DOB",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "GRP_NBR",
+      "pii_type": "IDENTIFIER"
+    },
+    {
+      "header": "BILL_NPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "REND_NPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "SVC_DT",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "PD_DT",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "DIAG_CD",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "PROC_CD",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "POS_CD",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "BILLED_AMT",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "ALLOW_AMT",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "PAID_AMT",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "CLM_STAT",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "ADJ_RSN_CD",
+      "pii_type": "NONE"
+    }
+  ]
+}

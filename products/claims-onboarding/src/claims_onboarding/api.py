@@ -23,6 +23,8 @@ from claims_onboarding.ingestion import pipeline
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.ingestion.sources import UploadSource
 from claims_onboarding.models import FileStatus, Intake
+from claims_onboarding.privacy import service as privacy
+from claims_onboarding.privacy.classify import ALL_TYPES
 
 # ---------------------------------------------------------------- schemas
 
@@ -63,6 +65,31 @@ class OverridesIn(BaseModel):
     header_line: int | None = Field(default=None, ge=1)
     footer_lines: Literal[0, 1] | None = None
     sheet: str | None = Field(default=None, max_length=100)
+
+
+class PrivacyReportOut(BaseModel):
+    """Column types, confidence, how each was decided, and masked counts: never values."""
+
+    file_id: uuid.UUID
+    created_at: datetime
+    updated_at: datetime
+    report: dict[str, Any]
+
+
+class ClassificationsIn(BaseModel):
+    """Column header -> corrected type; saved for the client's next files too."""
+
+    model_config = ConfigDict(extra="forbid")
+    columns: dict[str, str] = Field(min_length=1, max_length=200)
+
+    def check(self) -> dict[str, str]:
+        bad = sorted({t for t in self.columns.values() if t not in ALL_TYPES})
+        if bad:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"unknown type(s) {bad}; use one of {sorted(ALL_TYPES)}",
+            )
+        return self.columns
 
 
 class ColumnOut(BaseModel):
@@ -243,6 +270,33 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
         )
         session.commit()
         return intake_out(session, scope, intake)
+
+    def report_out(r: Any) -> PrivacyReportOut:  # noqa: ANN401 - a PrivacyReport row
+        return PrivacyReportOut(file_id=r.file_id, created_at=r.created_at,
+                                updated_at=r.updated_at, report=r.report)  # fmt: skip
+
+    @router.get("/files/{file_id}/privacy-report", response_model=PrivacyReportOut)
+    def get_privacy_report(file_id: uuid.UUID, user: Analyst, scope: ScopeDep,
+                           session: SessionDep) -> PrivacyReportOut:  # fmt: skip
+        """How each column was classified and masked (no values)."""
+        report = privacy.get_report(session, scope, file_id)
+        audit(session, "claims.privacy.report_viewed", tenant_id=scope.tenant_id,
+              user_id=user.id, resource_type="claims_file", resource_id=str(file_id))  # fmt: skip
+        session.commit()
+        return report_out(report)
+
+    @router.patch("/files/{file_id}/pii-classifications", response_model=PrivacyReportOut)
+    def correct_classifications(
+        file_id: uuid.UUID, body: ClassificationsIn, user: Analyst, scope: ScopeDep,
+        session: SessionDep,
+    ) -> PrivacyReportOut:  # fmt: skip
+        """Correct column types: the file is masked again, and the corrections are kept
+        for this client's next files (audited)."""
+        ing = need_ingestion()
+        report = privacy.correct_classifications(session, scope, user, file_id, body.check(),
+                                                 ing.hash_keys, ing.file_keys)  # fmt: skip
+        session.commit()
+        return report_out(report)
 
     @router.get("/files/{file_id}", response_model=FileDetail)
     def get_file(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,

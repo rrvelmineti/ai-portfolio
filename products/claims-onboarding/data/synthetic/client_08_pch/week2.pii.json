@@ -1,0 +1,69 @@
+{
+  "file": "week2.csv",
+  "columns": [
+    {
+      "header": "Claim Control Number",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "Subscriber Identification Number",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "Patient Full Name",
+      "pii_type": "PERSON"
+    },
+    {
+      "header": "Patient Date of Birth",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "Billing Provider National ID",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "Rendering Provider National ID",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "First Date of Service",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Payment Date",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Principal Diagnosis Code",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Service Procedure Code",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Facility Type Code",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Submitted Charge Amount",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Contractual Allowed Amount",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Net Payment Amount",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Adjudication Status Description",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Claim Frequency Code",
+      "pii_type": "NONE"
+    }
+  ]
+}

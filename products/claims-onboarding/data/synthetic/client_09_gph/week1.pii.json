@@ -1,0 +1,65 @@
+{
+  "file": "week1.txt",
+  "columns": [
+    {
+      "header": "CLMID",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "MBRID",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "BDT",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "PRVNPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "SVC_DT",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "SVC_THRU_DT",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "PAY_DT",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "DX1",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "PX1",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "POS",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "CHG",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "ALW",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "PD",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "STS",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "LINE_NO",
+      "pii_type": "NONE"
+    }
+  ]
+}

@@ -2,9 +2,10 @@
 
 For every file in the manifest it confirms:
 
-1. the file's bytes match the manifest (SHA-256 and size), and so do both keys;
-2. the mapping key lists exactly the file's headers, in order; targets are dictionary
-   fields or ``unmapped``; no target is used twice; every required field is mapped;
+1. the file's bytes match the manifest (SHA-256 and size), and so do all three keys;
+2. the mapping key and the PII key list exactly the file's headers, in order; targets
+   are dictionary fields or ``unmapped``; no target is used twice; every required field
+   is mapped;
 3. **every keyed error is real** and **nothing else is wrong**: the rule checks
    (``rules.py``) on the file, read in its own format with its mapping key, find exactly
    the error key's ``(row, field, rule, severity)`` set, and each ``line`` matches the
@@ -39,7 +40,7 @@ def check_file(entry: dict[str, Any], root: Path = SYNTHETIC_DIR) -> list[str]:
     if hashlib.sha256(data).hexdigest() != entry["sha256"] or len(data) != entry["bytes"]:
         problems.append(f"{where}: bytes don't match the manifest")
     keys: dict[str, Any] = {}
-    for kind in ("mapping_key", "error_key"):
+    for kind in ("mapping_key", "error_key", "pii_key"):
         raw = (root / entry[kind]["path"]).read_bytes()
         if hashlib.sha256(raw).hexdigest() != entry[kind]["sha256"]:
             problems.append(f"{where}: {kind} doesn't match the manifest")
@@ -51,6 +52,8 @@ def check_file(entry: dict[str, Any], root: Path = SYNTHETIC_DIR) -> list[str]:
     dictionary = load_dictionary()
     if [c["header"] for c in columns] != headers:
         problems.append(f"{where}: mapping key headers differ from the file's headers")
+    if [c["header"] for c in keys["pii_key"]["columns"]] != headers:
+        problems.append(f"{where}: PII key headers differ from the file's headers")
     targets = [c["target"] for c in columns if c["target"] != "unmapped"]
     if unknown := sorted(set(targets) - set(dictionary.names)):
         problems.append(f"{where}: unknown targets {unknown}")

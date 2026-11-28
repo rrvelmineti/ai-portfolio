@@ -1,0 +1,73 @@
+{
+  "file": "week2.xlsx",
+  "columns": [
+    {
+      "header": "Claim Number",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "Member ID",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "Member Name",
+      "pii_type": "PERSON"
+    },
+    {
+      "header": "Date of Birth",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "Provider NPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "Service Date",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Paid Date",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Diagnosis",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Procedure Code",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Place of Service",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Billed",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Allowed",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Paid",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Status",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Group",
+      "pii_type": "IDENTIFIER"
+    },
+    {
+      "header": "Plan Code",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Network",
+      "pii_type": "NONE"
+    }
+  ]
+}

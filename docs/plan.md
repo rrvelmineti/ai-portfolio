@@ -44,6 +44,8 @@ issue letters and resubmissions, and a four-eyes go-live sign-off. Rebuilds
 on the shared platform. Synthetic claims data only.
 
 - Status: **In progress**
+- Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9 (decided 2026-11-28:
+  privacy, AI mapping and rules before more file sources).
 - Phases:
 
   1. **Multi-tenant data model** — **Done**
@@ -76,11 +78,14 @@ on the shared platform. Synthetic claims data only.
   3. **Ingestion:** upload, SFTP drop and S3-compatible watch folder; duplicate and format
      checks
      - 3a. Upload: encrypted object storage, intake safety checks, format detection with
-       per-client overrides, encrypted parsed rows, intake report (ADR 0011) — **In progress**
+       per-client overrides, encrypted parsed rows, intake report (ADR 0011) — **Done**
      - 3b. SFTP drop and S3-compatible watch folders on the same `FileSource` interface
        — Not started
   4. **Privacy:** Presidio masking before any model call, `hipaa_safe_harbor` profile,
-     privacy report per file — Not started
+     privacy report per file — **In review** (PR open)
+     - Column classification with per-client corrections; format-preserving surrogates
+       (no type labels in model context); year-only dates that keep their shape; a
+       DB-enforced delete guard; `received -> masked` only with a privacy report (ADR 0012)
   5. **RAG mapping:** data dictionaries + approved mappings in pgvector; compare Gemini vs
      Groq (free tiers only) on accuracy, cost and speed — Not started
   6. **Rules:** built-in claims rule library (ported from the old engine and its 52-error
