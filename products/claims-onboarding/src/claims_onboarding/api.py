@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from ai_platform_auth import Auth, NotFound, Role, TenantScope, User, audit
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
@@ -23,9 +23,11 @@ from claims_onboarding.ingestion import pipeline
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.ingestion.sources import UploadSource
 from claims_onboarding.mapping import service as mapping
-from claims_onboarding.models import FileStatus, Intake
+from claims_onboarding.models import FileStatus, Intake, RuleKind
 from claims_onboarding.privacy import service as privacy
 from claims_onboarding.privacy.classify import ALL_TYPES
+from claims_onboarding.rules import service as rules
+from claims_onboarding.rules.engine import DATE_FORMATS, SEVERITIES, TYPES
 
 # ---------------------------------------------------------------- schemas
 
@@ -42,6 +44,8 @@ class ClientOut(BaseModel):
     code: str
     name: str
     status: str
+    date_format: str = "YYYY-MM-DD"
+    amount_style: str = "plain"
     go_live_target: date | None
     created_at: datetime
 
@@ -130,6 +134,61 @@ class DecisionsIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     decisions: list[mapping.Decision] = Field(min_length=1, max_length=500)
+
+
+class RuleIn(BaseModel):
+    """A rule from the builder form: field, type, parameters and severity."""
+
+    model_config = ConfigDict(extra="forbid")
+    field: str = Field(min_length=1, max_length=100, pattern=r"^[a-z][a-z0-9_]*$")
+    type: Literal[TYPES]  # type: ignore[valid-type]
+    params: dict[str, Any] = Field(default_factory=dict)
+    severity: Literal[SEVERITIES] = "blocker"  # type: ignore[valid-type]
+
+
+class DraftIn(RuleIn):
+    client_id: uuid.UUID | None = None  # null = every client of the tenant
+    rule_key: str | None = Field(default=None, max_length=100)  # set to change an existing rule
+    kind: Literal["analyst", "ai"] = "analyst"
+    model: str | None = Field(default=None, max_length=200)  # for an accepted AI suggestion
+
+
+class RuleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    rule_key: str
+    version: int
+    kind: str
+    client_id: uuid.UUID | None
+    target_field: str
+    rule_text: str
+    rule_type: str | None
+    params: dict[str, Any]
+    severity: str
+    status: str
+    created_by: uuid.UUID | None
+    decided_by: uuid.UUID | None
+    decided_at: datetime | None
+    rejected_reason: str | None
+    model: str | None
+    created_at: datetime
+
+
+class RuleDecisionIn(BaseModel):
+    approve: bool
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class FormatsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    date_format: Literal[tuple(DATE_FORMATS)] | None = None  # type: ignore[valid-type]
+    amount_style: Literal["plain", "currency"] | None = None
+
+
+class SuggestRulesIn(BaseModel):
+    alias: Literal["groq-oss", "gemini-35-flash-lite", "gemini-35-flash", "gemini-flash"] = (
+        "groq-oss"
+    )
 
 
 class ColumnOut(BaseModel):
@@ -360,6 +419,86 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
         mapping.decide(session, scope, user, file_id, body.decisions)
         session.commit()
         return SuggestionsOut.model_validate(mapping.view(session, scope, file_id))
+
+    # ---------------------------------------------------------------- rules (Phase 6)
+
+    @router.post("/files/{file_id}/rules/run")
+    def run_rules(file_id: uuid.UUID, user: Analyst, scope: ScopeDep,
+                  session: SessionDep) -> dict[str, Any]:  # fmt: skip
+        """Run every active rule (the file moves to rules_run). Says which status comes
+        next: issues_sent if any blocker failed, else ready_for_signoff."""
+        summary = rules.run_rules(session, scope, user, file_id, need_ingestion().file_keys)
+        session.commit()
+        return summary
+
+    @router.get("/files/{file_id}/rule-results")
+    def rule_results(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,
+                     session: SessionDep) -> dict[str, Any]:  # fmt: skip
+        """Results by rule and by column (examples are masked)."""
+        found = rules.results(session, scope, file_id)
+        by_field: dict[str, dict[str, int]] = {}
+        for r in found:
+            f = by_field.setdefault(r["field"], {"rules": 0, "failed_rows": 0, "blockers": 0})
+            f["rules"] += 1
+            f["failed_rows"] += r["failed_rows"]
+            f["blockers"] += int(r["severity"] == "blocker" and r["failed_rows"] > 0)
+        return {"file_id": file_id, "by_rule": found, "by_field": by_field}
+
+    @router.get("/rules", response_model=list[RuleOut])
+    def list_rules(_user: Viewer, scope: ScopeDep, session: SessionDep,
+                   status_: Annotated[str | None, Query(alias="status")] = None,
+                   ) -> list[RuleOut]:  # fmt: skip
+        rules.ensure_builtin(session, scope)
+        session.commit()
+        return [RuleOut.model_validate(d) for d in rules.list_rules(session, scope, status=status_)]
+
+    @router.post("/rules", response_model=RuleOut, status_code=status.HTTP_201_CREATED)
+    def draft_rule(body: DraftIn, user: Analyst, scope: ScopeDep,
+                   session: SessionDep) -> RuleOut:  # fmt: skip
+        """A new rule, or the next version of ``rule_key``: a draft until someone else
+        approves it."""
+        rules.ensure_builtin(session, scope)
+        d = rules.draft_rule(session, scope, user, field=body.field, type_=body.type,
+                             params=body.params, severity=body.severity,
+                             client_id=body.client_id, rule_key_=body.rule_key,
+                             kind=RuleKind(body.kind), model=body.model)  # fmt: skip
+        session.commit()
+        return RuleOut.model_validate(d)
+
+    @router.post("/files/{file_id}/rules/preview")
+    def preview_rule(file_id: uuid.UUID, body: RuleIn, _user: Analyst, scope: ScopeDep,
+                     session: SessionDep) -> dict[str, Any]:  # fmt: skip
+        """What a rule would flag on this file (counts and masked examples); saves nothing."""
+        return rules.preview(session, scope, file_id, need_ingestion().file_keys,
+                             field=body.field, type_=body.type, params=body.params,
+                             severity=body.severity)  # fmt: skip
+
+    @router.post("/rules/{rule_id}/decision", response_model=RuleOut)
+    def decide_rule(rule_id: uuid.UUID, body: RuleDecisionIn, user: Analyst, scope: ScopeDep,
+                    session: SessionDep) -> RuleOut:  # fmt: skip
+        """Approve or reject a draft. Four-eyes: not by the person who wrote it."""
+        d = rules.decide_rule(session, scope, user, rule_id, approve=body.approve,
+                              reason=body.reason)  # fmt: skip
+        session.commit()
+        return RuleOut.model_validate(d)
+
+    @router.post("/files/{file_id}/rule-suggestions")
+    def suggest_rules(file_id: uuid.UUID, body: SuggestRulesIn, user: Analyst, scope: ScopeDep,
+                      session: SessionDep) -> dict[str, Any]:  # fmt: skip
+        """Model-proposed rules with how many rows each would flag; nothing is saved."""
+        out = rules.suggest_for_file(session, scope, user, file_id, need_ingestion().file_keys,
+                                     alias=body.alias)  # fmt: skip
+        session.commit()
+        return out
+
+    @router.patch("/clients/{client_id}/formats", response_model=ClientOut)
+    def set_formats(client_id: uuid.UUID, body: FormatsIn, user: Analyst, scope: ScopeDep,
+                    session: SessionDep) -> ClientOut:  # fmt: skip
+        """The client's date format and amount style, used by date and number rules."""
+        c = rules.set_formats(session, scope, user, client_id, date_format=body.date_format,
+                              amount_style=body.amount_style)  # fmt: skip
+        session.commit()
+        return ClientOut.model_validate(c)
 
     @router.get("/files/{file_id}", response_model=FileDetail)
     def get_file(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,

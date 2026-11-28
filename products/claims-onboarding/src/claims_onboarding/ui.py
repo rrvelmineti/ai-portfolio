@@ -17,6 +17,7 @@ CSP = (
 
 PAGE = Path(__file__).with_name("intake.html").read_text(encoding="utf-8")
 MAPPING_PAGE = Path(__file__).with_name("mapping.html").read_text(encoding="utf-8")
+RULES_PAGE = Path(__file__).with_name("rules.html").read_text(encoding="utf-8")
 
 
 def build_ui_router() -> APIRouter:
@@ -30,5 +31,10 @@ def build_ui_router() -> APIRouter:
     def mapping_page() -> HTMLResponse:
         """Suggestions per column with confidence and reason; approve, edit or reject."""
         return HTMLResponse(MAPPING_PAGE, headers={"Content-Security-Policy": CSP})
+
+    @router.get("/ui/rules")
+    def rules_page() -> HTMLResponse:
+        """Run rules, results by rule and column, the builder, approvals, AI suggestions."""
+        return HTMLResponse(RULES_PAGE, headers={"Content-Security-Policy": CSP})
 
     return router
