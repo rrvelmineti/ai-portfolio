@@ -1,0 +1,111 @@
+{
+  "file": "week2.txt",
+  "as_of": "2026-11-08",
+  "errors": [
+    {
+      "row": 130,
+      "line": 131,
+      "field": "service_date",
+      "rule": "not before member_dob",
+      "severity": "blocker"
+    },
+    {
+      "row": 169,
+      "line": 170,
+      "field": "place_of_service",
+      "rule": "exactly 2 digits",
+      "severity": "warning"
+    },
+    {
+      "row": 202,
+      "line": 203,
+      "field": "service_date",
+      "rule": "date MM/DD/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 232,
+      "line": 233,
+      "field": "member_dob",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 243,
+      "line": 244,
+      "field": "service_date",
+      "rule": "date MM/DD/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 291,
+      "line": 292,
+      "field": "service_date",
+      "rule": "date MM/DD/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 310,
+      "line": 311,
+      "field": "service_date",
+      "rule": "date MM/DD/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 319,
+      "line": 320,
+      "field": "member_dob",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 340,
+      "line": 341,
+      "field": "service_date",
+      "rule": "not before member_dob",
+      "severity": "blocker"
+    },
+    {
+      "row": 349,
+      "line": 350,
+      "field": "service_date",
+      "rule": "date MM/DD/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 373,
+      "line": 374,
+      "field": "service_date",
+      "rule": "not before member_dob",
+      "severity": "blocker"
+    },
+    {
+      "row": 379,
+      "line": 380,
+      "field": "service_date",
+      "rule": "date MM/DD/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 422,
+      "line": 423,
+      "field": "service_date",
+      "rule": "date MM/DD/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 429,
+      "line": 430,
+      "field": "service_date",
+      "rule": "not before member_dob",
+      "severity": "blocker"
+    },
+    {
+      "row": 432,
+      "line": 433,
+      "field": "place_of_service",
+      "rule": "exactly 2 digits",
+      "severity": "warning"
+    }
+  ]
+}

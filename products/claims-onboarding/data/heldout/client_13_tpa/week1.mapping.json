@@ -1,0 +1,65 @@
+{
+  "file": "week1.xlsx",
+  "columns": [
+    {
+      "header": "CLMNO",
+      "target": "claim_id"
+    },
+    {
+      "header": "SUBNO",
+      "target": "member_id"
+    },
+    {
+      "header": "BRDT",
+      "target": "member_dob"
+    },
+    {
+      "header": "RNPI",
+      "target": "provider_npi"
+    },
+    {
+      "header": "DOSFR",
+      "target": "service_date"
+    },
+    {
+      "header": "DOSTO",
+      "target": "unmapped"
+    },
+    {
+      "header": "CHKDT",
+      "target": "paid_date"
+    },
+    {
+      "header": "ICD1",
+      "target": "diagnosis_code"
+    },
+    {
+      "header": "CPT1",
+      "target": "procedure_code"
+    },
+    {
+      "header": "POSCD",
+      "target": "place_of_service"
+    },
+    {
+      "header": "BLAMT",
+      "target": "billed_amount"
+    },
+    {
+      "header": "ALAMT",
+      "target": "allowed_amount"
+    },
+    {
+      "header": "NTAMT",
+      "target": "paid_amount"
+    },
+    {
+      "header": "CLST",
+      "target": "claim_status"
+    },
+    {
+      "header": "PLNCD",
+      "target": "unmapped"
+    }
+  ]
+}

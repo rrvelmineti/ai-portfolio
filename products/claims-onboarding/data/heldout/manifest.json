@@ -1,0 +1,240 @@
+{
+  "note": "HELD OUT: synthetic extracts for 3 fictional plans (clients 11-13) with header styles unused in clients 1-10. Frozen before any mapping code; never used for tuning. Every value is invented. See README.md.",
+  "generator": {
+    "module": "claims_onboarding.synthetic.generate",
+    "seed_base": 2026,
+    "faker": "40.63.0",
+    "openpyxl": "3.1.5"
+  },
+  "dictionary": "../dictionary/claims_v1.json",
+  "files": [
+    {
+      "client": 11,
+      "code": "OKB",
+      "name": "Oakmont Benefits Administration",
+      "week": 1,
+      "path": "client_11_okb/week1.txt",
+      "sha256": "9ce1c6f77ea19903687e8fe47382cebe3a7821ceb12978f5902d9c0d28f37879",
+      "bytes": 116050,
+      "format": {
+        "kind": "csv",
+        "delimiter": "|",
+        "encoding": "utf-8",
+        "bom": false,
+        "preamble": [],
+        "footer_total": false,
+        "extension": ".txt",
+        "header_line": 1,
+        "footer_lines": 0
+      },
+      "date_format": "MM/DD/YYYY",
+      "amount_style": "plain",
+      "as_of": "2026-11-01",
+      "rows": 800,
+      "planted_errors": 18,
+      "mapping_key": {
+        "path": "client_11_okb/week1.mapping.json",
+        "sha256": "8f9b437210132f65514ad66a65b57d4b9db6feaf000e069091fae6ba0fb5ddf4"
+      },
+      "error_key": {
+        "path": "client_11_okb/week1.errors.json",
+        "sha256": "bc84823818eb5061c90b195798deb4a391c1c46ef35344f4505cbad67a49b4e3"
+      },
+      "pii_key": {
+        "path": "client_11_okb/week1.pii.json",
+        "sha256": "3730fe0505625dbf0a27d5029291b93e6d1a46967b219ccd5b463814527bcd34"
+      },
+      "legacy": false
+    },
+    {
+      "client": 11,
+      "code": "OKB",
+      "name": "Oakmont Benefits Administration",
+      "week": 2,
+      "path": "client_11_okb/week2.txt",
+      "sha256": "8de2aeb15a6cf6128be41077f777a195c3e9b17d17dd5135735c8063d47ba17e",
+      "bytes": 74348,
+      "format": {
+        "kind": "csv",
+        "delimiter": "|",
+        "encoding": "utf-8",
+        "bom": false,
+        "preamble": [],
+        "footer_total": false,
+        "extension": ".txt",
+        "header_line": 1,
+        "footer_lines": 0
+      },
+      "date_format": "MM/DD/YYYY",
+      "amount_style": "plain",
+      "as_of": "2026-11-08",
+      "rows": 500,
+      "planted_errors": 15,
+      "mapping_key": {
+        "path": "client_11_okb/week2.mapping.json",
+        "sha256": "6ac42fd6a3303f1f91abb21a503fe2f57dd2779df299d165e155a22850dc9b0a"
+      },
+      "error_key": {
+        "path": "client_11_okb/week2.errors.json",
+        "sha256": "d845d1f68c594151549c328d6e734dab8fbdcb1879b26990cdcc92b79652b2dc"
+      },
+      "pii_key": {
+        "path": "client_11_okb/week2.pii.json",
+        "sha256": "586a6020cb42c059fe2bb2dcdaa0f3863813e6df3ed76757f02f62384b71320a"
+      },
+      "legacy": false
+    },
+    {
+      "client": 12,
+      "code": "MDL",
+      "name": "Mutuelle des Lilas",
+      "week": 1,
+      "path": "client_12_mdl/week1.csv",
+      "sha256": "db6c006853dfbbaacb5af1a627877c603362d8fed969bd01449da8b967c8bb0c",
+      "bytes": 83294,
+      "format": {
+        "kind": "csv",
+        "delimiter": ",",
+        "encoding": "utf-8",
+        "bom": true,
+        "preamble": [],
+        "footer_total": false,
+        "extension": ".csv",
+        "header_line": 1,
+        "footer_lines": 0
+      },
+      "date_format": "DD/MM/YYYY",
+      "amount_style": "plain",
+      "as_of": "2026-11-01",
+      "rows": 600,
+      "planted_errors": 14,
+      "mapping_key": {
+        "path": "client_12_mdl/week1.mapping.json",
+        "sha256": "ad2bddf7e1871913ef88ddae0f8b1bd96e40d4143841a9269fdf87dd52aba2d8"
+      },
+      "error_key": {
+        "path": "client_12_mdl/week1.errors.json",
+        "sha256": "9bcf55bf3ac8a434eefd5f3cc12aefa9c59739448f3c21b9a3a1377de53a14af"
+      },
+      "pii_key": {
+        "path": "client_12_mdl/week1.pii.json",
+        "sha256": "9e5f87faea42c59fbabd8b79c996163d6ece89ce9fb68cd9c3cce98aa76e4196"
+      },
+      "legacy": false
+    },
+    {
+      "client": 12,
+      "code": "MDL",
+      "name": "Mutuelle des Lilas",
+      "week": 2,
+      "path": "client_12_mdl/week2.csv",
+      "sha256": "22bfe5be205baa87104b70f0a1af2448d5579cef498b0fc1fb75155e09042571",
+      "bytes": 57838,
+      "format": {
+        "kind": "csv",
+        "delimiter": ",",
+        "encoding": "utf-8",
+        "bom": true,
+        "preamble": [],
+        "footer_total": false,
+        "extension": ".csv",
+        "header_line": 1,
+        "footer_lines": 0
+      },
+      "date_format": "DD/MM/YYYY",
+      "amount_style": "plain",
+      "as_of": "2026-11-08",
+      "rows": 400,
+      "planted_errors": 27,
+      "mapping_key": {
+        "path": "client_12_mdl/week2.mapping.json",
+        "sha256": "9e484de98f083db0806d9bc88c79cccbe9a2664f7520cac48862c1e3c3e555fd"
+      },
+      "error_key": {
+        "path": "client_12_mdl/week2.errors.json",
+        "sha256": "090cd3a478705c88edc3ebea5929bdbf935b783396e7186836a148ce2d11e1c7"
+      },
+      "pii_key": {
+        "path": "client_12_mdl/week2.pii.json",
+        "sha256": "d0fc1bc767967e193b2913b276405a33e84b56e2815dc0a12725b9c2e8151f01"
+      },
+      "legacy": false
+    },
+    {
+      "client": 13,
+      "code": "TPA",
+      "name": "Tern Point Administrators",
+      "week": 1,
+      "path": "client_13_tpa/week1.xlsx",
+      "sha256": "98a8e57f508047771ee42b5d795d898a2c59362475057ffec99e91927e0cc56c",
+      "bytes": 87839,
+      "format": {
+        "kind": "xlsx",
+        "delimiter": ",",
+        "encoding": "utf-8",
+        "bom": false,
+        "preamble": [],
+        "footer_total": false,
+        "extension": ".xlsx",
+        "header_line": 1,
+        "footer_lines": 0
+      },
+      "date_format": "MM-DD-YYYY",
+      "amount_style": "plain",
+      "as_of": "2026-11-01",
+      "rows": 900,
+      "planted_errors": 15,
+      "mapping_key": {
+        "path": "client_13_tpa/week1.mapping.json",
+        "sha256": "c3e4d1c9a0fca025ba4da99c87dabf73a5ba599d4ba8c1cf5b2c20ffcc13bd68"
+      },
+      "error_key": {
+        "path": "client_13_tpa/week1.errors.json",
+        "sha256": "48432e8b102bf668dc17d114c8628c4c262bea1a6f653af3f8d04ac6f7384a09"
+      },
+      "pii_key": {
+        "path": "client_13_tpa/week1.pii.json",
+        "sha256": "20f53d3428dadbac94b92842bc08e1d101e0b9a075b77e996ea6961541a120b3"
+      },
+      "legacy": false
+    },
+    {
+      "client": 13,
+      "code": "TPA",
+      "name": "Tern Point Administrators",
+      "week": 2,
+      "path": "client_13_tpa/week2.xlsx",
+      "sha256": "20d82e504c3aaa2d6b9d6880755b3950c8b125dbf6a48de7392db25f71fd0d6a",
+      "bytes": 48349,
+      "format": {
+        "kind": "xlsx",
+        "delimiter": ",",
+        "encoding": "utf-8",
+        "bom": false,
+        "preamble": [],
+        "footer_total": false,
+        "extension": ".xlsx",
+        "header_line": 1,
+        "footer_lines": 0
+      },
+      "date_format": "MM-DD-YYYY",
+      "amount_style": "plain",
+      "as_of": "2026-11-08",
+      "rows": 450,
+      "planted_errors": 35,
+      "mapping_key": {
+        "path": "client_13_tpa/week2.mapping.json",
+        "sha256": "465a466c910d8a8a3a4897ebeadcbad8d7afb8ad91027c1ccf104bc61ed5caf0"
+      },
+      "error_key": {
+        "path": "client_13_tpa/week2.errors.json",
+        "sha256": "73b8622351258380daeb68fb49b9d7df29beedd5a47b7c72e11a91893f976975"
+      },
+      "pii_key": {
+        "path": "client_13_tpa/week2.pii.json",
+        "sha256": "28215281dcee70fb8b20efa86775084a19f038a0289c5dec91d6b7cf1e3a1cb6"
+      },
+      "legacy": false
+    }
+  ]
+}

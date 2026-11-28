@@ -5,9 +5,9 @@ repos:
     hooks:
       # Synthetic claims extracts are byte-exact (hashes in their manifest): never rewrite.
       - id: trailing-whitespace
-        exclude: ^products/claims-onboarding/data/synthetic/
+        exclude: ^products/claims-onboarding/data/(synthetic|heldout)/
       - id: end-of-file-fixer
-        exclude: ^products/claims-onboarding/data/synthetic/
+        exclude: ^products/claims-onboarding/data/(synthetic|heldout)/
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files

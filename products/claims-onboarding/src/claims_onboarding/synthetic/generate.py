@@ -25,15 +25,15 @@ from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from claims_onboarding.synthetic.dictionary import SYNTHETIC_DIR, load_dictionary
+from claims_onboarding.synthetic.dictionary import HELDOUT_DIR, SYNTHETIC_DIR, load_dictionary
 from claims_onboarding.synthetic.formats import FileFormat, write
-from claims_onboarding.synthetic.profiles import CLIENTS, Client, ErrorPlan
+from claims_onboarding.synthetic.profiles import CLIENTS, HELDOUT_CLIENTS, Client, ErrorPlan
 from claims_onboarding.synthetic.rules import DATE_FORMATS, check_rows, format_date
 
 if TYPE_CHECKING:  # Faker is a dev dependency: only generating needs it, not seeding
     from faker import Faker
 
-__all__ = ["SYNTHETIC_DIR", "generate_all", "port_legacy"]
+__all__ = ["HELDOUT_DIR", "SYNTHETIC_DIR", "generate_all", "generate_heldout", "port_legacy"]
 
 SEED_BASE = 2026
 AS_OF = {1: date(2026, 11, 1), 2: date(2026, 11, 8)}
@@ -392,11 +392,31 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def generate_all(out_dir: Path = SYNTHETIC_DIR, fixed_dir: Path = SYNTHETIC_DIR) -> dict[str, Any]:
+NOTE = (
+    "Synthetic claims extracts for 10 fictional health plans. Every value is invented; "
+    "procedure codes are synthetic (Z + 4 digits). See README.md."
+)
+HELDOUT_NOTE = ("HELD OUT: synthetic extracts for 3 fictional plans (clients 11-13) with header "
+                "styles unused in clients 1-10. Frozen before any mapping code; never used "
+                "for tuning. Every value is invented. See README.md.")  # fmt: skip
+
+
+def generate_heldout(out_dir: Path = HELDOUT_DIR) -> dict[str, Any]:
+    """Write the held-out clients 11-13 (their own manifest) to ``out_dir``."""
+    return generate_all(out_dir, clients=HELDOUT_CLIENTS, note=HELDOUT_NOTE)
+
+
+def generate_all(
+    out_dir: Path = SYNTHETIC_DIR,
+    fixed_dir: Path = SYNTHETIC_DIR,
+    *,
+    clients: tuple[Client, ...] = CLIENTS,
+    note: str = NOTE,
+) -> dict[str, Any]:
     """Write every file, key and the manifest to ``out_dir``. Client 1's week-1 assets
     are copied from ``fixed_dir`` (they're ported once, not generated)."""
     files: list[dict[str, Any]] = []
-    for client in CLIENTS:
+    for client in clients:
         folder = out_dir / client.slug
         folder.mkdir(parents=True, exist_ok=True)
         for week in (1, 2):
@@ -427,8 +447,7 @@ def generate_all(out_dir: Path = SYNTHETIC_DIR, fixed_dir: Path = SYNTHETIC_DIR)
             files.append(_entry(client, week, name, data, rows, n_errors, as_of,
                                 mapping_bytes, errors_bytes, pii_bytes))  # fmt: skip
     manifest = {
-        "note": "Synthetic claims extracts for 10 fictional health plans. Every value is "
-                "invented; procedure codes are synthetic (Z + 4 digits). See README.md.",
+        "note": note,
         "generator": {"module": "claims_onboarding.synthetic.generate", "seed_base": SEED_BASE,
                       "faker": version("faker"), "openpyxl": version("openpyxl")},
         "dictionary": "../dictionary/claims_v1.json",

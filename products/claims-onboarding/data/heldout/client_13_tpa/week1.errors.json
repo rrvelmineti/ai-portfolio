@@ -1,0 +1,111 @@
+{
+  "file": "week1.xlsx",
+  "as_of": "2026-11-01",
+  "errors": [
+    {
+      "row": 237,
+      "line": 238,
+      "field": "member_dob",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 288,
+      "line": 289,
+      "field": "claim_id",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 393,
+      "line": 394,
+      "field": "member_dob",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 408,
+      "line": 409,
+      "field": "place_of_service",
+      "rule": "exactly 2 digits",
+      "severity": "warning"
+    },
+    {
+      "row": 427,
+      "line": 428,
+      "field": "place_of_service",
+      "rule": "exactly 2 digits",
+      "severity": "warning"
+    },
+    {
+      "row": 468,
+      "line": 469,
+      "field": "service_date",
+      "rule": "not before member_dob",
+      "severity": "blocker"
+    },
+    {
+      "row": 506,
+      "line": 507,
+      "field": "billed_amount",
+      "rule": "number",
+      "severity": "blocker"
+    },
+    {
+      "row": 532,
+      "line": 533,
+      "field": "billed_amount",
+      "rule": "number",
+      "severity": "blocker"
+    },
+    {
+      "row": 583,
+      "line": 584,
+      "field": "claim_id",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 584,
+      "line": 585,
+      "field": "place_of_service",
+      "rule": "exactly 2 digits",
+      "severity": "warning"
+    },
+    {
+      "row": 628,
+      "line": 629,
+      "field": "paid_amount",
+      "rule": "not negative",
+      "severity": "blocker"
+    },
+    {
+      "row": 639,
+      "line": 640,
+      "field": "member_dob",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 820,
+      "line": 821,
+      "field": "paid_amount",
+      "rule": "not negative",
+      "severity": "blocker"
+    },
+    {
+      "row": 857,
+      "line": 858,
+      "field": "service_date",
+      "rule": "not before member_dob",
+      "severity": "blocker"
+    },
+    {
+      "row": 877,
+      "line": 878,
+      "field": "billed_amount",
+      "rule": "number",
+      "severity": "blocker"
+    }
+  ]
+}

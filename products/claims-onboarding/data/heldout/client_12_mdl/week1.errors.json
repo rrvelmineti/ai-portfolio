@@ -1,0 +1,104 @@
+{
+  "file": "week1.csv",
+  "as_of": "2026-11-01",
+  "errors": [
+    {
+      "row": 169,
+      "line": 170,
+      "field": "diagnosis_code",
+      "rule": "ICD-10 format",
+      "severity": "blocker"
+    },
+    {
+      "row": 190,
+      "line": 191,
+      "field": "member_id",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 203,
+      "line": 204,
+      "field": "paid_amount",
+      "rule": "not greater than billed_amount",
+      "severity": "blocker"
+    },
+    {
+      "row": 273,
+      "line": 274,
+      "field": "procedure_code",
+      "rule": "exactly 5 characters",
+      "severity": "blocker"
+    },
+    {
+      "row": 293,
+      "line": 294,
+      "field": "diagnosis_code",
+      "rule": "ICD-10 format",
+      "severity": "blocker"
+    },
+    {
+      "row": 368,
+      "line": 369,
+      "field": "procedure_code",
+      "rule": "exactly 5 characters",
+      "severity": "blocker"
+    },
+    {
+      "row": 402,
+      "line": 403,
+      "field": "member_id",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 467,
+      "line": 468,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 488,
+      "line": 489,
+      "field": "paid_amount",
+      "rule": "not greater than billed_amount",
+      "severity": "blocker"
+    },
+    {
+      "row": 514,
+      "line": 515,
+      "field": "diagnosis_code",
+      "rule": "ICD-10 format",
+      "severity": "blocker"
+    },
+    {
+      "row": 515,
+      "line": 516,
+      "field": "paid_amount",
+      "rule": "not greater than billed_amount",
+      "severity": "blocker"
+    },
+    {
+      "row": 552,
+      "line": 553,
+      "field": "member_id",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 554,
+      "line": 555,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 583,
+      "line": 584,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    }
+  ]
+}

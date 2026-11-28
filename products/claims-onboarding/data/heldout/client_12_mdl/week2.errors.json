@@ -1,0 +1,195 @@
+{
+  "file": "week2.csv",
+  "as_of": "2026-11-08",
+  "errors": [
+    {
+      "row": 112,
+      "line": 113,
+      "field": "claim_status",
+      "rule": "one of paid / denied / pending / adjusted",
+      "severity": "blocker"
+    },
+    {
+      "row": 119,
+      "line": 120,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 129,
+      "line": 130,
+      "field": "provider_npi",
+      "rule": "exactly 10 digits",
+      "severity": "blocker"
+    },
+    {
+      "row": 131,
+      "line": 132,
+      "field": "claim_status",
+      "rule": "one of paid / denied / pending / adjusted",
+      "severity": "blocker"
+    },
+    {
+      "row": 140,
+      "line": 141,
+      "field": "provider_npi",
+      "rule": "exactly 10 digits",
+      "severity": "blocker"
+    },
+    {
+      "row": 169,
+      "line": 170,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 175,
+      "line": 176,
+      "field": "provider_npi",
+      "rule": "exactly 10 digits",
+      "severity": "blocker"
+    },
+    {
+      "row": 180,
+      "line": 181,
+      "field": "claim_id",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 184,
+      "line": 185,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 197,
+      "line": 198,
+      "field": "claim_status",
+      "rule": "one of paid / denied / pending / adjusted",
+      "severity": "blocker"
+    },
+    {
+      "row": 210,
+      "line": 211,
+      "field": "claim_status",
+      "rule": "one of paid / denied / pending / adjusted",
+      "severity": "blocker"
+    },
+    {
+      "row": 215,
+      "line": 216,
+      "field": "claim_status",
+      "rule": "one of paid / denied / pending / adjusted",
+      "severity": "blocker"
+    },
+    {
+      "row": 222,
+      "line": 223,
+      "field": "claim_id",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 224,
+      "line": 225,
+      "field": "provider_npi",
+      "rule": "exactly 10 digits",
+      "severity": "blocker"
+    },
+    {
+      "row": 236,
+      "line": 237,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 241,
+      "line": 242,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 245,
+      "line": 246,
+      "field": "claim_id",
+      "rule": "required",
+      "severity": "blocker"
+    },
+    {
+      "row": 268,
+      "line": 269,
+      "field": "claim_status",
+      "rule": "one of paid / denied / pending / adjusted",
+      "severity": "blocker"
+    },
+    {
+      "row": 280,
+      "line": 281,
+      "field": "service_date",
+      "rule": "not in the future",
+      "severity": "blocker"
+    },
+    {
+      "row": 302,
+      "line": 303,
+      "field": "claim_status",
+      "rule": "one of paid / denied / pending / adjusted",
+      "severity": "blocker"
+    },
+    {
+      "row": 324,
+      "line": 325,
+      "field": "paid_amount",
+      "rule": "not greater than billed_amount",
+      "severity": "blocker"
+    },
+    {
+      "row": 331,
+      "line": 332,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 336,
+      "line": 337,
+      "field": "provider_npi",
+      "rule": "exactly 10 digits",
+      "severity": "blocker"
+    },
+    {
+      "row": 343,
+      "line": 344,
+      "field": "provider_npi",
+      "rule": "exactly 10 digits",
+      "severity": "blocker"
+    },
+    {
+      "row": 372,
+      "line": 373,
+      "field": "paid_amount",
+      "rule": "not greater than billed_amount",
+      "severity": "blocker"
+    },
+    {
+      "row": 374,
+      "line": 375,
+      "field": "service_date",
+      "rule": "date DD/MM/YYYY",
+      "severity": "blocker"
+    },
+    {
+      "row": 377,
+      "line": 378,
+      "field": "provider_npi",
+      "rule": "exactly 10 digits",
+      "severity": "blocker"
+    }
+  ]
+}

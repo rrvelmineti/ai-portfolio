@@ -1,0 +1,73 @@
+{
+  "file": "week2.csv",
+  "columns": [
+    {
+      "header": "N° Sinistre",
+      "target": "claim_id"
+    },
+    {
+      "header": "Identifiant Adhérent",
+      "target": "member_id"
+    },
+    {
+      "header": "Nom de l'assuré",
+      "target": "unmapped"
+    },
+    {
+      "header": "Date de naissance",
+      "target": "member_dob"
+    },
+    {
+      "header": "Identifiant praticien",
+      "target": "provider_npi"
+    },
+    {
+      "header": "Date des soins",
+      "target": "service_date"
+    },
+    {
+      "header": "Date de règlement",
+      "target": "paid_date"
+    },
+    {
+      "header": "Code CIM-10",
+      "target": "diagnosis_code"
+    },
+    {
+      "header": "Acte médical",
+      "target": "procedure_code"
+    },
+    {
+      "header": "Lieu de prestation",
+      "target": "place_of_service"
+    },
+    {
+      "header": "Montant facturé",
+      "target": "billed_amount"
+    },
+    {
+      "header": "Base de remboursement",
+      "target": "allowed_amount"
+    },
+    {
+      "header": "Remboursement net",
+      "target": "paid_amount"
+    },
+    {
+      "header": "Statut du dossier",
+      "target": "claim_status"
+    },
+    {
+      "header": "Code postal",
+      "target": "unmapped"
+    },
+    {
+      "header": "Contrat collectif",
+      "target": "unmapped"
+    },
+    {
+      "header": "Canal de transmission",
+      "target": "unmapped"
+    }
+  ]
+}

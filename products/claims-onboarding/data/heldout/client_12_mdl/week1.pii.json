@@ -1,0 +1,69 @@
+{
+  "file": "week1.csv",
+  "columns": [
+    {
+      "header": "N° Sinistre",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "Identifiant Adhérent",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "Nom de l'assuré",
+      "pii_type": "PERSON"
+    },
+    {
+      "header": "Date de naissance",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "Identifiant praticien",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "Date des soins",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Date de règlement",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Code CIM-10",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Acte médical",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Lieu de prestation",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Montant facturé",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Base de remboursement",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Montant remboursé",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Statut du dossier",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Code postal",
+      "pii_type": "ZIP_CODE"
+    },
+    {
+      "header": "Contrat collectif",
+      "pii_type": "IDENTIFIER"
+    }
+  ]
+}

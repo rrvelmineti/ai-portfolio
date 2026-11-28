@@ -10,6 +10,7 @@ from pathlib import Path
 DATA_DIR = Path(__file__).resolve().parents[3] / "data"
 DICTIONARY_PATH = DATA_DIR / "dictionary" / "claims_v1.json"
 SYNTHETIC_DIR = DATA_DIR / "synthetic"
+HELDOUT_DIR = DATA_DIR / "heldout"  # clients 11-13: frozen, never used for tuning
 CANONICAL_DATE = "YYYY-MM-DD"
 
 
