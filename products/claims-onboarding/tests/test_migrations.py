@@ -15,6 +15,8 @@ TABLES = {
     "files",
     "file_columns",
     "privacy_reports",
+    "mapping_runs",
+    "mapping_examples",
     "mappings",
     "rule_definitions",
     "rule_results",

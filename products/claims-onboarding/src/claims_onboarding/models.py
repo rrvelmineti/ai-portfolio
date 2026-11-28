@@ -41,7 +41,9 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.types import UserDefinedType
 
 SCHEMA = "claims"
 
@@ -120,6 +122,33 @@ def _in(column: str, values: type[StrEnum]) -> str:
 
 
 # ---------------------------------------------------------------- helpers
+
+
+class Vector(UserDefinedType[list[float]]):
+    """pgvector's ``vector(n)`` without the ``pgvector`` package: text in, text out."""
+
+    cache_ok = True
+
+    def __init__(self, dim: int | str = 384) -> None:
+        self.dim = int(dim)
+
+    def get_col_spec(self, **_kw: Any) -> str:  # noqa: ANN401 - SQLAlchemy's signature
+        return f"vector({self.dim})"
+
+    def bind_processor(self, dialect: Any) -> Any:  # noqa: ANN401, ARG002
+        def process(value: list[float] | None) -> str | None:
+            return None if value is None else "[" + ",".join(f"{x:.7g}" for x in value) + "]"
+
+        return process
+
+    def result_processor(self, dialect: Any, coltype: Any) -> Any:  # noqa: ANN401, ARG002
+        def process(value: str | None) -> list[float] | None:
+            return None if value is None else [float(x) for x in value.strip("[]").split(",")]
+
+        return process
+
+
+ischema_names["vector"] = Vector  # reflection (and Alembic's comparison) know the type
 
 
 def _id() -> Mapped[uuid.UUID]:
@@ -376,6 +405,7 @@ class ColumnMapping(Base):
         _fk("fk_mappings_file", "file_id", "files"),
         # the column must belong to this mapping's file
         _fk("fk_mappings_file_column", "file_column_id", "file_columns", via="file_id"),
+        _fk("fk_mappings_run", "run_id", "mapping_runs"),
         Index("ix_mappings_file_status", "tenant_id", "file_id", "status"),
     )
 
@@ -391,6 +421,67 @@ class ColumnMapping(Base):
     approved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     rejected_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+    # Phase 5: why it was suggested (no values) and each signal's say, from which run
+    reason: Mapped[str | None] = mapped_column(Text)
+    sources: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+class MappingRun(Base):
+    """One run of the mapping pipeline on a file (ADR 0013): the configuration, every
+    column's outcome (suggested, abstained, ambiguous or withheld, with candidates and
+    reasons; never values), and the model call's tokens, cost, latency and cache key."""
+
+    __tablename__ = "mapping_runs"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_mapping_runs_tenant_id"),
+        _fk("fk_mapping_runs_file", "file_id", "files"),
+        Index("ix_mapping_runs_cache", "tenant_id", "cache_key"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    file_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    config: Mapped[str] = mapped_column(String(200), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(200))
+    cache_key: Mapped[str | None] = mapped_column(String(64))
+    result: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    latency_ms: Mapped[Decimal | None] = mapped_column(Numeric(12, 1))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class MappingExample(Base):
+    """An approved mapping as a retrieval example: the column's readable header and sample
+    shape (no values) -> target, with its e5 embedding. Tenant-scoped; removed if the
+    approval is withdrawn."""
+
+    __tablename__ = "mapping_examples"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_mapping_examples_tenant_id"),
+        UniqueConstraint("tenant_id", "mapping_id", name="uq_mapping_examples_mapping"),
+        _fk("fk_mapping_examples_mapping", "mapping_id", "mappings"),
+        _fk("fk_mapping_examples_client", "client_id", "clients"),
+        Index(
+            "ix_mapping_examples_embedding",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),  # fmt: skip
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    mapping_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    target: Mapped[str] = mapped_column(String(100), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    embedder: Mapped[str] = mapped_column(String(100), nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(Vector(384), nullable=False)
     created_at: Mapped[datetime] = _created_at()
 
 

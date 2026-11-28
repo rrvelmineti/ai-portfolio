@@ -1,5 +1,6 @@
-"""A minimal intake screen at ``/ui/intake``: sign in, pick a client, upload a file, read
-the intake report and adjust the parse settings. Self-contained (no external scripts),
+"""Minimal screens: ``/ui/intake`` (sign in, pick a client, upload a file, read the intake
+report, adjust the parse settings) and ``/ui/mapping`` (suggestions per column with
+confidence and reason; approve, edit or reject, in bulk). Self-contained (no external scripts),
 strict CSP; every action goes through the same API (and its roles and audit)."""
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ CSP = (
 )
 
 PAGE = Path(__file__).with_name("intake.html").read_text(encoding="utf-8")
+MAPPING_PAGE = Path(__file__).with_name("mapping.html").read_text(encoding="utf-8")
 
 
 def build_ui_router() -> APIRouter:
@@ -23,5 +25,10 @@ def build_ui_router() -> APIRouter:
     @router.get("/ui/intake")
     def intake_page() -> HTMLResponse:
         return HTMLResponse(PAGE, headers={"Content-Security-Policy": CSP})
+
+    @router.get("/ui/mapping")
+    def mapping_page() -> HTMLResponse:
+        """Suggestions per column with confidence and reason; approve, edit or reject."""
+        return HTMLResponse(MAPPING_PAGE, headers={"Content-Security-Policy": CSP})
 
     return router
