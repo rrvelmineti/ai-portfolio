@@ -1,0 +1,69 @@
+{
+  "file": "week1.tsv",
+  "columns": [
+    {
+      "header": "claimNumber",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "memberId",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "memberName",
+      "pii_type": "PERSON"
+    },
+    {
+      "header": "memberAddress",
+      "pii_type": "ADDRESS"
+    },
+    {
+      "header": "dateOfBirth",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "renderingNpi",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "serviceDate",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "paidDate",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "diagnosisCode",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "procedureCode",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "placeOfService",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "chargeAmount",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "allowedAmount",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "paidAmount",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "claimStatus",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "lineCount",
+      "pii_type": "NONE"
+    }
+  ]
+}

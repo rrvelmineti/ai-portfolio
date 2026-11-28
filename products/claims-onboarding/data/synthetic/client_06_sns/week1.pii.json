@@ -1,0 +1,65 @@
+{
+  "file": "week1.csv",
+  "columns": [
+    {
+      "header": "Número_Reclamo",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "ID_Afiliado",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "Nombre_Afiliado",
+      "pii_type": "PERSON"
+    },
+    {
+      "header": "Dirección",
+      "pii_type": "ADDRESS"
+    },
+    {
+      "header": "Fecha_Nacimiento",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "NPI_Proveedor",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "Fecha_Servicio",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Fecha_Pago",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Código_Diagnóstico",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Código_Procedimiento",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Lugar_Servicio",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Monto_Facturado",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Monto_Permitido",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Monto_Pagado",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Estado",
+      "pii_type": "NONE"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "file": "week1.csv",
+  "columns": [
+    {
+      "header": "Clm_Nbr",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "Group Nbr",
+      "pii_type": "IDENTIFIER"
+    },
+    {
+      "header": "Subscriber Ref",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "Patient Birth Dt",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "Billing Prov NPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "Rendering NPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "DOS_From",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Paid Dt",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Primary Dx",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Svc Code",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "POS",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Total Charges",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Allowed Amt",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Plan Paid Amt",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Claim Sts",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Line Count",
+      "pii_type": "NONE"
+    }
+  ]
+}

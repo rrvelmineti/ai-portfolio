@@ -40,6 +40,10 @@
         "path": "client_01_nwh/week1.errors.json",
         "sha256": "ec48a195a0bbd5b52c8bff319885f0f5b6b34a8e6b595cb68a856824c2275bfc"
       },
+      "pii_key": {
+        "path": "client_01_nwh/week1.pii.json",
+        "sha256": "81f2aac62c750d8d9ae1fc069ae423cd8f9fd5a3ef47a25860651b5aec0a906d"
+      },
       "legacy": true
     },
     {
@@ -73,6 +77,10 @@
       "error_key": {
         "path": "client_01_nwh/week2.errors.json",
         "sha256": "59658375c7a41d3fe344356865ab34ed5ebee9552526fc96531c008b48bd8d79"
+      },
+      "pii_key": {
+        "path": "client_01_nwh/week2.pii.json",
+        "sha256": "73c4f6cd0600e0bb715a5153ca4cd686964908636ec7ff347e486b0ed0da5cab"
       },
       "legacy": false
     },
@@ -108,6 +116,10 @@
         "path": "client_02_cvh/week1.errors.json",
         "sha256": "97acde9ada757d26337ee0820c0e7b1ab5dfe1a045fe6ed830f55284a98ee868"
       },
+      "pii_key": {
+        "path": "client_02_cvh/week1.pii.json",
+        "sha256": "54b524eceb13ef4045b2453343eb1cfbb7d5627fe55247cd04fac35aef179762"
+      },
       "legacy": false
     },
     {
@@ -141,6 +153,10 @@
       "error_key": {
         "path": "client_02_cvh/week2.errors.json",
         "sha256": "bed16259b34db04617ecd95efdba13d9a203398447b7d63e687b12f7c15c609d"
+      },
+      "pii_key": {
+        "path": "client_02_cvh/week2.pii.json",
+        "sha256": "df05675e0319d1e9a101e0e6167406475fb0e67fe3d1e2af5e1a2c47363ca7ec"
       },
       "legacy": false
     },
@@ -176,6 +192,10 @@
         "path": "client_03_lsm/week1.errors.json",
         "sha256": "97b4ef7f73c6e993bf6c76a8fa22e8f7f7b7b61e83be22a96208f10dfcd0ef00"
       },
+      "pii_key": {
+        "path": "client_03_lsm/week1.pii.json",
+        "sha256": "5e9d880545045ebd6743aeddccbe11cbba60d8a98a33fda6aae1cdd78885f9d3"
+      },
       "legacy": false
     },
     {
@@ -209,6 +229,10 @@
       "error_key": {
         "path": "client_03_lsm/week2.errors.json",
         "sha256": "b4f538bce2e41ac4537cadef3053cac14c2ae8cc9bb9bfd862df41b2d4724b37"
+      },
+      "pii_key": {
+        "path": "client_03_lsm/week2.pii.json",
+        "sha256": "28edd6412a1e105e566f961f581398a702ddf88af09efac2d610668b9c65f8b3"
       },
       "legacy": false
     },
@@ -244,6 +268,10 @@
         "path": "client_04_srh/week1.errors.json",
         "sha256": "129c14b481457f7813790f125db989dc2424665eaf27d8ca49dd3666c3dff638"
       },
+      "pii_key": {
+        "path": "client_04_srh/week1.pii.json",
+        "sha256": "d2055e4565de5f3cda7bf002698c41e6472d74fabe4a7178c73d533a2ec9c2a8"
+      },
       "legacy": false
     },
     {
@@ -277,6 +305,10 @@
       "error_key": {
         "path": "client_04_srh/week2.errors.json",
         "sha256": "57df02acfc6f03b46d35d937d27575a86f4bcb2cec441383c73c3fa4daaf573b"
+      },
+      "pii_key": {
+        "path": "client_04_srh/week2.pii.json",
+        "sha256": "11318c6cf1c4dfc81b185665edf7998cba00abff8f943502aa8a7cd6e1f833f6"
       },
       "legacy": false
     },
@@ -315,6 +347,10 @@
         "path": "client_05_hhp/week1.errors.json",
         "sha256": "d0058cbbc0851693d8c2569c0e0cf5ba74c9aaeedadfd3fef609b11fea8bd669"
       },
+      "pii_key": {
+        "path": "client_05_hhp/week1.pii.json",
+        "sha256": "c4cf8104bafa80cabaa5e331b1b727dba466e7c4e952774972777583ed418cef"
+      },
       "legacy": false
     },
     {
@@ -352,6 +388,10 @@
         "path": "client_05_hhp/week2.errors.json",
         "sha256": "0987ae4ed8c8a3a8aa4faa0148b304f86501806f799a902140289d1c9712efc1"
       },
+      "pii_key": {
+        "path": "client_05_hhp/week2.pii.json",
+        "sha256": "17a9971abb8e09b1476aa4b987117a8b16e02d69912a0f619120f7b2b2fabbee"
+      },
       "legacy": false
     },
     {
@@ -385,6 +425,10 @@
       "error_key": {
         "path": "client_06_sns/week1.errors.json",
         "sha256": "d464d20792d74d7f337d5bd49289757c57d5976cbe9bf43cf5d3f32d5367fb7c"
+      },
+      "pii_key": {
+        "path": "client_06_sns/week1.pii.json",
+        "sha256": "800dfa0052defa09a1e2632382a5ebd919af8a604e74650e36541272401e8503"
       },
       "legacy": false
     },
@@ -420,6 +464,10 @@
         "path": "client_06_sns/week2.errors.json",
         "sha256": "c2e333f05b8ece1843d653e5c3656496a947eb608b14f542a45a07b32a502274"
       },
+      "pii_key": {
+        "path": "client_06_sns/week2.pii.json",
+        "sha256": "e9a50ad8a679ec6103984768db9e1d3ebb6c64d61a813ddd1f3a097cbd996358"
+      },
       "legacy": false
     },
     {
@@ -453,6 +501,10 @@
       "error_key": {
         "path": "client_07_bwb/week1.errors.json",
         "sha256": "465b35fceffa17678f6701978ef1745c6dcc8773ff99aac4ad34b7ffbc56ff37"
+      },
+      "pii_key": {
+        "path": "client_07_bwb/week1.pii.json",
+        "sha256": "a2693a651ce02339924efb984e2ea828627c4033a99036e6caacb6968d892d6d"
       },
       "legacy": false
     },
@@ -488,6 +540,10 @@
         "path": "client_07_bwb/week2.errors.json",
         "sha256": "abbabb6e511bd4fae006e8a80439564fb146b021429d6b47c795e98e93fa1dc6"
       },
+      "pii_key": {
+        "path": "client_07_bwb/week2.pii.json",
+        "sha256": "83c2cb6d2f4868da8c594a2d0e9069a54b94535403bd98378125ab4d92edcd00"
+      },
       "legacy": false
     },
     {
@@ -521,6 +577,10 @@
       "error_key": {
         "path": "client_08_pch/week1.errors.json",
         "sha256": "40bdbc97aebfdfa39c2b1f83f59016a4c2fbe18c40090cbd6c0f77ba2d8a6c5a"
+      },
+      "pii_key": {
+        "path": "client_08_pch/week1.pii.json",
+        "sha256": "b3deda523e070166740db7b36c9eea23b1e7e919849760f1fc1dbf16465e7ef9"
       },
       "legacy": false
     },
@@ -556,6 +616,10 @@
         "path": "client_08_pch/week2.errors.json",
         "sha256": "0f41e6d91f35fdda3cb3e284886bda90fa95589924d729283dd233ab271f3111"
       },
+      "pii_key": {
+        "path": "client_08_pch/week2.pii.json",
+        "sha256": "065ff0ea3c399c8636840ad149dbd2601a5a32378e8e2438204167add76c7104"
+      },
       "legacy": false
     },
     {
@@ -589,6 +653,10 @@
       "error_key": {
         "path": "client_09_gph/week1.errors.json",
         "sha256": "a222bed6eea273b77febe8105f6534d4c1a6a12644d5d3b592b7610ee20b556b"
+      },
+      "pii_key": {
+        "path": "client_09_gph/week1.pii.json",
+        "sha256": "4137a768b58a786cd09a40c98a9344c2795d36ed1a4c81413b7ca214ca6e0e2f"
       },
       "legacy": false
     },
@@ -624,6 +692,10 @@
         "path": "client_09_gph/week2.errors.json",
         "sha256": "0e0a653f7755abc1bde859325b89a1106fcb653f67a4e0112464f5a30e940c0e"
       },
+      "pii_key": {
+        "path": "client_09_gph/week2.pii.json",
+        "sha256": "d4c982685b860d04f7288d0438b7a65ba675faca4922c71978a272461358eaad"
+      },
       "legacy": false
     },
     {
@@ -658,6 +730,10 @@
         "path": "client_10_rhp/week1.errors.json",
         "sha256": "ef76db4ca74c4c9af7b4a11247a008ea7cc636263fdf9437b6dcbfa6f607553a"
       },
+      "pii_key": {
+        "path": "client_10_rhp/week1.pii.json",
+        "sha256": "88bc004df906199069480e41ae98d9b1e63fcae455c7a460e049e6b41df5cb49"
+      },
       "legacy": false
     },
     {
@@ -691,6 +767,10 @@
       "error_key": {
         "path": "client_10_rhp/week2.errors.json",
         "sha256": "8179932916b83dc286411e968b553bdf5c4f8203681f5da1e09618410ccc97e6"
+      },
+      "pii_key": {
+        "path": "client_10_rhp/week2.pii.json",
+        "sha256": "f3c255b044b79f8d6c746bdcf46a88eca87b5db918aea6bb535d81f920662351"
       },
       "legacy": false
     }

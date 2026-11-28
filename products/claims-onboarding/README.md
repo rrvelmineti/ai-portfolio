@@ -15,6 +15,8 @@ and what we keep or replace: [`docs/current-state.md`](docs/current-state.md).
 
 ## Phases
 
+Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
+
 1. **Multi-tenant data model** — **Done**
    - Tables in schema `claims` (Alembic, `tenant_id` on everything, composite
      `(tenant_id, id)` foreign keys): clients, data_dictionaries (versioned), files
@@ -45,11 +47,14 @@ and what we keep or replace: [`docs/current-state.md`](docs/current-state.md).
 3. **Ingestion:** upload, SFTP drop and S3-compatible watch folder; duplicate and format
    checks
    - 3a. Upload: encrypted object storage, intake safety checks, format detection with
-     per-client overrides, encrypted parsed rows, intake report (ADR 0011) — **In progress**
+     per-client overrides, encrypted parsed rows, intake report (ADR 0011) — **Done**
    - 3b. SFTP drop and S3-compatible watch folders on the same `FileSource` interface
      — Not started
 4. **Privacy:** Presidio masking before any model call, `hipaa_safe_harbor` profile,
-   privacy report per file — Not started
+   privacy report per file — **In progress**
+   - Column classification with per-client corrections; format-preserving surrogates
+     (no type labels in model context); year-only dates that keep their shape; a
+     DB-enforced delete guard; `received -> masked` only with a privacy report (ADR 0012)
 5. **RAG mapping:** data dictionaries + approved mappings in pgvector; compare Gemini vs
    Groq (free tiers only) on accuracy, cost and speed — Not started
 6. **Rules:** built-in claims rule library (ported from the old engine and its 52-error

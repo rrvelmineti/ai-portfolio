@@ -1,0 +1,65 @@
+{
+  "file": "week1.tsv",
+  "columns": [
+    {
+      "header": "Claim Ref",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "Member Ref",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "Patient Name",
+      "pii_type": "PERSON"
+    },
+    {
+      "header": "Address",
+      "pii_type": "ADDRESS"
+    },
+    {
+      "header": "Birth Date",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "Treating NPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "Visit Date",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "Dx",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Service Code",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Setting",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Charge Amt",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Approved Amt",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Reimbursed Amt",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Outcome",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "Adjustment Code",
+      "pii_type": "NONE"
+    }
+  ]
+}

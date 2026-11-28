@@ -84,6 +84,29 @@ NEEDS: dict[str, tuple[str, ...]] = {
 }
 
 
+# The true PII type of every column, for scoring column classification (Phase 4).
+# "NONE" = not an identifier. Safe Harbor's "any other unique identifying number" covers
+# group numbers, payer references and referral codes.
+PII_TYPES: dict[str, str] = {
+    "claim_id": "CLAIM_NUMBER", "member_id": "MEMBER_ID", "member_dob": "DATE_OF_BIRTH",
+    "provider_npi": "NPI", "service_date": "DATE", "paid_date": "DATE",
+    "diagnosis_code": "NONE", "procedure_code": "NONE", "place_of_service": "NONE",
+    "billed_amount": "NONE", "allowed_amount": "NONE", "paid_amount": "NONE",
+    "claim_status": "NONE",
+    "extra:member_name": "PERSON", "extra:address": "ADDRESS", "extra:group": "IDENTIFIER",
+    "extra:billing_npi": "NPI", "extra:line_count": "NONE", "extra:plan_code": "NONE",
+    "extra:member_zip": "ZIP_CODE", "extra:payer_ref": "IDENTIFIER",
+    "extra:thru_date": "DATE", "extra:adjustment_reason": "NONE", "extra:network": "NONE",
+    "extra:channel": "NONE", "extra:frequency": "NONE", "extra:revenue_code": "NONE",
+    "extra:referral_flag": "IDENTIFIER",
+}  # fmt: skip
+
+
+def pii_key(client: Client, week: int, name: str) -> dict[str, Any]:
+    return {"file": name, "columns": [{"header": h, "pii_type": PII_TYPES[t]}
+                                      for h, t in _columns(client, week)]}  # fmt: skip
+
+
 # ---------------------------------------------------------------- value helpers
 
 
@@ -396,11 +419,13 @@ def generate_all(out_dir: Path = SYNTHETIC_DIR, fixed_dir: Path = SYNTHETIC_DIR)
                 mapping_bytes = _dump({"file": name, "columns": built.mapping})
                 errors_bytes = _dump({"file": name, "as_of": as_of.isoformat(),
                                       "errors": built.errors})  # fmt: skip
+            pii_bytes = _dump(pii_key(client, week, name))
             for suffix, content in ((name, data), (f"{stem}.mapping.json", mapping_bytes),
-                                    (f"{stem}.errors.json", errors_bytes)):  # fmt: skip
+                                    (f"{stem}.errors.json", errors_bytes),
+                                    (f"{stem}.pii.json", pii_bytes)):  # fmt: skip
                 (folder / suffix).write_bytes(content)
             files.append(_entry(client, week, name, data, rows, n_errors, as_of,
-                                mapping_bytes, errors_bytes))  # fmt: skip
+                                mapping_bytes, errors_bytes, pii_bytes))  # fmt: skip
     manifest = {
         "note": "Synthetic claims extracts for 10 fictional health plans. Every value is "
                 "invented; procedure codes are synthetic (Z + 4 digits). See README.md.",
@@ -414,7 +439,8 @@ def generate_all(out_dir: Path = SYNTHETIC_DIR, fixed_dir: Path = SYNTHETIC_DIR)
 
 
 def _entry(client: Client, week: int, name: str, data: bytes, rows: int, n_errors: int,
-           as_of: date, mapping_bytes: bytes, errors_bytes: bytes) -> dict[str, Any]:  # fmt: skip
+           as_of: date, mapping_bytes: bytes, errors_bytes: bytes,
+           pii_bytes: bytes) -> dict[str, Any]:  # fmt: skip
     base = f"{client.slug}/week{week}"
     fmt: FileFormat = client.fmt
     return {
@@ -425,5 +451,6 @@ def _entry(client: Client, week: int, name: str, data: bytes, rows: int, n_error
         "planted_errors": n_errors,
         "mapping_key": {"path": f"{base}.mapping.json", "sha256": _sha(mapping_bytes)},
         "error_key": {"path": f"{base}.errors.json", "sha256": _sha(errors_bytes)},
+        "pii_key": {"path": f"{base}.pii.json", "sha256": _sha(pii_bytes)},
         "legacy": client.legacy and week == 1,
     }  # fmt: skip
