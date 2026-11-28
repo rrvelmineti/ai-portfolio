@@ -1,12 +1,19 @@
-"""Download the pinned prompt-injection classifier and verify every file.
+"""Download the pinned local models and verify every file.
 
-    uv run python scripts/download_guard_model.py            # into $GUARD_MODEL_DIR
-    uv run python scripts/download_guard_model.py --check    # verify only, no network
+    uv run python scripts/download_guard_model.py                  # all, into $GUARD_MODEL_DIR
+    uv run python scripts/download_guard_model.py --model guard    # one of them
+    uv run python scripts/download_guard_model.py --check          # verify only, no network
 
-Fetches only the files listed in ``ai_platform_guardrails.injection.ml.GUARD_SMALL``
-(ONNX model, tokenizer.json, config.json, LICENSE, NOTICE) at the pinned Hub revision,
-checks each against its pinned size and SHA-256, and moves it into place only if it
-matches. Files already present and intact are not downloaded again (CI cache hits).
+Models:
+
+- ``guard``: the prompt-injection classifier (``ai_platform_guardrails.injection.ml.
+  GUARD_SMALL``: ONNX model, tokenizer.json, config.json, LICENSE, NOTICE);
+- ``mapping``: the claims mapping embedder (``claims_onboarding.mapping.embed.E5_SMALL``:
+  ONNX model, tokenizer.json, the MIT model card).
+
+Only the pinned files are fetched, at the pinned Hub revision; each is checked against its
+pinned size and SHA-256 and moved into place only if it matches. Files already present and
+intact are not downloaded again (CI cache hits).
 """
 
 from __future__ import annotations
@@ -60,23 +67,34 @@ def download(spec: ModelSpec, target: Path) -> list[str]:
     return fetched
 
 
+def _specs(which: str) -> list[ModelSpec]:
+    from claims_onboarding.mapping.embed import E5_SMALL
+
+    models = {"guard": GUARD_SMALL, "mapping": E5_SMALL}
+    return list(models.values()) if which == "all" else [models[which]]
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Download the pinned injection classifier.")
-    parser.add_argument("--dir", type=Path, help="target directory (default: GUARD_MODEL_DIR)")
+    parser = argparse.ArgumentParser(description="Download the pinned local models.")
+    parser.add_argument("--model", choices=("all", "guard", "mapping"), default="all")
+    parser.add_argument(
+        "--dir", type=Path, help="target directory (default: per model under GUARD_MODEL_DIR)"
+    )
     parser.add_argument("--check", action="store_true", help="verify only, never download")
     args = parser.parse_args(argv)
-    target = args.dir or model_dir(GUARD_SMALL)
-    try:
-        if args.check:
-            verify_files(GUARD_SMALL, target)
-            fetched: list[str] = []
-        else:
-            fetched = download(GUARD_SMALL, target)
-    except (OSError, ModelUnavailable) as exc:
-        print(f"model not ready: {exc}", file=sys.stderr)
-        return 1
-    state = f"downloaded {', '.join(fetched)}" if fetched else "already present"
-    print(f"{GUARD_SMALL.repo}@{GUARD_SMALL.revision[:7]} verified in {target} ({state})")
+    for spec in _specs(args.model):
+        target = args.dir or model_dir(spec)
+        try:
+            if args.check:
+                verify_files(spec, target)
+                fetched: list[str] = []
+            else:
+                fetched = download(spec, target)
+        except (OSError, ModelUnavailable) as exc:
+            print(f"{spec.name} not ready: {exc}", file=sys.stderr)
+            return 1
+        state = f"downloaded {', '.join(fetched)}" if fetched else "already present"
+        print(f"{spec.repo}@{spec.revision[:7]} verified in {target} ({state})")
     return 0
 
 

@@ -52,21 +52,22 @@ jobs:
           uv python install
           uv sync --locked
 
-      # Cache key = the pinned Hub revision in injection/ml.py, so a new pin downloads once.
-      # The cache holds the model with its Apache-2.0 LICENSE and the mmBERT MIT NOTICE.
-      - name: Guard model cache key
+      # Cache key = the pinned Hub revisions (guard classifier and mapping embedder), so a
+      # new pin downloads once. The cache holds each model with its licence files.
+      - name: Model cache key
         id: guard-model
         run: |
-          rev=$(grep -oP 'revision="\K[0-9a-f]{40}' core/guardrails/src/ai_platform_guardrails/injection/ml.py)
-          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+          guard=$(grep -oP 'revision="\K[0-9a-f]{40}' core/guardrails/src/ai_platform_guardrails/injection/ml.py)
+          embed=$(grep -oP 'revision="\K[0-9a-f]{40}' products/claims-onboarding/src/claims_onboarding/mapping/embed.py)
+          echo "rev=${guard:0:12}-${embed:0:12}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache guard model
+      - name: Cache local models
         uses: actions/cache@v6
         with:
           path: .models
-          key: guard-model-${{ steps.guard-model.outputs.rev }}
+          key: models-${{ steps.guard-model.outputs.rev }}
 
-      - name: Download and verify guard model
+      - name: Download and verify local models
         run: uv run python scripts/download_guard_model.py
 
       - name: Ruff lint
