@@ -1,4 +1,5 @@
-"""Anthropic, OpenAI, Azure OpenAI and Groq adapters with mocked SDK clients."""
+"""Anthropic, OpenAI, Azure OpenAI, Groq and Gemini (OpenAI-compatible) adapters with
+mocked SDK clients."""
 
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ from ai_platform_gateway.errors import (
 from ai_platform_gateway.providers.anthropic import AnthropicProvider
 from ai_platform_gateway.providers.azure_openai import AzureOpenAIProvider
 from ai_platform_gateway.providers.base import CompletionRequest, EmbeddingRequest
+from ai_platform_gateway.providers.gemini import BASE_URL, GeminiProvider
 from ai_platform_gateway.providers.groq import GroqProvider
 from ai_platform_gateway.providers.openai import OpenAIProvider
 from ai_platform_gateway.types import ImagePart, Message, TextPart
@@ -177,6 +179,7 @@ PROVIDERS: list[tuple[Any, Any]] = [
     (OpenAIProvider, openai),
     (AzureOpenAIProvider, openai),
     (GroqProvider, groq),
+    (GeminiProvider, openai),
 ]
 
 
@@ -238,7 +241,7 @@ def test_groq_rejects_images_and_embeddings() -> None:
         provider.embed(EmbeddingRequest("m", ["x"], None, 5))
 
 
-@pytest.mark.parametrize("provider_cls", [OpenAIProvider, AzureOpenAIProvider])
+@pytest.mark.parametrize("provider_cls", [OpenAIProvider, AzureOpenAIProvider, GeminiProvider])
 def test_embeddings(provider_cls: Any) -> None:
     client = MagicMock()
     client.embeddings.create.return_value = embed_response()
@@ -261,7 +264,9 @@ def test_clients_built_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GROQ_API_KEY", "dummy")
     monkeypatch.setenv("AZURE_OPENAI_API_KEY", "dummy")
     monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://example.invalid")
-    for provider in (OpenAIProvider(), AzureOpenAIProvider(), GroqProvider()):
+    monkeypatch.setenv("GEMINI_API_KEY", "dummy")
+    assert str(GeminiProvider().client().base_url) == BASE_URL  # bearer-token endpoint
+    for provider in (OpenAIProvider(), AzureOpenAIProvider(), GroqProvider(), GeminiProvider()):
         assert provider.missing_env() == []
         client = provider.client()
         assert client.max_retries == 0

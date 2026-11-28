@@ -134,6 +134,22 @@ models:
     context_limit: null  # verify: context window not confirmed from model page
     supports_images: true
 
+  # On 2026-11-28 the free tier returned 503 (overloaded) for 3.8 and 3.5 Flash all
+  # afternoon; 3.5 Flash-Lite answered every time.
+  gemini/gemini-3.5-flash-lite:
+    provider: gemini
+    model: gemini-3.5-flash-lite
+    price_input_per_1m: null   # verify: read Gemini's pricing page before filling in
+    price_output_per_1m: null  # verify: read Gemini's pricing page before filling in
+    context_limit: null  # verify: context window not confirmed from model page
+
+  gemini/gemini-3.5-flash:
+    provider: gemini
+    model: gemini-3.5-flash
+    price_input_per_1m: null   # verify: read Gemini's pricing page before filling in
+    price_output_per_1m: null  # verify: read Gemini's pricing page before filling in
+    context_limit: null  # verify: context window not confirmed from model page
+
   gemini/gemini-embedding-2:
     provider: gemini
     kind: embed
@@ -185,6 +201,12 @@ aliases:
   gemini-flash:
     kind: chat
     fallback: [gemini/gemini-3.8-flash]
+  gemini-35-flash:
+    kind: chat
+    fallback: [gemini/gemini-3.5-flash]
+  gemini-35-flash-lite:
+    kind: chat
+    fallback: [gemini/gemini-3.5-flash-lite]
   groq-oss:
     kind: chat
     fallback: [groq/gpt-oss-120b]

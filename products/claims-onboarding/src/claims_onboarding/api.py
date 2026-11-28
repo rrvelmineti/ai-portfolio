@@ -100,7 +100,9 @@ class SuggestIn(BaseModel):
     signals: list[Literal["heuristics", "retrieval", "llm"]] = Field(
         default=["heuristics", "retrieval", "llm"], min_length=1
     )
-    alias: Literal["groq-oss", "gemini-flash"] = "groq-oss"
+    alias: Literal["groq-oss", "gemini-35-flash-lite", "gemini-35-flash", "gemini-flash"] = (
+        "groq-oss"
+    )
 
 
 class SuggestionRow(BaseModel):
