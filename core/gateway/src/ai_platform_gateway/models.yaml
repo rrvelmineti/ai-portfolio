@@ -228,3 +228,10 @@ aliases:
     kind: embed
     dimensions: 1024
     fallback: [bedrock/titan-embed-text-v2]
+  gemini-embed-384:
+    kind: embed
+    description: >-
+      Free-tier Gemini embeddings cut to 384 dims (Matryoshka), the size of the claims
+      mapping_examples column. Used by the light deployment profile (ADR 0008).
+    dimensions: 384
+    fallback: [gemini/gemini-embedding-2]

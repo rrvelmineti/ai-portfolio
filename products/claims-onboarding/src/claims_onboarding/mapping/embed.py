@@ -102,6 +102,38 @@ class OnnxEmbedder:
         return [[float(x) for x in row] for row in unit]
 
 
+class GatewayEmbedder:
+    """Gemini embeddings through the model gateway: the **light** deployment profile
+    (``MAPPING_EMBEDDER=gemini``, ADR 0008). No local model in memory.
+
+    - Same size as e5 (384, Gemini's Matryoshka cut), so ``mapping_examples`` is unchanged;
+      vectors are re-normalised because a cut vector isn't unit length.
+    - Only what e5 sees leaves the machine: readable headers and masked value *shapes*,
+      never values. That text is already masked, so the gateway's PII pass is off for it.
+    - Gemini's OpenAI-compatible endpoint has no query/passage task types; ``kind`` is
+      ignored. Examples record the embedder's name, and retrieval only compares vectors
+      from the same embedder.
+    """
+
+    def __init__(self, alias: str = "gemini-embed-384", dim: int = DIM) -> None:
+        self.alias, self.dim = alias, dim
+        self.name = f"gateway:{alias}"
+
+    def embed(self, texts: Sequence[str], kind: Kind) -> list[list[float]]:  # noqa: ARG002
+        if not texts:
+            return []
+        from ai_platform_gateway import embed
+
+        result = embed(list(texts), self.alias, pii="off",
+                       pii_reason="column headers and masked value shapes only, no values",
+                       metadata={"purpose": "mapping_retrieval"})  # fmt: skip
+        out = []
+        for v in result.vectors:
+            norm = sum(x * x for x in v) ** 0.5 or 1.0
+            out.append([x / norm for x in v])
+        return out
+
+
 _override: Embedder | None = None
 
 
@@ -111,9 +143,17 @@ def set_embedder(embedder: Embedder | None) -> None:
     _override = embedder
 
 
+def embedder_kind() -> str:
+    """``MAPPING_EMBEDDER``: ``e5`` (default, local ONNX) or ``gemini`` (light profile)."""
+    kind = (os.environ.get("MAPPING_EMBEDDER") or "e5").strip().lower()
+    if kind not in ("e5", "gemini"):
+        raise ValueError("MAPPING_EMBEDDER must be 'e5' or 'gemini'")
+    return kind
+
+
 @lru_cache(maxsize=1)
 def _default() -> Embedder:
-    return OnnxEmbedder()
+    return GatewayEmbedder() if embedder_kind() == "gemini" else OnnxEmbedder()
 
 
 def get_embedder() -> Embedder:

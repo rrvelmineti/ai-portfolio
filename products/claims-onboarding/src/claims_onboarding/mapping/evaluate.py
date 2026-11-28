@@ -29,6 +29,7 @@ import argparse
 import json
 import statistics
 import sys
+import time
 import uuid
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -146,9 +147,26 @@ class CachedEmbedder:
 
     def embed(self, texts: Sequence[str], kind: Any) -> list[list[float]]:  # noqa: ANN401
         missing = [t for t in dict.fromkeys(texts) if (kind, t) not in self.memo]
-        for t, v in zip(missing, self.inner.embed(missing, kind), strict=True):
-            self.memo[(kind, t)] = v
+        # Gemini's free tier allows 100 embedding inputs a minute: batches of 50, and a
+        # minute's pause when it says so. The local model needs neither.
+        step = 50 if self.name.startswith("gateway:") else max(len(missing), 1)
+        for i in range(0, len(missing), step):
+            chunk = missing[i : i + step]
+            for t, v in zip(chunk, self._embed_paced(chunk, kind), strict=True):
+                self.memo[(kind, t)] = v
         return [self.memo[(kind, t)] for t in texts]
+
+    def _embed_paced(self, texts: Sequence[str], kind: Any) -> list[list[float]]:  # noqa: ANN401
+        from ai_platform_gateway.errors import AllProvidersFailed
+
+        for attempt in range(6):
+            try:
+                return self.inner.embed(texts, kind)
+            except AllProvidersFailed:
+                if not self.name.startswith("gateway:") or attempt == 5:
+                    raise
+                time.sleep(61)
+        raise AssertionError("unreachable")
 
 
 # ---------------------------------------------------------------- running
@@ -642,6 +660,10 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - CLI over t
     parser.add_argument(
         "--pending", action="append", help="a model alias that couldn't be run (in the report)"
     )
+    parser.add_argument(
+        "--out", type=Path, default=None,
+        help="write <out>.json and <out>.md instead of the committed results (other profiles)",
+    )  # fmt: skip
     args = parser.parse_args(argv)
     aliases = args.alias or ["groq-oss", "gemini-35-flash-lite"]
     env = make_env(refresh=args.refresh)
@@ -657,8 +679,11 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - CLI over t
     report["pending"] = args.pending or []
     report["privacy"] = privacy_section()
     report["privacy_numbers"] = privacy_numbers()
-    RESULTS_JSON.write_text(json.dumps(report, indent=1) + "\n", "utf-8")
-    RESULTS_MD.write_text(render(report), "utf-8")
+    out_json, out_md = ((args.out.with_suffix(".json"), args.out.with_suffix(".md"))
+                        if args.out else (RESULTS_JSON, RESULTS_MD))  # fmt: skip
+    report["embedder"] = env.embedder.name
+    out_json.write_text(json.dumps(report, indent=1) + "\n", "utf-8")
+    out_md.write_text(render(report), "utf-8")
     sys.stdout.write(render(report))
     return 0
 
