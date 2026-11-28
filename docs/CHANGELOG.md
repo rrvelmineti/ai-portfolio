@@ -5,6 +5,43 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — Claims Onboarding, Spec 1 Phase 3a: upload ingestion (ADR 0011)
+- **`claims_onboarding.ingestion`:** one pipeline behind a `FileSource` interface
+  (upload now; SFTP and S3 watch folders in 3b).
+- **Safety checks before parsing:**
+  - size limit; filename cleaning (no paths or control characters);
+  - extension allowlist and content sniffing (executables, PDFs, archives,
+    workbook-as-CSV refused);
+  - xlsx zip-bomb guard;
+  - exact duplicates (same SHA-256 per client) rejected and audited.
+- **Detection:**
+  - encoding: BOM → UTF-8 → cp1252 → latin-1 fallback;
+  - delimiter, header offset, TOTAL/TRAILER footer (reconciled with column sums), xlsx
+    sheet;
+  - per-client overrides saved on the client and reused.
+  - All 20 synthetic files parse exactly.
+- **Envelope encryption:** a per-file Fernet data key, wrapped by `CLAIMS_FILE_KEYS`
+  (rotatable), encrypts the raw file in object storage and every parsed row in
+  `claims.file_rows`.
+- **Keyed hashes:** row and file-rows hashes are per-tenant HMAC-SHA256 from
+  `CLAIMS_HASH_KEYS` (rotatable), never plain SHA-256. Near-duplicate files are flagged.
+- **Migration 0002:** `claims.intakes` (every attempt; rejected ones never become files),
+  `claims.file_rows`, storage and hash columns on `files`, `clients.parse_overrides`.
+- **Intake report:** positions and column names only, never values. Formula-like cells
+  are flagged (plain numbers exempt); `neutralise_for_export()` is ready for exports.
+- **API:**
+  - multipart `POST /clients/{id}/files` (replaces the JSON registration);
+  - `GET /intakes/{id}`, `GET /files/{id}/intake`, `PATCH /files/{id}/parse-overrides`;
+  - analyst+, audited; the `/ui/intake` screen.
+- **Storage and retention:**
+  - `LocalStore` / `S3Store`;
+  - retention purge (default 30 days, audited) in the nightly workflow, behind
+    `CLAIMS_STORAGE`;
+  - docker-compose `claims` profile with a digest-pinned legacy MinIO build (MinIO no
+    longer publishes community images).
+- **Dependencies:** `boto3`, `cryptography` and `python-multipart` are now explicit pins
+  in claims-onboarding (all were already locked).
+
 ### Added — Claims Onboarding, Spec 1 Phase 2: synthetic claims data (ADR 0010)
 - **Target dictionary** `products/claims-onboarding/data/dictionary/claims_v1.json`: the
   12 original fields plus optional `paid_date` (`not before service_date`), with types,
