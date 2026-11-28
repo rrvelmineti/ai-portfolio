@@ -5,6 +5,60 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed — Claims privacy: default-deny masking (ADR 0013)
+- A column the classifier doesn't recognise as PII is now **masked by default**
+  (`UNCLASSIFIED`, format-preserving surrogates). It stays unmasked only if its values are
+  positively safe:
+  - amounts;
+  - ICD-10, procedure or revenue codes;
+  - small integers;
+  - a small closed set of words, with at least 50 rows, no digits and mostly one-word
+    values.
+- The privacy report says "masked by default (unclassified)". Analyst corrections can
+  still unmask a column.
+- Dates read as plain dates also get the 90+ rule.
+- **PII columns left unmasked:** clients 1–13 now 0 of 208. Before, held-out was 16 of 50
+  (recall 0.68). Non-PII columns now masked unnecessarily: 5 of 207 (adjustment-reason
+  codes such as `CO-45`).
+
+### Added — Claims Onboarding, Spec 1 Phase 5: AI column mapping (ADRs 0013, 0014)
+- **Held-out clients 11–13**, frozen before any mapping code (hash-pinned): mainframe
+  all-caps, French, terse abbreviations in `.xlsx`. Never used for fitting or tuning.
+- **Pipeline:**
+  - the old app's heuristics, ported with their 0.5/0.15 thresholds;
+  - e5-small retrieval over the dictionary and the tenant's approved mappings (pgvector);
+  - one gateway call per file with a structured-output schema; headers and samples inside
+    `wrap_untrusted`;
+  - combined into a calibrated confidence with one-to-one assignment; abstains or flags
+    ambiguity instead of guessing.
+- **Header screen:** a header that reads like an instruction is withheld from the model
+  and left to the analyst.
+- **Migration 0004:** pgvector, `mapping_runs`, `mapping_examples`, and `reason`/`sources`/
+  `run_id` on `mappings`.
+- **Decisions:** approve, reject or edit, including bulk approve. Approvals teach retrieval.
+- **API and screen:** `POST`/`GET /files/{id}/suggestions`,
+  `POST /files/{id}/mapping-decisions`, and `/ui/mapping`.
+- **Evaluation** (`python -m claims_onboarding.mapping.evaluate`):
+  - configurations, learning test, injection test and masking effect;
+  - committed results in `products/claims-onboarding/docs/mapping-results.md`;
+  - cached Groq and Gemini answers (masked synthetic data only).
+  - Gemini runs on 3.5 Flash-Lite; full Flash returned HTTP 503 (overloaded) on the free
+    tier.
+  - Result: no wrong-confident suggestions in any configuration, held out included.
+- **Embedder:** pinned `multilingual-e5-small` (MIT, int8 ONNX), fetched by the model
+  downloader and cached in CI.
+
+### Changed
+- **Gateway:** Groq retired its Llama models. The catalogue now uses `gpt-oss-120b` and
+  `gpt-oss-20b` (alias `groq-oss`), which fixes the `demo-free` and `fast` aliases.
+- **Gateway Gemini adapter:** now uses Gemini's OpenAI-compatible endpoint (key sent as
+  `Authorization: Bearer`) instead of `google-genai`, which is dropped. New aliases:
+  `gemini-35-flash` and `gemini-35-flash-lite`.
+- **Gateway embeddings helper:** keeps response order when a provider omits `index`
+  (Gemini).
+- **ADR 0014:** the embedding comparison now has a Gemini row: top-1 0.876 vs e5-small's
+  0.694. Kept local for now; switching is a candidate follow-up.
+
 ### Added — Claims Onboarding, Spec 1 Phase 4: privacy (ADR 0012)
 - **Column classification** (`privacy/classify.py`):
   - 15 types;

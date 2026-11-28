@@ -19,7 +19,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from claims_onboarding.privacy.classify import SURROGATE_TYPES, ColumnClass
-from claims_onboarding.privacy.surrogate import Surrogates, birth_year_only, year_only, zip3
+from claims_onboarding.privacy.surrogate import Surrogates, birth_year_only, zip3
 
 FAMILY = {"NPI": "npi", "CREDIT_CARD": "card"}
 
@@ -36,7 +36,8 @@ class MaskedTable:
     seconds: float = 0.0
 
 
-def _free_text(value: str, surrogates: Surrogates) -> tuple[str, Counter[str]]:
+def _free_text(value: str, surrogates: Surrogates,
+               as_of_year: int) -> tuple[str, Counter[str]]:  # fmt: skip
     from ai_platform_guardrails.pii.engine import detect
     from ai_platform_guardrails.pii.masking import get_config
 
@@ -46,7 +47,7 @@ def _free_text(value: str, surrogates: Surrogates) -> tuple[str, Counter[str]]:
         span = value[d.start : d.end]
         out.append(value[pos : d.start])
         if d.entity == "DATE_TIME":
-            out.append(year_only(span))
+            out.append(birth_year_only(span, as_of_year))
         elif d.entity == "ZIP_CODE":
             out.append(zip3(span))
         elif d.entity == "AGE":
@@ -79,14 +80,12 @@ def mask_table(
                 continue
             if cls.type in SURROGATE_TYPES:
                 masked.append(surrogates.value(FAMILY.get(cls.type, "plain"), value))
-            elif cls.type == "DATE":
-                masked.append(year_only(value))
-            elif cls.type == "DATE_OF_BIRTH":
+            elif cls.type in ("DATE", "DATE_OF_BIRTH"):  # a misread DOB still gets 90+
                 masked.append(birth_year_only(value, as_of_year))
             elif cls.type == "ZIP_CODE":
                 masked.append(zip3(value))
             else:  # FREE_TEXT
-                text, found = _free_text(value, surrogates)
+                text, found = _free_text(value, surrogates, as_of_year)
                 masked.append(text)
                 result.counts.update({f"FREE_TEXT:{k}": v for k, v in found.items()})
                 continue

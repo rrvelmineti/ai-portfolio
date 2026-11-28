@@ -1,0 +1,69 @@
+{
+  "file": "week1.txt",
+  "columns": [
+    {
+      "header": "CLM-ICN",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "SBSCR-ID",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "PAT-LAST-FIRST",
+      "pii_type": "PERSON"
+    },
+    {
+      "header": "PAT-BRTH-DTE",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "GRP-POL-NO",
+      "pii_type": "IDENTIFIER"
+    },
+    {
+      "header": "BLNG-PRV-NPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "RNDR-PRV-NPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "FRST-SVC-DTE",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "CHK-ISS-DTE",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "PRIN-DIAG",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "HCPC-SVC",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "SITE-OF-CARE",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "SUBM-CHRG",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "CNTRCT-AMT",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "BNFT-PAID",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "ADJD-IND",
+      "pii_type": "NONE"
+    }
+  ]
+}

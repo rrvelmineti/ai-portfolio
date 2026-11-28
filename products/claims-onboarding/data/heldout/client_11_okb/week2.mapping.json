@@ -1,0 +1,73 @@
+{
+  "file": "week2.txt",
+  "columns": [
+    {
+      "header": "CLM-ICN",
+      "target": "claim_id"
+    },
+    {
+      "header": "SBSCR-ID",
+      "target": "member_id"
+    },
+    {
+      "header": "PAT-LAST-FIRST",
+      "target": "unmapped"
+    },
+    {
+      "header": "PAT-BRTH-DTE",
+      "target": "member_dob"
+    },
+    {
+      "header": "GRP-POL-NO",
+      "target": "unmapped"
+    },
+    {
+      "header": "BLNG-PRV-NPI",
+      "target": "unmapped"
+    },
+    {
+      "header": "RNDR-PRV-NPI",
+      "target": "provider_npi"
+    },
+    {
+      "header": "FRST-SVC-DTE",
+      "target": "service_date"
+    },
+    {
+      "header": "REMIT-DTE",
+      "target": "paid_date"
+    },
+    {
+      "header": "PRIN-DIAG",
+      "target": "diagnosis_code"
+    },
+    {
+      "header": "HCPC-SVC",
+      "target": "procedure_code"
+    },
+    {
+      "header": "SITE-OF-CARE",
+      "target": "place_of_service"
+    },
+    {
+      "header": "SUBM-CHRG",
+      "target": "billed_amount"
+    },
+    {
+      "header": "CNTRCT-AMT",
+      "target": "allowed_amount"
+    },
+    {
+      "header": "BNFT-PAID",
+      "target": "paid_amount"
+    },
+    {
+      "header": "ADJD-IND",
+      "target": "claim_status"
+    },
+    {
+      "header": "NTWK-IND",
+      "target": "unmapped"
+    }
+  ]
+}

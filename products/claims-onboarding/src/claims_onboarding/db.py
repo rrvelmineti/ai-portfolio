@@ -37,6 +37,9 @@ CLAIMS_GRANTS: dict[str, tuple[str, ...]] = {
     "claims.privacy_reports": ("SELECT", "INSERT", "UPDATE"),
     "claims.intakes": ("SELECT", "INSERT", "UPDATE"),
     "claims.mappings": ("SELECT", "INSERT", "UPDATE"),
+    "claims.mapping_runs": ("SELECT", "INSERT"),
+    # approved-mapping examples: removed when an approval is withdrawn
+    "claims.mapping_examples": ("SELECT", "INSERT", "DELETE"),
     "claims.rule_definitions": ("SELECT", "INSERT", "UPDATE"),
     "claims.rule_results": ("SELECT", "INSERT", "UPDATE"),
     "claims.issue_letters": ("SELECT", "INSERT", "UPDATE"),

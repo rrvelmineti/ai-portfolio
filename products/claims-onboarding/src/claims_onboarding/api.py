@@ -22,6 +22,7 @@ from claims_onboarding import service
 from claims_onboarding.ingestion import pipeline
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.ingestion.sources import UploadSource
+from claims_onboarding.mapping import service as mapping
 from claims_onboarding.models import FileStatus, Intake
 from claims_onboarding.privacy import service as privacy
 from claims_onboarding.privacy.classify import ALL_TYPES
@@ -90,6 +91,45 @@ class ClassificationsIn(BaseModel):
                 f"unknown type(s) {bad}; use one of {sorted(ALL_TYPES)}",
             )
         return self.columns
+
+
+class SuggestIn(BaseModel):
+    """Which signals to combine, and which free-tier model (ADR 0013)."""
+
+    model_config = ConfigDict(extra="forbid")
+    signals: list[Literal["heuristics", "retrieval", "llm"]] = Field(
+        default=["heuristics", "retrieval", "llm"], min_length=1
+    )
+    alias: Literal["groq-oss", "gemini-35-flash-lite", "gemini-35-flash", "gemini-flash"] = (
+        "groq-oss"
+    )
+
+
+class SuggestionRow(BaseModel):
+    file_column_id: uuid.UUID
+    position: int
+    header: str
+    decision: str  # suggest | abstain | ambiguous | withheld
+    target: str | None
+    confidence: float
+    candidates: list[tuple[str, float]]
+    reason: str
+    sources: dict[str, Any]
+    mapping: dict[str, Any] | None
+
+
+class SuggestionsOut(BaseModel):
+    file_id: uuid.UUID
+    file_status: str
+    run: dict[str, Any]
+    columns: list[SuggestionRow]
+
+
+class DecisionsIn(BaseModel):
+    """Approve, reject or edit (choose a target) per column; send many to bulk-approve."""
+
+    model_config = ConfigDict(extra="forbid")
+    decisions: list[mapping.Decision] = Field(min_length=1, max_length=500)
 
 
 class ColumnOut(BaseModel):
@@ -297,6 +337,29 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
                                                  ing.hash_keys, ing.file_keys)  # fmt: skip
         session.commit()
         return report_out(report)
+
+    @router.post("/files/{file_id}/suggestions", response_model=SuggestionsOut,
+                 status_code=status.HTTP_201_CREATED)  # fmt: skip
+    def suggest_mappings(file_id: uuid.UUID, body: SuggestIn, user: Analyst, scope: ScopeDep,
+                         session: SessionDep) -> SuggestionsOut:  # fmt: skip
+        """Suggest a target for every column of a masked file (heuristics, retrieval and
+        one model call, combined). The file moves to mapped; the analyst decides."""
+        mapping.run(session, scope, user, file_id, signals=body.signals, alias=body.alias)
+        session.commit()
+        return SuggestionsOut.model_validate(mapping.view(session, scope, file_id))
+
+    @router.get("/files/{file_id}/suggestions", response_model=SuggestionsOut)
+    def get_suggestions(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,
+                        session: SessionDep) -> SuggestionsOut:  # fmt: skip
+        return SuggestionsOut.model_validate(mapping.view(session, scope, file_id))
+
+    @router.post("/files/{file_id}/mapping-decisions", response_model=SuggestionsOut)
+    def decide_mappings(file_id: uuid.UUID, body: DecisionsIn, user: Analyst, scope: ScopeDep,
+                        session: SessionDep) -> SuggestionsOut:  # fmt: skip
+        """Approve, reject or edit mappings (all or nothing). Approvals teach retrieval."""
+        mapping.decide(session, scope, user, file_id, body.decisions)
+        session.commit()
+        return SuggestionsOut.model_validate(mapping.view(session, scope, file_id))
 
     @router.get("/files/{file_id}", response_model=FileDetail)
     def get_file(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,

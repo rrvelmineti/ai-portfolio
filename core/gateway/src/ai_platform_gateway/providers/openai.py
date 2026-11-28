@@ -84,7 +84,11 @@ def embeddings(
         raise
     except Exception as exc:
         raise map_stainless_error(exc, provider, sdk) from exc
-    ordered = sorted(resp.data, key=lambda d: d.index)
+    # Gemini's OpenAI-compatible endpoint returns index=None: keep the response order then
+    data = list(resp.data)
+    ordered = (
+        sorted(data, key=lambda d: d.index) if all(d.index is not None for d in data) else data
+    )
     return ProviderEmbedding(
         vectors=[list(d.embedding) for d in ordered],
         tokens=resp.usage.prompt_tokens if resp.usage else None,

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Column mapping</title>
+<style>
+:root { color-scheme: light dark; --fg:#1d232a; --bg:#fbfbfa; --muted:#5b6570; --line:#d9dde1;
+  --accent:#1f6feb; --bad:#b42318; --ok:#067647; --warn:#b54708; }
+@media (prefers-color-scheme: dark) { :root { --fg:#e6e8ea; --bg:#15181b; --muted:#9aa4ae;
+  --line:#2c3238; --accent:#6ea8fe; --bad:#f97066; --ok:#47cd89; --warn:#fdb022; } }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+h1 { font-size:1.4rem; } h2 { font-size:1.05rem; margin-top:1.6rem; }
+fieldset { border:1px solid var(--line); border-radius:8px; padding:12px; margin:0 0 12px; }
+label { display:inline-block; margin:4px 12px 4px 0; }
+input, select, button { font:inherit; padding:6px 8px; border-radius:6px;
+  border:1px solid var(--line); background:transparent; color:inherit; }
+button { background:var(--accent); color:#fff; border:0; cursor:pointer; }
+button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+table { border-collapse:collapse; width:100%; font-size:.9rem; }
+td, th { border-bottom:1px solid var(--line); padding:6px; text-align:left; vertical-align:top; }
+.muted { color:var(--muted); } .bad { color:var(--bad); } .ok { color:var(--ok); }
+.warn { color:var(--warn); } .scroll { overflow-x:auto; } code { overflow-wrap:anywhere; }
+.bar { display:inline-block; height:6px; border-radius:3px; background:var(--accent);
+  vertical-align:middle; margin-right:6px; }
+.badge { font-size:.8rem; padding:1px 6px; border-radius:10px; border:1px solid currentColor; }
+</style></head><body><main>
+<h1>Column mapping</h1>
+<p class="muted">Suggestions come from three signals: heading heuristics, similar approved
+columns, and one model call on headers plus masked samples. Confidence is calibrated; when
+unsure the system abstains instead of guessing. <strong>You decide every mapping.</strong>
+Synthetic data only.</p>
+<fieldset id="signin"><legend>Sign in (analyst or manager)</legend>
+<label>Tenant/user <input id="user" placeholder="demo/demo-analyst" autocomplete="username"></label>
+<label>Password <input id="pw" type="password" autocomplete="current-password"></label>
+<button id="login">Sign in</button> <span id="who" class="muted"></span></fieldset>
+<fieldset><legend>File</legend>
+<label>File id <input id="fid" size="38" placeholder="from the intake report"></label>
+<label>Model <select id="alias"><option value="groq-oss">Groq gpt-oss-120b</option>
+<option value="gemini-35-flash-lite">Gemini 3.5 Flash-Lite</option></select></label>
+<button id="run">Suggest mappings</button> <button id="load" class="secondary">Load</button>
+</fieldset>
+<div id="out" aria-live="polite"></div>
+</main><script>
+(function () {
+  var token = null, view = null, $ = function (id) { return document.getElementById(id); };
+  var TARGETS = ["claim_id","member_id","member_dob","provider_npi","service_date","paid_date",
+    "diagnosis_code","procedure_code","place_of_service","billed_amount","allowed_amount",
+    "paid_amount","claim_status","unmapped"];
+  function esc(s) { var d = document.createElement("div"); d.textContent = String(s == null ? "" : s); return d.innerHTML; }
+  async function api(path, opts) {
+    opts = opts || {}; opts.headers = Object.assign({Authorization: "Bearer " + token}, opts.headers || {});
+    var r = await fetch(path, opts); var body = await r.json().catch(function () { return {}; });
+    return {ok: r.ok, status: r.status, body: body};
+  }
+  function err(res) { $("out").innerHTML = "<p class='bad'>" + esc(typeof res.body.detail === "string" ? res.body.detail : ("Error " + res.status)) + "</p>"; }
+  function badge(c) {
+    if (c.mapping && c.mapping.status === "approved") return "<span class='badge ok'>approved</span>";
+    if (c.decision === "suggest") return "<span class='badge'>suggested</span>";
+    if (c.decision === "withheld") return "<span class='badge bad'>withheld</span>";
+    return "<span class='badge warn'>" + esc(c.decision) + "</span>";
+  }
+  function render() {
+    var r = view.run, html = "<h2>Run</h2><p class='muted'>" + esc(r.config) +
+      (r.model ? " · " + esc(r.model) : "") + " · " + esc(Math.round(r.latency_ms || 0)) + " ms" +
+      (r.cached ? " · model answer reused" : "") + "</p>";
+    if (r.model_error) html += "<p class='warn'>The model call failed (" + esc(r.model_error) + "); these suggestions use the other signals only.</p>";
+    html += "<div class='scroll'><table><thead><tr><th>Column</th><th>Status</th><th>Suggestion</th><th>Confidence</th><th>Why</th><th>Decide</th></tr></thead><tbody>";
+    view.columns.forEach(function (c, i) {
+      var pct = Math.round((c.confidence || 0) * 100);
+      var chosen = c.mapping && c.mapping.status !== "rejected" ? c.mapping.target_field : (c.target || "");
+      var opts = "<option value=''>choose…</option>" + TARGETS.map(function (t) { return "<option" + (t === chosen ? " selected" : "") + ">" + t + "</option>"; }).join("");
+      var cands = c.decision !== "suggest" && c.candidates.length ? "<div class='muted'>candidates: " + c.candidates.map(function (x) { return esc(x[0]) + " " + esc(x[1]); }).join(", ") + "</div>" : "";
+      html += "<tr><td><code>" + esc(c.header) + "</code></td><td>" + badge(c) + "</td><td>" + esc(c.target || "—") + cands +
+        "</td><td><span class='bar' style='width:" + pct * 0.6 + "px'></span>" + pct + "%</td><td>" + esc(c.reason) +
+        "</td><td><select data-i='" + i + "' class='pick'>" + opts + "</select>" +
+        (c.mapping && c.mapping.status === "suggested" ? " <label><input type='checkbox' class='ok-box' data-i='" + i + "' " + (c.confidence >= 0.8 ? "checked" : "") + "> approve</label>" : "") +
+        "</td></tr>";
+    });
+    html += "</tbody></table></div><p><button id='save'>Save decisions</button> <span class='muted'>Ticked suggestions are approved; a changed target is your edit.</span></p>";
+    $("out").innerHTML = html;
+    $("save").onclick = save;
+  }
+  async function load() {
+    var res = await api("/files/" + encodeURIComponent($("fid").value.trim()) + "/suggestions");
+    if (!res.ok) return err(res); view = res.body; render();
+  }
+  async function save() {
+    var decisions = [];
+    view.columns.forEach(function (c, i) {
+      var pick = document.querySelector(".pick[data-i='" + i + "']").value;
+      var box = document.querySelector(".ok-box[data-i='" + i + "']");
+      var pending = c.mapping && c.mapping.status === "suggested";
+      if (pick && (!c.mapping || c.mapping.target_field !== pick || c.mapping.status === "rejected")) {
+        decisions.push({file_column_id: c.file_column_id, action: "edit", target: pick});
+      } else if (pending && box && box.checked) {
+        decisions.push({file_column_id: c.file_column_id, action: "approve"});
+      }
+    });
+    if (!decisions.length) return;
+    var res = await api("/files/" + encodeURIComponent(view.file_id) + "/mapping-decisions",
+      {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({decisions: decisions})});
+    if (!res.ok) return err(res); view = res.body; render();
+  }
+  $("login").onclick = async function () {
+    var r = await fetch("/auth/login", {method: "POST", body: new URLSearchParams({username: $("user").value, password: $("pw").value})});
+    var b = await r.json().catch(function () { return {}; });
+    if (!r.ok) { $("who").textContent = "Sign-in failed"; return; }
+    token = b.access_token; $("who").textContent = "Signed in";
+  };
+  $("load").onclick = load;
+  $("run").onclick = async function () {
+    $("out").innerHTML = "<p class='muted'>Working (one model call; free tiers can take a while)…</p>";
+    var res = await api("/files/" + encodeURIComponent($("fid").value.trim()) + "/suggestions",
+      {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({alias: $("alias").value})});
+    if (!res.ok) return err(res); view = res.body; render();
+  };
+  var q = new URLSearchParams(location.search).get("file"); if (q) $("fid").value = q;
+})();
+</script></body></html>

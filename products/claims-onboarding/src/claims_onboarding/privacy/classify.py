@@ -28,9 +28,26 @@ from claims_onboarding.synthetic.rules import DATE_FORMATS, parse_date
 
 # Values replaced whole by a format-preserving surrogate.
 SURROGATE_TYPES = frozenset({"PERSON", "MEMBER_ID", "CLAIM_NUMBER", "ADDRESS", "PHONE", "EMAIL",
-                             "US_SSN", "NPI", "IDENTIFIER", "CREDIT_CARD"})  # fmt: skip
+                             "US_SSN", "NPI", "IDENTIFIER", "CREDIT_CARD",
+                             "UNCLASSIFIED"})  # fmt: skip
 DATE_TYPES = frozenset({"DATE", "DATE_OF_BIRTH"})
 ALL_TYPES = SURROGATE_TYPES | DATE_TYPES | {"ZIP_CODE", "FREE_TEXT", "NONE"}
+
+# Default-deny (ADR 0012, revised in Phase 5): a column with no PII type is left unmasked
+# only when its values are *positively* one of these safe kinds. Everything else is
+# UNCLASSIFIED and masked with format-preserving surrogates.
+AMOUNT = re.compile(r"-?\$?-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2}")
+ICD10 = re.compile(r"[A-TV-Z][0-9][0-9A-Z](?:\.[0-9A-Z]{1,4})?")
+PROCEDURE = re.compile(r"[A-Z][0-9]{4}")  # HCPCS level II, and this project's Z + 4 digits
+REVENUE = re.compile(r"0[0-9]{3}")
+SMALL_INT = re.compile(r"[0-9]{1,3}")
+CLOSED_SET_MAX = 12  # distinct values
+CLOSED_SET_REPEAT = 10  # each value seen this many times on average...
+CLOSED_SET_MIN_ROWS = 50  # ...in a file at least this long (a tiny file proves nothing)
+CLOSED_SET_LEN = 30
+# Identifiers carry digits (group G573, member M0012) and names are several words, so a
+# closed set is safe only with no digits and mostly one-word values (paid, denied, HMO...).
+# Numeric codes have their own rules above.
 SAMPLE = 25
 
 HINTS: tuple[tuple[re.Pattern[str], str], ...] = tuple((re.compile(rx), t) for rx, t in (
@@ -51,8 +68,10 @@ HINTS: tuple[tuple[re.Pattern[str], str], ...] = tuple((re.compile(rx), t) for r
 ))  # fmt: skip
 REASONS = {
     "NONE": "not an identifier (codes, amounts, statuses or counts): left as is",
+    "UNCLASSIFIED": "masked by default (unclassified): not positively identified as safe, so "
+    "replaced by a format-preserving surrogate",
     "FREE_TEXT": "free text: scanned with Presidio, found identifiers replaced",
-    "DATE": "a date about the person: reduced to the year, shape kept",
+    "DATE": "a date about the person: reduced to the year (90+ for over 89 years ago), shape kept",
     "DATE_OF_BIRTH": "date of birth: reduced to the year (90+ for ages over 89), shape kept",
     "ZIP_CODE": "ZIP code: first three digits kept (000 for restricted areas)",
 }
@@ -106,11 +125,45 @@ def _shares(values: Sequence[str]) -> dict[str, float]:
             "free_text": free / n}  # fmt: skip
 
 
+def safe_kind(values: Sequence[str]) -> str | None:
+    """Why a column's values are positively not identifying, or ``None``. All values."""
+    if not values:
+        return "empty"
+    n = len(values)
+    distinct = len(set(values))
+
+    def share(rx: re.Pattern[str]) -> float:
+        return sum(1 for v in values if rx.fullmatch(v)) / n
+
+    if share(AMOUNT) >= 0.95:
+        return "amounts"
+    if share(REVENUE) >= 0.95:
+        return "revenue codes"
+    if share(SMALL_INT) >= 0.95 and distinct <= 30:
+        return "small integers (counts or codes)"
+    if distinct <= max(1, n // 2):  # repeated values: codes, not identifiers
+        if share(ICD10) >= 0.8:
+            return "ICD-10 codes"
+        if share(PROCEDURE) >= 0.8:
+            return "procedure codes"
+    kinds = set(values)
+    multi_word = sum(1 for v in kinds if len(re.findall(r"[^\W\d_]{2,}", v)) >= 2)
+    if (distinct <= CLOSED_SET_MAX and n >= max(CLOSED_SET_MIN_ROWS, CLOSED_SET_REPEAT * distinct)
+            and all(len(v) <= CLOSED_SET_LEN and not any(ch.isdigit() for ch in v) for v in kinds)
+            and multi_word * 2 < len(kinds)):  # fmt: skip
+        return "a small closed set of words"
+    return None
+
+
 def classify_columns(
     headers: Sequence[str],
     rows: Sequence[Sequence[str]],
     corrections: Mapping[str, str] | None = None,
+    *,
+    default_deny: bool = True,
 ) -> list[ColumnClass]:
+    """``default_deny=False`` is the Phase 4 policy (anything not recognised as PII stays
+    unmasked); evaluation uses it only to measure the policy change."""
     corrections = corrections or {}
     classes = []
     for i, header in enumerate(headers):
@@ -137,5 +190,11 @@ def classify_columns(
             kind, confidence, method = "DATE", shares["date"], "values"
         elif shares["free_text"] >= 0.5:
             kind, confidence, method = "FREE_TEXT", shares["free_text"], "values"
+        if kind == "NONE" and default_deny:
+            safe = safe_kind([r[i].strip() for r in rows if r[i].strip()])
+            if safe is None:  # default-deny: not positively safe -> masked
+                kind, confidence, method = "UNCLASSIFIED", 0.0, "default"
+            else:
+                method = f"values: {safe}"
         classes.append(ColumnClass(i, header, kind, round(confidence, 3), method))
     return classes

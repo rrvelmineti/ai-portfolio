@@ -1,6 +1,7 @@
 # 0012. Claims privacy: column classification, format-preserving surrogates, DB delete guard
 
-- Status: Accepted
+- Status: Accepted; **masking policy revised to default-deny in ADR 0013** (Phase 5): a
+  column without a PII type stays unmasked only if positively identified as safe.
 - Date: 2026-11-28
 
 ## Context

@@ -117,7 +117,7 @@ def test_row_written_on_failure_and_unknown_cost(
     with request_context("req-fail"), pytest.raises(AllProvidersFailed):
         gw.complete("hi", "claude-sonnet")
     with request_context("req-unknown-cost"):
-        gw.complete("hi", "groq-llama")  # Groq price is null in models.yaml
+        gw.complete("hi", "groq-oss")  # Groq price is null in models.yaml
     fail = session.scalar(select(LlmCall).where(LlmCall.request_id == "req-fail"))
     assert fail is not None and fail.status == "error" and fail.error_type == "AllProvidersFailed"
     assert fail.cost_usd is None and fail.cost_unknown is False and fail.attempts == 2
@@ -294,7 +294,7 @@ def test_llm_metrics_counters() -> None:
     gw = gateway(AuthError("no", status_code=401))  # anthropic fails -> bedrock fails -> openai
     with pytest.raises(AllProvidersFailed):
         gw.complete("hi")
-    fake_gateway({"groq": FakeProvider("groq")}).complete("hi", "groq-llama")
+    fake_gateway({"groq": FakeProvider("groq")}).complete("hi", "groq-oss")
     ok = fake_gateway({"anthropic": FakeProvider("anthropic"),
                        "bedrock": FakeProvider("bedrock")})  # fmt: skip
     ok.complete("hi", "claude-sonnet")
@@ -313,7 +313,7 @@ def test_llm_metrics_counters() -> None:
                  direction="input") == 100  # fmt: skip
     assert value("llm_cost_usd_total", provider="anthropic", model="claude-sonnet-5-5") > 0
     assert value("llm_cost_unknown_total", provider="groq",
-                 model="llama-3.3-70b-versatile") == 1  # fmt: skip
+                 model="openai/gpt-oss-120b") == 1  # fmt: skip
     assert value("llm_fallbacks_total", alias="claude-sonnet") == 1
     assert value("llm_call_duration_seconds_count", provider="anthropic",
                  model="claude-sonnet-5-5") == 1  # fmt: skip

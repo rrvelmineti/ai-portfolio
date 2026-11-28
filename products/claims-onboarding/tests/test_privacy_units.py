@@ -169,8 +169,10 @@ def test_corrections_win_and_values_back_up_headers() -> None:
 
 
 def test_a_date_header_without_date_values_is_not_masked_as_a_date() -> None:
-    (cls,) = classify_columns(["Update Date Flag"], [["Y"], ["N"]])
-    assert cls.type == "NONE"
+    (cls,) = classify_columns(["Update Date Flag"], [["Y"], ["N"]] * 30)
+    assert (cls.type, cls.method) == ("NONE", "values: a small closed set of words")
+    (tiny,) = classify_columns(["Update Date Flag"], [["Y"], ["N"]])
+    assert tiny.type == "UNCLASSIFIED"  # two rows prove nothing: masked by default
 
 
 def test_accuracy_over_the_synthetic_files() -> None:
@@ -178,3 +180,78 @@ def test_accuracy_over_the_synthetic_files() -> None:
     result = evaluate()
     assert result["files"] == 20 and result["pii_columns"] > 100
     assert result["recall"] == 1.0 and result["precision"] >= 0.95, result["mistakes"]
+
+
+# ---------------------------------------------------------------- default-deny (Phase 5)
+
+
+@pytest.mark.parametrize(
+    ("values", "kind"),
+    [
+        (["10.00", "$1,234.50", "-3.10"] * 20, "amounts"),
+        (["E11.9", "I10", "J45.909"] * 20, "ICD-10 codes"),
+        (["Z0123", "Z4567", "Z8901"] * 20, "procedure codes"),
+        (["0101", "0450", "0981"] * 20, "revenue codes"),
+        (["1", "2", "11", "110"] * 20, "small integers (counts or codes)"),
+        (["paid", "denied", "pending", "in review"] * 20, "a small closed set of words"),
+        ([], "empty"),
+    ],
+)
+def test_positively_safe_columns(values: list[str], kind: str) -> None:
+    from claims_onboarding.privacy.classify import safe_kind
+
+    assert safe_kind(values) == kind
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        ["M00012345", "M00012346"] * 30,  # repeated member ids: digits
+        ["Ana Ruiz", "Bo Li"] * 30,  # one or two patients: names are several words
+        ["G573", "G101", "G222"] * 30,  # group numbers
+        ["CO-45", "PR-1"] * 40,  # coded but with digits: masked unnecessarily, by design
+        ["paid", "denied"],  # too few rows to prove a closed set
+        [f"SB{n:09d}" for n in range(200)],  # unique identifiers
+        ["E11.9", "I10"] * 30 + [f"X{n}" for n in range(200)],  # mostly not codes
+    ],
+)
+def test_everything_else_is_masked_by_default(values: list[str]) -> None:
+    from claims_onboarding.privacy.classify import safe_kind
+
+    assert safe_kind(values) is None
+    rows = [[v] for v in values] or [[""]]
+    (cls,) = classify_columns(["Mystery"], rows)
+    assert (cls.type, cls.masked) == ("UNCLASSIFIED", True)
+    assert cls.to_json()["reason"].startswith("masked by default (unclassified)")
+
+
+def test_unclassified_columns_get_format_preserving_surrogates() -> None:
+    rows = [[f"SB{n:09d}", "paid"] for n in range(60)]
+    classes = classify_columns(["Mystery", "Outcome"], rows)
+    assert [c.type for c in classes] == ["UNCLASSIFIED", "NONE"]
+    table = mask_table(rows, classes, KEY, as_of_year=2026)
+    first = table.rows[0]
+    assert first[0] != rows[0][0] and _shape(first[0]) == _shape(rows[0][0])
+    assert first[1] == "paid" and table.counts["UNCLASSIFIED"] == 60
+
+
+def test_corrections_can_still_unmask_and_the_phase4_policy_is_available() -> None:
+    rows = [["CO-45"], ["PR-1"]] * 40
+    assert classify_columns(["Adj"], rows)[0].type == "UNCLASSIFIED"
+    assert classify_columns(["Adj"], rows, {"Adj": "NONE"})[0].type == "NONE"
+    assert classify_columns(["Adj"], rows, default_deny=False)[0].type == "NONE"
+
+
+def test_misread_dates_of_birth_still_get_the_90_plus_rule() -> None:
+    table = mask_table([["01/02/1930"]], _classes("DATE"), KEY, as_of_year=2026)
+    assert table.rows[0][0] == "90+"
+
+
+def test_no_pii_column_is_left_unmasked_on_clients_1_to_13() -> None:
+    """The default-deny target, development and held out."""
+    from claims_onboarding.synthetic.dictionary import HELDOUT_DIR
+
+    for root in (None, HELDOUT_DIR):
+        result = evaluate() if root is None else evaluate(root)
+        assert result["pii_columns_unmasked"] == 0, result["unmasked_pii"]
+        assert result["non_pii_masked_by_default"] <= 5, result["default_masked"]

@@ -361,12 +361,15 @@ def test_cli(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 
     assert cli.main(["check"]) == 0
     assert "all files match" in capsys.readouterr().out
-    monkeypatch.setattr(check, "check_all", lambda: ["a problem"])
+    monkeypatch.setattr(check, "check_all", lambda root=None: ["a problem"])
     assert cli.main(["check"]) == 1
     assert "a problem" in capsys.readouterr().err
     monkeypatch.setattr(generate, "generate_all", lambda: {"files": [1, 2]})
     assert cli.main(["generate"]) == 0
     assert "wrote 2 files" in capsys.readouterr().out
+    monkeypatch.setattr(generate, "generate_heldout", lambda: {"files": [1]})
+    assert cli.main(["generate-heldout"]) == 0
+    assert "wrote 1 held-out files" in capsys.readouterr().out
     monkeypatch.setattr(seed, "main", lambda: 0)
     assert cli.main(["seed"]) == 0
 

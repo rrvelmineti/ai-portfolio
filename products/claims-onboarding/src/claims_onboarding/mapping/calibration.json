@@ -1,0 +1,80 @@
+{
+ "note": "Fitted on development clients 1-10 only (mapping.evaluate --fit); never 11-13.",
+ "weights": {
+  "heuristics": {
+   "bias": -3.00985,
+   "h": 1.60968,
+   "h_top": 1.64923,
+   "h_none": 0.74224,
+   "is_unmapped": 0.54099
+  },
+  "heuristics+retrieval": {
+   "bias": -3.42725,
+   "h": 1.09542,
+   "h_top": 1.14559,
+   "h_none": 0.61408,
+   "is_unmapped": 0.40872,
+   "fs": -0.25676,
+   "fs_margin": 0.11301,
+   "fs_top": 1.50482,
+   "fs_unmapped": 0.33229,
+   "ex": 0.95753,
+   "ex_top": 1.09281,
+   "no_examples": 0.33761
+  },
+  "heuristics+llm:groq-oss": {
+   "bias": -2.45499,
+   "h": 0.54565,
+   "h_top": 0.54742,
+   "h_none": 0.27794,
+   "is_unmapped": 0.23203,
+   "llm_conf": 1.53489,
+   "llm_pick": 1.61552,
+   "llm_other": -1.61552
+  },
+  "heuristics+llm:gemini-35-flash-lite": {
+   "bias": -2.4884,
+   "h": 0.54664,
+   "h_top": 0.54831,
+   "h_none": 0.25815,
+   "is_unmapped": 0.21287,
+   "llm_conf": 1.57351,
+   "llm_pick": 1.59369,
+   "llm_other": -1.59369
+  },
+  "heuristics+retrieval+llm:groq-oss": {
+   "bias": -2.74569,
+   "h": 0.47901,
+   "h_top": 0.49285,
+   "h_none": 0.27506,
+   "is_unmapped": 0.22096,
+   "fs": -0.1466,
+   "fs_margin": 0.05064,
+   "fs_top": 0.67582,
+   "fs_unmapped": 0.18146,
+   "ex": 0.43917,
+   "ex_top": 0.46197,
+   "no_examples": 0.1461,
+   "llm_conf": 1.37598,
+   "llm_pick": 1.45315,
+   "llm_other": -1.45315
+  },
+  "heuristics+retrieval+llm:gemini-35-flash-lite": {
+   "bias": -2.78129,
+   "h": 0.47931,
+   "h_top": 0.4931,
+   "h_none": 0.26046,
+   "is_unmapped": 0.20842,
+   "fs": -0.1365,
+   "fs_margin": 0.05022,
+   "fs_top": 0.67601,
+   "fs_unmapped": 0.17095,
+   "ex": 0.43557,
+   "ex_top": 0.45668,
+   "no_examples": 0.14448,
+   "llm_conf": 1.41415,
+   "llm_pick": 1.43432,
+   "llm_other": -1.43432
+  }
+ }
+}

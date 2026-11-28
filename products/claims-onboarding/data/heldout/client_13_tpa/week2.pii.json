@@ -1,0 +1,69 @@
+{
+  "file": "week2.xlsx",
+  "columns": [
+    {
+      "header": "CLMNO",
+      "pii_type": "CLAIM_NUMBER"
+    },
+    {
+      "header": "SUBNO",
+      "pii_type": "MEMBER_ID"
+    },
+    {
+      "header": "BRDT",
+      "pii_type": "DATE_OF_BIRTH"
+    },
+    {
+      "header": "RNPI",
+      "pii_type": "NPI"
+    },
+    {
+      "header": "DOSFR",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "DOSTO",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "CHKDT",
+      "pii_type": "DATE"
+    },
+    {
+      "header": "ICD1",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "CPT1",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "POSCD",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "BLAMT",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "ALAMT",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "NETPD",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "CLST",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "PLNCD",
+      "pii_type": "NONE"
+    },
+    {
+      "header": "FREQ",
+      "pii_type": "NONE"
+    }
+  ]
+}

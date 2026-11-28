@@ -4,3 +4,6 @@ products/claims-onboarding/data/synthetic/**/week*.csv -text
 products/claims-onboarding/data/synthetic/**/week*.tsv -text
 products/claims-onboarding/data/synthetic/**/week*.txt -text
 products/claims-onboarding/data/synthetic/**/week*.xlsx binary
+products/claims-onboarding/data/heldout/**/week*.csv -text
+products/claims-onboarding/data/heldout/**/week*.txt -text
+products/claims-onboarding/data/heldout/**/week*.xlsx binary

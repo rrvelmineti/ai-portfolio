@@ -134,6 +134,22 @@ models:
     context_limit: null  # verify: context window not confirmed from model page
     supports_images: true
 
+  # On 2026-11-28 the free tier returned 503 (overloaded) for 3.8 and 3.5 Flash all
+  # afternoon; 3.5 Flash-Lite answered every time.
+  gemini/gemini-3.5-flash-lite:
+    provider: gemini
+    model: gemini-3.5-flash-lite
+    price_input_per_1m: null   # verify: read Gemini's pricing page before filling in
+    price_output_per_1m: null  # verify: read Gemini's pricing page before filling in
+    context_limit: null  # verify: context window not confirmed from model page
+
+  gemini/gemini-3.5-flash:
+    provider: gemini
+    model: gemini-3.5-flash
+    price_input_per_1m: null   # verify: read Gemini's pricing page before filling in
+    price_output_per_1m: null  # verify: read Gemini's pricing page before filling in
+    context_limit: null  # verify: context window not confirmed from model page
+
   gemini/gemini-embedding-2:
     provider: gemini
     kind: embed
@@ -142,18 +158,20 @@ models:
     context_limit: 8192
 
   # ---------------------------------------------------------------- Groq
-  groq/llama-3.3-70b-versatile:
+  # Llama 3.x was retired by Groq (404 on 2026-11-28); these are its current open-weight
+  # models (Apache-2.0). Free tier is rate limited.
+  groq/gpt-oss-120b:
     provider: groq
-    model: llama-3.3-70b-versatile
-    price_input_per_1m: null   # verify: Groq lists "Contact sales"
-    price_output_per_1m: null  # verify: Groq lists "Contact sales"
+    model: openai/gpt-oss-120b
+    price_input_per_1m: null   # verify: read Groq's pricing page before filling in
+    price_output_per_1m: null  # verify: read Groq's pricing page before filling in
     context_limit: 131072
 
-  groq/llama-3.1-8b-instant:
+  groq/gpt-oss-20b:
     provider: groq
-    model: llama-3.1-8b-instant
-    price_input_per_1m: null   # verify: Groq lists "Contact sales"
-    price_output_per_1m: null  # verify: Groq lists "Contact sales"
+    model: openai/gpt-oss-20b
+    price_input_per_1m: null   # verify: read Groq's pricing page before filling in
+    price_output_per_1m: null  # verify: read Groq's pricing page before filling in
     context_limit: 131072
 
 aliases:
@@ -168,7 +186,7 @@ aliases:
   fast:
     kind: chat
     description: Low latency / low cost.
-    fallback: [groq/llama-3.1-8b-instant, anthropic/claude-haiku-5-5, openai/gpt-6-luna]
+    fallback: [groq/gpt-oss-20b, anthropic/claude-haiku-5-5, openai/gpt-6-luna]
   vision:
     kind: chat
     description: Image + text input.
@@ -183,15 +201,21 @@ aliases:
   gemini-flash:
     kind: chat
     fallback: [gemini/gemini-3.8-flash]
-  groq-llama:
+  gemini-35-flash:
     kind: chat
-    fallback: [groq/llama-3.3-70b-versatile]
+    fallback: [gemini/gemini-3.5-flash]
+  gemini-35-flash-lite:
+    kind: chat
+    fallback: [gemini/gemini-3.5-flash-lite]
+  groq-oss:
+    kind: chat
+    fallback: [groq/gpt-oss-120b]
   demo-free:
     kind: chat
     description: >-
       Public demo only (ADR 0008). Free-tier providers only: Gemini, then Groq. Never
       add a paid provider here; a test enforces it.
-    fallback: [gemini/gemini-3.8-flash, groq/llama-3.3-70b-versatile]
+    fallback: [gemini/gemini-3.8-flash, groq/gpt-oss-120b]
 
   default-embed:
     kind: embed
