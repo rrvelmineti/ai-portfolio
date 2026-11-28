@@ -2,9 +2,10 @@
 
 For every file in the manifest it confirms:
 
-1. the file's bytes match the manifest (SHA-256 and size), and so do both keys;
-2. the mapping key (and the PII key) list exactly the file's headers, in order; targets are dictionary
-   fields or ``unmapped``; no target is used twice; every required field is mapped;
+1. the file's bytes match the manifest (SHA-256 and size), and so do all three keys;
+2. the mapping key and the PII key list exactly the file's headers, in order; targets
+   are dictionary fields or ``unmapped``; no target is used twice; every required field
+   is mapped;
 3. **every keyed error is real** and **nothing else is wrong**: the rule checks
    (``rules.py``) on the file, read in its own format with its mapping key, find exactly
    the error key's ``(row, field, rule, severity)`` set, and each ``line`` matches the
