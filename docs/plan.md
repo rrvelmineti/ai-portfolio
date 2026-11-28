@@ -65,7 +65,7 @@ on the shared platform. Synthetic claims data only.
        create a client, register a file, decide mappings, move status and sign off.
      - ADR 0009; [current state of the old app](../products/claims-onboarding/docs/current-state.md).
   2. **Synthetic data:** 10 client claims files with different headers and formats and
-     planted errors, each with an answer key — **In progress** (this phase)
+     planted errors, each with an answer key — **Done**
      - Dictionary v1: 12 fields + optional `paid_date`; 10 fictional clients (CSV, pipe,
        tab, .xlsx, latin-1, UTF-8 BOM, title lines + TOTAL footer), week 1 and week 2;
        client 1 = the original 2,000-row / 52-error sample with synthetic `Z` procedure
@@ -74,7 +74,11 @@ on the shared platform. Synthetic claims data only.
        the demo tenant as `system:seed`; nightly reset clears and reseeds. ADR 0010;
        [data README](../products/claims-onboarding/data/synthetic/README.md).
   3. **Ingestion:** upload, SFTP drop and S3-compatible watch folder; duplicate and format
-     checks — Not started
+     checks
+     - 3a. Upload: encrypted object storage, intake safety checks, format detection with
+       per-client overrides, encrypted parsed rows, intake report (ADR 0011) — **In progress**
+     - 3b. SFTP drop and S3-compatible watch folders on the same `FileSource` interface
+       — Not started
   4. **Privacy:** Presidio masking before any model call, `hipaa_safe_harbor` profile,
      privacy report per file — Not started
   5. **RAG mapping:** data dictionaries + approved mappings in pgvector; compare Gemini vs

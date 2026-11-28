@@ -23,12 +23,16 @@ def downgrade(url: str | URL, revision: str = "base") -> None:
 
 # The app role's privileges on this schema (passed to the demo role bootstrap by
 # scripts/migrate_and_bootstrap.py). From what the service does: no DELETE anywhere;
-# SELECT ... FOR UPDATE needs UPDATE; sign-offs and file columns are insert-only.
+# SELECT ... FOR UPDATE needs UPDATE; sign-offs are insert-only. File columns and rows are
+# derived from the raw file and are replaced when a ``received`` file is re-parsed with
+# overrides, so they (only) can be deleted.
 CLAIMS_GRANTS: dict[str, tuple[str, ...]] = {
     "claims.clients": ("SELECT", "INSERT", "UPDATE"),
     "claims.data_dictionaries": ("SELECT", "INSERT", "UPDATE"),
     "claims.files": ("SELECT", "INSERT", "UPDATE"),
-    "claims.file_columns": ("SELECT", "INSERT"),
+    "claims.file_columns": ("SELECT", "INSERT", "DELETE"),
+    "claims.file_rows": ("SELECT", "INSERT", "DELETE"),
+    "claims.intakes": ("SELECT", "INSERT", "UPDATE"),
     "claims.mappings": ("SELECT", "INSERT", "UPDATE"),
     "claims.rule_definitions": ("SELECT", "INSERT", "UPDATE"),
     "claims.rule_results": ("SELECT", "INSERT", "UPDATE"),

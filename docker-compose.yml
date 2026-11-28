@@ -3,6 +3,7 @@
 #
 #   docker compose up -d db                  # just Postgres, for development and tests
 #   docker compose --profile demo up --build # Postgres + migrations job + demo app
+#   docker compose --profile claims up -d    # S3-compatible store for claims raw files
 #
 # The demo profile mirrors the hosted setup (ADR 0008): a one-shot `migrate` job runs the
 # migrations, bootstraps the restricted app role and seeds the guests with the OWNER
@@ -68,5 +69,28 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # S3-compatible object store for encrypted raw claims files (ADR 0011), local dev only.
+  # MinIO stopped publishing community images in 2025; this is Bitnami's last legacy MinIO
+  # build, pinned by digest. It gets no security updates: never expose it beyond localhost.
+  # Point the claims app at it with CLAIMS_STORAGE=s3, CLAIMS_S3_ENDPOINT_URL=
+  # http://127.0.0.1:9000, CLAIMS_S3_BUCKET and AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+  objectstore:
+    profiles: [claims]
+    image: bitnamilegacy/minio:2025.7.23@sha256:8935e75fa5d11295c17171e4aa49efe390a1193cd7f12e4d21b92af9ffef09d7
+    environment:
+      MINIO_ROOT_USER: ${CLAIMS_S3_ACCESS_KEY:-claims-dev}
+      MINIO_ROOT_PASSWORD: ${CLAIMS_S3_SECRET_KEY:?set CLAIMS_S3_SECRET_KEY in .env}
+      MINIO_DEFAULT_BUCKETS: ${CLAIMS_S3_BUCKET:-claims-raw}
+    ports:
+      - "127.0.0.1:9000:9000"   # local machine only
+    volumes:
+      - objectdata:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
 volumes:
   pgdata:
+  objectdata:

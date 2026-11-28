@@ -42,3 +42,17 @@ jobs:
           DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
           DEMO_REVIEWER_PASSWORD: ${{ secrets.DEMO_REVIEWER_PASSWORD }}
         run: uv run --no-dev python scripts/reset_demo.py
+
+      # Raw-file retention (ADR 0011). Only once a hosted object store is configured:
+      # without one there is nothing to purge, and a runner's disk isn't the store.
+      - name: Delete expired raw claims files (owner role)
+        if: vars.CLAIMS_STORAGE != ''
+        env:
+          DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+          CLAIMS_STORAGE: ${{ vars.CLAIMS_STORAGE }}
+          CLAIMS_S3_BUCKET: ${{ vars.CLAIMS_S3_BUCKET }}
+          CLAIMS_S3_ENDPOINT_URL: ${{ vars.CLAIMS_S3_ENDPOINT_URL }}
+          CLAIMS_RAW_RETENTION_DAYS: ${{ vars.CLAIMS_RAW_RETENTION_DAYS }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CLAIMS_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CLAIMS_S3_SECRET_ACCESS_KEY }}
+        run: uv run --no-dev python -m claims_onboarding.ingestion purge

@@ -127,7 +127,8 @@ jobs:
         run: |
           POSTGRES_PASSWORD=x APP_DB_PASSWORD=x JWT_SECRET=x DEMO_ADMIN_PASSWORD=x \
           DEMO_ANALYST_PASSWORD=x DEMO_VIEWER_PASSWORD=x DEMO_REVIEWER_PASSWORD=x \
-            docker compose --profile demo config --quiet
+          CLAIMS_S3_SECRET_KEY=x \
+            docker compose --profile demo --profile claims config --quiet
 
       # Fails on CRITICAL vulnerabilities that have a fix available.
       - name: Trivy scan

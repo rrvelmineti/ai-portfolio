@@ -19,6 +19,8 @@ TABLES = {
     "rule_results",
     "issue_letters",
     "go_live_signoffs",
+    "intakes",
+    "file_rows",
 }
 
 
