@@ -436,7 +436,13 @@ def test_http_rules_flow_and_roles(
     set_gateway(FakeModel(PROPOSALS))  # type: ignore[arg-type]
     sug = http.post(f"/files/{fid}/rule-suggestions", headers=analyst, json={})
     assert sug.status_code == 200, sug.text
-    assert all("flagged" in s for s in sug.json()["suggestions"])
+    out = sug.json()
+    # hidden: the two built-in duplicates and the "between" rule approved just above
+    assert out["hidden_duplicates"] == 3
+    assert [s["type"] for s in out["suggestions"]] == ["not_greater_than", "unique"]
+    for s in out["suggestions"]:
+        assert s["suspicious"] == (s["flagged"] > 0.2 * s["rows"])
+        assert s["warning"] == ("suspicious: review carefully" if s["suspicious"] else None)
     fmt = http.patch(
         f"/clients/{file.client_id}/formats", headers=analyst, json={"amount_style": "currency"}
     )

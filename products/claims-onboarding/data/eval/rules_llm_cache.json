@@ -2869,6 +2869,165 @@
    }
   ]
  },
+ "c94987e514dccfc1830ee7818784740cb2c2befae0d389d52f09ebcbeb210ef8": {
+  "input_tokens": 1869,
+  "latency_ms": 32221.9,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2726,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member IDs must be unique to correctly link claims to members.",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Member IDs should be exactly 10 characters per identifier spec.",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 digits.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "Place of service is needed for adjudication.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "POS code must be two digits.",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "POS code cannot be negative.",
+    "severity": "warning",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be present for payment calculations.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date is required to track claim settlement.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed allowed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code should be exactly 5 characters.",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "values": [
+      "11",
+      "12",
+      "13",
+      "21",
+      "22",
+      "23",
+      "31",
+      "32",
+      "33",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "63",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95",
+      "96",
+      "97",
+      "98",
+      "99"
+     ]
+    },
+    "reason": "POS code should be a valid two‑digit service code.",
+    "severity": "warning",
+    "type": "one_of"
+   }
+  ]
+ },
  "cef7e50105412122833d4c95aa25f4f5579e3245cddc9d9d0a4c47dc938667d2": {
   "input_tokens": 1874,
   "latency_ms": 8089.3,

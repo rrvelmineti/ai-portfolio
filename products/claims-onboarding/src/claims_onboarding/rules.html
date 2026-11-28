@@ -123,10 +123,15 @@ second person approves them. Synthetic data only.</p>
   $("suggest").onclick = async function () {
     $("out").innerHTML = "<p class='muted'>Asking the model (free tiers can take a while)…</p>";
     var res = await api("/files/" + fid() + "/rule-suggestions", {method: "POST", body: "{}"}); if (!res.ok) return err($("out"), res);
-    var h = "<h2>Suggested rules</h2>" + (res.body.error ? "<p class='warn'>" + esc(res.body.error) + "</p>" : "") + "<table><tr><th>Rule</th><th>Would flag</th><th>Why</th><th></th></tr>";
+    var h = "<h2>Suggested rules</h2>" + (res.body.error ? "<p class='warn'>" + esc(res.body.error) + "</p>" : "") +
+      (res.body.hidden_duplicates ? "<p class='muted'>" + res.body.hidden_duplicates + " exact duplicate(s) of existing rules hidden.</p>" : "") +
+      "<table><tr><th>Rule</th><th>Would flag</th><th>Why</th><th></th></tr>";
     res.body.suggestions.forEach(function (s, i) {
-      h += "<tr><td>" + esc(s.field) + ": " + esc(s.text) + " (" + esc(s.severity) + ")" + (s.duplicate ? " <span class='muted'>already a rule</span>" : "") +
-        "</td><td>" + s.flagged + "</td><td>" + esc(s.reason) + "</td><td>" + (s.duplicate ? "" : "<button data-i='" + i + "'>Accept as draft</button>") + "</td></tr>";
+      h += "<tr><td>" + esc(s.field) + ": " + esc(s.text) + " (" + esc(s.severity) + ")" +
+        (s.variant ? " <span class='muted'>same check as an existing rule, different severity</span>" : "") +
+        (s.suspicious ? "<br><span class='bad'><strong>" + esc(s.warning) + "</strong>: flags more than 20% of rows</span>" : "") +
+        "</td><td class='" + (s.suspicious ? "bad" : "") + "'>" + s.flagged + " of " + s.rows + "</td><td>" + esc(s.reason) +
+        "</td><td><button data-i='" + i + "'>Accept as draft</button></td></tr>";
     });
     $("out").innerHTML = h + "</table>";
     $("out").querySelectorAll("button[data-i]").forEach(function (b) { b.onclick = async function () {

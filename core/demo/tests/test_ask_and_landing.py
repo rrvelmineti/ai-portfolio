@@ -95,3 +95,73 @@ def test_landing_lists_only_guests() -> None:
     assert "4 of 60 today" in page
     assert '<option value="demo-viewer">' in page
     assert '<option value="demo-analyst">' not in page  # no password, no option
+
+
+# ---------------------------------------------------------------- token budgets (Phase 6 follow-up)
+
+
+def test_demo_chain_matches_the_free_alias_and_gemini_comes_first() -> None:
+    from ai_platform_demo.ask import DEMO_CHAIN
+    from ai_platform_gateway.config import default_config
+
+    cfg = default_config()
+    keys = [e.key for e in cfg.chain(DEMO_MODEL)]
+    assert keys == [cfg.chain(alias)[0].key for _, alias in DEMO_CHAIN]
+    assert [p for p, _ in DEMO_CHAIN] == ["gemini", "groq"]
+    assert keys[0] == "gemini/gemini-3.5-flash-lite"
+
+
+def test_tokens_are_counted_per_provider(demo_db: DemoDb) -> None:
+    from ai_platform_demo.usage import token_snapshot
+
+    factory = _sessions(demo_db)
+    gemini = FakeProvider("gemini", ["fine"])  # 100 input + 50 output tokens per call
+    ask(factory, uuid.uuid4(), "hi", UsageCaps(), gateway=fake_gateway({"gemini": gemini}),
+        now=NOW)  # fmt: skip
+    ask(factory, uuid.uuid4(), "hi", UsageCaps(), gateway=fake_gateway({"gemini": gemini}),
+        now=NOW)  # fmt: skip
+    with factory() as session:
+        assert token_snapshot(session, NOW) == {"gemini": 300}
+
+
+def test_a_provider_out_of_budget_is_skipped_for_the_fallback(demo_db: DemoDb) -> None:
+    factory = _sessions(demo_db)
+    gemini, groq = FakeProvider("gemini", ["g"]), FakeProvider("groq", ["q"])
+    caps = UsageCaps(daily_tokens={"gemini": 10, "groq": 100_000})
+    result = ask(factory, uuid.uuid4(), "hi", caps,
+                 gateway=fake_gateway({"gemini": gemini, "groq": groq}), now=NOW)  # fmt: skip
+    assert result.provider == "groq" and gemini.requests == []
+
+
+def test_a_failing_provider_falls_back_to_the_next(demo_db: DemoDb) -> None:
+    factory = _sessions(demo_db)
+    gemini = FakeProvider("gemini", [ProviderUnavailable("busy", provider="gemini")])
+    groq = FakeProvider("groq", ["q"])
+    result = ask(factory, uuid.uuid4(), "hi", UsageCaps(),
+                 gateway=fake_gateway({"gemini": gemini, "groq": groq}), now=NOW)  # fmt: skip
+    assert result.provider == "groq"
+
+
+def test_demo_limit_reached_before_a_provider_429(demo_db: DemoDb) -> None:
+    from ai_platform_demo.usage import add_tokens
+
+    factory = _sessions(demo_db)
+    with factory() as session, session.begin():
+        add_tokens(session, "gemini", 499_900, NOW)
+        add_tokens(session, "groq", 179_900, NOW)
+    gemini, groq = FakeProvider("gemini"), FakeProvider("groq")
+    with pytest.raises(DemoLimitReached) as info:
+        ask(factory, uuid.uuid4(), "hi", UsageCaps(),
+            gateway=fake_gateway({"gemini": gemini, "groq": groq}), now=NOW)  # fmt: skip
+    assert info.value.scope == "tokens_daily"
+    assert info.value.message.startswith("Demo limit reached. The demo's free AI providers")
+    assert gemini.requests == [] and groq.requests == []
+    with factory() as session:  # refused before the call: nothing counted
+        assert usage_snapshot(session, NOW) == {"today": 0, "this_month": 0}
+
+
+def test_token_budgets_from_env() -> None:
+    caps = UsageCaps.from_env({"DEMO_AI_TOKENS_DAILY_GROQ": "1000"})
+    assert caps.daily_tokens == {"gemini": 500_000, "groq": 1000}
+    with pytest.raises(ValueError, match="DEMO_AI_TOKENS_DAILY_GEMINI"):
+        UsageCaps.from_env({"DEMO_AI_TOKENS_DAILY_GEMINI": "-1"})

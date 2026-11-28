@@ -5,9 +5,14 @@ The model sees, per mapped dictionary field: the shape of its masked values, the
 and distinct shares, a few masked samples and, for amounts (never masked), min and max.
 No original value reaches it; samples go inside ``wrap_untrusted`` and gateway guardrails
 stay on. Proposals must match the engine's rule schema: an invalid one is dropped, and
-one that repeats an existing rule is marked ``duplicate``. Each proposal is then run
-locally on the original values, so the analyst sees how many rows it would flag before
-accepting it as a draft (which still needs a second person's approval).
+an **exact duplicate** of an existing rule (same field, type, parameters and severity) is
+hidden and only counted; one that repeats a rule with a different severity is shown as a
+``variant``. Each proposal is then run locally on the original values, so the analyst
+sees how many rows it would flag before accepting it as a draft (which still needs a
+second person's approval). One that would flag more than 20% of the rows is marked
+**suspicious: review carefully**: a real data-quality rule rarely fails that often, and
+the evaluation found that such rules were usually wrong (backwards date logic, lengths
+guessed from masked shapes).
 """
 
 from __future__ import annotations
@@ -29,6 +34,13 @@ from claims_onboarding.synthetic.dictionary import Dictionary
 PROMPT_VERSION = "rules-v1"
 SAMPLES = 5
 MAX_PROPOSALS = 20
+SUSPICIOUS_SHARE = 0.2
+SUSPICIOUS_LABEL = "suspicious: review carefully"
+
+
+def is_suspicious(flagged: int, rows: int) -> bool:
+    """Would flag more than 20% of the rows (a rule that fails that often is usually wrong)."""
+    return rows > 0 and flagged > SUSPICIOUS_SHARE * rows
 
 
 class Proposal(BaseModel):
@@ -47,18 +59,19 @@ class Proposals(BaseModel):
 class Suggested:
     rule: Rule
     reason: str
-    duplicate: bool = False
+    variant: bool = False  # same check as an existing rule, different severity
 
     def to_json(self) -> dict[str, Any]:
         return {"field": self.rule.field, "type": self.rule.type, "params": dict(self.rule.params),
                 "severity": self.rule.severity, "text": self.rule.text(), "reason": self.reason,
-                "duplicate": self.duplicate, "rule_key": rule_key(self.rule)}  # fmt: skip
+                "variant": self.variant, "rule_key": rule_key(self.rule)}  # fmt: skip
 
 
 @dataclass
 class SuggestResult:
     suggestions: list[Suggested] = field(default_factory=list)
     invalid: int = 0
+    hidden_duplicates: int = 0  # exact duplicates of existing rules, not shown
     model: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
@@ -68,6 +81,7 @@ class SuggestResult:
 
     def to_json(self) -> dict[str, Any]:
         return {"suggestions": [s.to_json() for s in self.suggestions], "invalid": self.invalid,
+                "hidden_duplicates": self.hidden_duplicates,
                 "model": self.model, "input_tokens": self.input_tokens,
                 "output_tokens": self.output_tokens, "latency_ms": self.latency_ms,
                 "error": self.error, "cache_key": self.cache_key}  # fmt: skip
@@ -154,6 +168,8 @@ def suggest(profiles: Mapping[str, Any], dictionary: Dictionary, existing: Seque
     result.model, result.latency_ms = raw["model"], raw["latency_ms"]
     result.input_tokens, result.output_tokens = raw["input_tokens"], raw["output_tokens"]
     have = {(rule_key(r), json.dumps(dict(r.params), sort_keys=True)) for r in existing}
+    exact = {(*ident, r.severity) for r in existing
+             for ident in [(rule_key(r), json.dumps(dict(r.params), sort_keys=True))]}  # fmt: skip
     seen: set[tuple[str, str]] = set()
     for p in raw["proposals"][:MAX_PROPOSALS]:
         try:
@@ -166,8 +182,11 @@ def suggest(profiles: Mapping[str, Any], dictionary: Dictionary, existing: Seque
         if ident in seen:
             continue
         seen.add(ident)
+        if (*ident, rule.severity) in exact:
+            result.hidden_duplicates += 1
+            continue
         reason = " ".join(str(p.get("reason", "")).split())[:200]
-        result.suggestions.append(Suggested(rule, reason, duplicate=ident in have))
+        result.suggestions.append(Suggested(rule, reason, variant=ident in have))
     return result
 
 

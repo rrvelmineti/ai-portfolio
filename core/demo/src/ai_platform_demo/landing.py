@@ -146,8 +146,10 @@ Demo data is reset every night, so nothing you do here is kept.</p>
 
 <h2>Limits</h2>
 <p>To keep the demo free, AI calls are capped: {guest_daily} per guest per day,
-{global_daily} per day for everyone, and {global_monthly} per month. When a cap is reached
-you'll see "Demo limit reached" and the time it resets.</p>
+{global_daily} per day for everyone, and {global_monthly} per month. Each free AI provider
+also has a daily token budget below its own free quota (Gemini 3.5 Flash-Lite answers
+first, Groq is the fallback). When a cap is reached you'll see "Demo limit reached" and the
+time it resets.</p>
 {used}
 <p class="muted">The demo sleeps when nobody uses it. The first visit can take a few
 seconds to wake it, and the first AI call a few more while the guardrail models load.</p>

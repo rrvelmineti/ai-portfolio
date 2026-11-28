@@ -237,6 +237,7 @@ PROPOSALS = [
     },
     {"field": "member_id", "type": "nonsense", "params": {}, "severity": "blocker"},  # invalid
     {"field": "procedure_code", "type": "length", "params": {"chars": 5}, "severity": "blocker"},
+    {"field": "claim_id", "type": "unique", "params": {}, "severity": "warning"},  # variant
 ]
 
 
@@ -249,11 +250,25 @@ def test_suggestions_are_validated_deduplicated_and_see_only_masked_data(
         profile(f.masked), DICTIONARY, builtin_rules(DICTIONARY), alias="fake", gateway=model
     )
     assert res.invalid == 1 and not res.error
-    assert [s.duplicate for s in res.suggestions] == [False, True, False, True]
+    # exact duplicates (claim_id required, procedure_code length) are hidden, only counted
+    assert res.hidden_duplicates == 2
+    assert [(s.rule.field, s.rule.type, s.variant) for s in res.suggestions] == [
+        ("billed_amount", "between", False),
+        ("paid_amount", "not_greater_than", False),
+        ("claim_id", "unique", True),  # same check, different severity: shown as a variant
+    ]
     sent = model.prompts[0]
     assert "<<<UNTRUSTED" in sent
     for field in ("claim_id", "member_id"):  # identifiers: originals never sent
         assert not any(v in sent for v in f.originals[field][:50] if len(v) >= 6)
+
+
+def test_suspicious_means_more_than_20_percent_of_rows() -> None:
+    from claims_onboarding.rules.suggest import SUSPICIOUS_LABEL, is_suspicious
+
+    assert SUSPICIOUS_LABEL == "suspicious: review carefully"
+    assert not is_suspicious(20, 100) and is_suspicious(21, 100)
+    assert not is_suspicious(0, 0)
 
 
 def test_suggestion_model_errors_are_reported_not_raised() -> None:
@@ -276,8 +291,16 @@ def test_suggestion_scoring_splits_hits_false_positives_and_unverified(
     report = rules_eval.suggestions(files[:2], ["fake"], gateway=FakeModel(PROPOSALS))
     c = report["fake"]["clients"]["1"]
     assert all("cells" in u for u in report["fake"]["top_unverified"])
-    assert c["files"] == 2 and c["invalid"] == 2 and c["duplicates"] == 4
-    assert c["new_rules"] == 4  # two new rules per file (the length rule repeats a built-in)
+    assert c["files"] == 2 and c["invalid"] == 2 and c["hidden_duplicates"] == 4
+    assert c["variants"] == 2 and c["new_rules"] == 4  # two new rules per file
+    # "billed_amount between 0 and 3000" flags most rows of these files: suspicious
+    assert c["suspicious"] >= 1
+    assert any(
+        "suspicious: review carefully" in u["rule"] for u in report["fake"]["top_unverified"]
+    )
+    tokens = report["fake"]["tokens"]
+    assert [t["input_tokens"] for t in tokens["per_file"]] == [100, 100]
+    assert tokens["total"] == 300 and tokens["mean_per_file"] == 150
     assert c["hits"] + c["false_positives"] + c["unverified"] > 0
     assert c["unverified"] > 0  # "between" is a check the keys don't cover
     assert c["precision"] is None or 0 <= c["precision"] <= 1

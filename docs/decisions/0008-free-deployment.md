@@ -145,7 +145,18 @@ so:
     resets at …"** (HTTP 429 with `Retry-After`) and not the host's 429.
   - A call is counted **before** the model call, so failures count too: the compute is
     spent either way.
-- **Free providers only:** the `demo-free` alias is Gemini, then Groq. A test fails if a
+  - **Daily token budget per provider** (added after Phase 6):
+    - Gemini 500,000 and Groq 180,000 tokens per UTC day, overridable with
+      `DEMO_AI_TOKENS_DAILY_GEMINI` and `DEMO_AI_TOKENS_DAILY_GROQ`;
+    - checked against an estimate before each call; a provider without budget is skipped,
+      and when none has any the visitor gets "Demo limit reached" before a provider can
+      answer HTTP 429;
+    - the tokens actually used (input + output) are counted after the call.
+    - Groq's free tier allows 200,000 tokens a day for `gpt-oss-120b`; the Phase 6
+      evaluation hit that limit.
+- **Free providers only:** the `demo-free` alias is Gemini 3.5 Flash-Lite, then Groq
+  `gpt-oss-120b`. Flash-Lite answered reliably while full Flash returned 503s, and its
+  free quota is the larger one. A test fails if a
   paid provider is ever added to it, and another proves a Gemini/Groq outage returns 503
   rather than falling back to Anthropic or OpenAI. No paid keys are given to the host.
   Gemini's free tier may use prompts to improve Google's products. That's acceptable only
