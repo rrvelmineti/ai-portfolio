@@ -90,6 +90,13 @@ edit.
     it would flag.
 - **Accepting** a suggestion makes an `ai` draft, which still needs a second person's
   approval.
+- **Hidden and flagged** (added after the first results):
+  - **exact duplicates** of existing rules (same field, type, parameters and severity) are
+    hidden and only counted;
+  - a suggestion with the same check but a different severity is shown as a **variant**;
+  - a suggestion that would flag **more than 20% of rows** is marked **"suspicious: review
+    carefully"** on the screen, in the API and in the results doc. In the evaluation, the
+    rules that flagged that much were usually wrong.
 
 **Evaluation.** Every cell a new suggestion flags falls into one of three groups:
 - **hit:** the error key has an error in that cell;

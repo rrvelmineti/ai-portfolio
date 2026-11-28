@@ -540,7 +540,7 @@ def suggest_for_file(
     """Model-proposed rules for a file, each with how many rows it would flag (run locally
     on the original values) and masked examples. Nothing is saved: accepting one is a
     separate ``draft_rule`` call, which still needs a second person's approval."""
-    from claims_onboarding.rules.suggest import profile, suggest
+    from claims_onboarding.rules.suggest import SUSPICIOUS_LABEL, is_suspicious, profile, suggest
 
     file = service.get_file(session, scope, file_id)
     dictionary = load_dictionary()
@@ -552,12 +552,17 @@ def suggest_for_file(
     )
     ctx = _context(session, scope, file)
     outcomes = evaluate(originals, [s.rule for s in res.suggestions], ctx, dictionary)
+    n_rows = len(next(iter(originals.values()), []))
     items = []
     for s, o in zip(res.suggestions, outcomes, strict=True):
+        suspicious = is_suspicious(len(o.rows), n_rows)
         items.append(
             {
                 **s.to_json(),
                 "flagged": len(o.rows),
+                "rows": n_rows,
+                "suspicious": suspicious,
+                "warning": SUSPICIOUS_LABEL if suspicious else None,
                 "skipped": o.skipped,
                 "examples": _examples(o, masked),
             }
@@ -573,6 +578,8 @@ def suggest_for_file(
             "model": res.model or alias,
             "suggestions": len(items),
             "invalid": res.invalid,
+            "hidden_duplicates": res.hidden_duplicates,
+            "suspicious": sum(1 for i in items if i["suspicious"]),
             "error": res.error,
         },
     )
@@ -581,5 +588,6 @@ def suggest_for_file(
         "model": res.model,
         "error": res.error,
         "invalid": res.invalid,
+        "hidden_duplicates": res.hidden_duplicates,
         "suggestions": items,
     }

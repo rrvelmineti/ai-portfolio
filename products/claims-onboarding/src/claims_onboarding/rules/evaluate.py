@@ -39,7 +39,12 @@ from claims_onboarding.mapping.evaluate import JsonCache, PacedGateway
 from claims_onboarding.privacy.classify import classify_columns
 from claims_onboarding.privacy.mask import mask_table, surrogate_key
 from claims_onboarding.rules.engine import Context, builtin_rules, evaluate
-from claims_onboarding.rules.suggest import suggest
+from claims_onboarding.rules.suggest import (
+    SUSPICIOUS_LABEL,
+    SUSPICIOUS_SHARE,
+    is_suspicious,
+    suggest,
+)
 from claims_onboarding.synthetic.dictionary import (
     DATA_DIR,
     HELDOUT_DIR,
@@ -143,6 +148,7 @@ def suggestions(files: Sequence[FileData], aliases: Sequence[str], *, refresh: b
     for alias in aliases:
         per_client: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
         unverified_rules: dict[str, int] = defaultdict(int)
+        tokens: list[dict[str, Any]] = []
         for f in files:
             res = suggest(profile(f.masked), d, existing, alias=alias, gateway=gw, cache=cache,
                           source=f.path)  # fmt: skip
@@ -151,14 +157,20 @@ def suggestions(files: Sequence[FileData], aliases: Sequence[str], *, refresh: b
             if res.error:
                 c["model_errors"] += 1
                 continue
-            c["proposed"] += len(res.suggestions) + res.invalid
+            tokens.append({"file": f.path, "input_tokens": res.input_tokens,
+                           "output_tokens": res.output_tokens})  # fmt: skip
+            c["proposed"] += len(res.suggestions) + res.invalid + res.hidden_duplicates
             c["invalid"] += res.invalid
-            c["duplicates"] += sum(1 for s in res.suggestions if s.duplicate)
-            new = [s for s in res.suggestions if not s.duplicate]
+            c["hidden_duplicates"] += res.hidden_duplicates
+            c["variants"] += sum(1 for s in res.suggestions if s.variant)
+            new = [s for s in res.suggestions if not s.variant]
             c["new_rules"] += len(new)
             keyed = {(e["row"], e["field"]) for e in f.errors}
             caught: set[tuple[int, str]] = set()
+            n_rows = len(next(iter(f.originals.values()), []))
             for o in evaluate(f.originals, [s.rule for s in new], f.ctx, d):
+                suspicious = is_suspicious(len(o.rows), n_rows)
+                c["suspicious"] += suspicious
                 for row in o.rows:
                     cell = (row, o.rule.field)
                     if cell in keyed:
@@ -170,6 +182,7 @@ def suggestions(files: Sequence[FileData], aliases: Sequence[str], *, refresh: b
                         c["unverified"] += 1
                         unverified_rules[
                             f"client {f.client}: {o.rule.field} {o.rule.text(f.ctx.date_format)}"
+                            + (f" ({SUSPICIOUS_LABEL})" if suspicious else "")
                         ] += 1
             c["keyed_cells"] += len(keyed)
             c["keyed_cells_caught"] += len(caught)
@@ -180,9 +193,16 @@ def suggestions(files: Sequence[FileData], aliases: Sequence[str], *, refresh: b
                                  "recall": round(c["keyed_cells_caught"] / c["keyed_cells"], 4)
                                  if c["keyed_cells"] else None}  # fmt: skip
         top = sorted(unverified_rules.items(), key=lambda kv: -kv[1])[:8]
+        used = [t for t in tokens if t["input_tokens"] or t["output_tokens"]]
+        total = sum(t["input_tokens"] + t["output_tokens"] for t in used)
         report[alias] = {
             "clients": rows,
             "top_unverified": [{"rule": k, "cells": v} for k, v in top],
+            "tokens": {
+                "per_file": tokens,
+                "total": total,
+                "mean_per_file": round(total / len(used)) if used else 0,
+            },
         }
     return report
 
@@ -211,7 +231,10 @@ def render(report: dict[str, Any]) -> str:
            "Per client (both weeks). *Hits* = flagged cells with a keyed error; *false "
            "positives* = flagged cells the reference checker confirms valid under the "
            "dictionary's rules (same rule type on the field); *unverified* = flagged by a new "
-           "kind of check the keys don't cover. Duplicates of existing rules are left out. "
+           "kind of check the keys don't cover. Exact duplicates of existing rules are hidden "
+           "(counted); variants (same check, other severity) are left out of the scores. "
+           f"*Suspicious* = would flag more than {int(SUSPICIOUS_SHARE * 100)}% of the rows "
+           f"(shown as \"{SUSPICIOUS_LABEL}\"). "
            "Precision = hits / (hits + false positives); recall = keyed cells caught / keyed "
            "cells.", ""]  # fmt: skip
     if report.get("pending"):
@@ -219,12 +242,14 @@ def render(report: dict[str, Any]) -> str:
     for alias, data in report["suggestions"].items():
         rows = data["clients"]
         out += [f"### {alias}", "",
-                "| Client | Proposed | Invalid | Duplicates | New rules | Hits | False positives "
-                "| Unverified | Precision | Recall | Model errors |",
-                "|---|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
+                "| Client | Proposed | Invalid | Hidden duplicates | Variants | New rules | "
+                "Suspicious | Hits | False positives | Unverified | Precision | Recall | "
+                "Model errors |",
+                "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]  # fmt: skip
         for client, c in rows.items():
             out.append(f"| {client} | {c.get('proposed', 0)} | {c.get('invalid', 0)} | "
-                       f"{c.get('duplicates', 0)} | {c.get('new_rules', 0)} | {c.get('hits', 0)} | "
+                       f"{c.get('hidden_duplicates', 0)} | {c.get('variants', 0)} | "
+                       f"{c.get('new_rules', 0)} | {c.get('suspicious', 0)} | {c.get('hits', 0)} | "
                        f"{c.get('false_positives', 0)} | {c.get('unverified', 0)} | "
                        f"{_pct(c['precision'])} | {_pct(c['recall'])} | "
                        f"{c.get('model_errors', 0)} |")  # fmt: skip
@@ -236,6 +261,23 @@ def render(report: dict[str, Any]) -> str:
                 "",
             ]
             out += [f"- {u['rule']}: {u['cells']} cells" for u in data["top_unverified"]]
+        tk = data.get("tokens")
+        if tk:
+            out += [
+                "",
+                f"Tokens per file (input + output): mean **{tk['mean_per_file']:,}**, "
+                f"total {tk['total']:,} over {sum(1 for t in tk['per_file'] if t['input_tokens'])} "
+                "files answered.",
+                "",
+                "| File | Input tokens | Output tokens |",
+                "|---|---|---|",
+            ]
+            out += [
+                f"| {t['file']} | {t['input_tokens']:,} | {t['output_tokens']:,} |"
+                if t["input_tokens"]
+                else f"| {t['file']} | (no answer) | |"
+                for t in tk["per_file"]
+            ]
         out.append("")
     return "\n".join(out)
 
