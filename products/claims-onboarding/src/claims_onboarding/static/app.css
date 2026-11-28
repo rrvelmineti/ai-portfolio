@@ -54,6 +54,9 @@ code { font:.92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; over
 .metric { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
 .metric .v { font-size:1.9rem; font-weight:700; line-height:1.2; }
 .metric .k { color:var(--muted); font-size:.92rem; }
+.metric.headline { border-width:2px; border-color:var(--ok); }
+.metric.headline .v { font-size:2.4rem; } .metric.headline .k { color:var(--fg); font-weight:600; }
+.footnote { font-size:.9rem; margin-top:4px; }
 ol.steps { list-style:none; padding:0; margin:0; display:grid; gap:12px;
   grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); counter-reset:step; }
 ol.steps li { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px;

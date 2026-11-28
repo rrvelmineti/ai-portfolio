@@ -174,3 +174,10 @@ def test_every_screen_and_its_assets(http: TestClient) -> None:
     assert css.headers["content-type"].startswith("text/css") and "badge" in css.text
     assert js.headers["content-type"].startswith("text/javascript") and "sessionStorage" in js.text
     assert http.get("/ui/static/nope.js").status_code == 404
+
+
+def test_home_labels_the_numbers_honestly(http: TestClient) -> None:
+    page = http.get("/ui").text
+    assert page.index("Wrong-confident suggestions") < page.index("Mapping accuracy")
+    assert "Mapping accuracy (synthetic held-out clients)" in page
+    assert "Synthetic data; see results docs for method and caveats." in page

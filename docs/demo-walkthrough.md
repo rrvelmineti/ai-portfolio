@@ -70,7 +70,7 @@ carefully"**.
 
 | # | Screen | Login | What to do and say |
 |---|---|---|---|
-| 1 | **Home** `/ui` | demo-analyst | Sign in. The six steps, and the headline results from the committed evaluation: 100% mapping accuracy on held-out clients, 0 wrong-but-confident, rules 681/681, 0 PII columns unmasked. |
+| 1 | **Home** `/ui` | demo-analyst | Sign in. The six steps, and the headline results from the committed evaluation: **0 wrong-confident suggestions** first, then mapping accuracy (synthetic held-out clients) 100%, rules 681/681, 0 PII columns unmasked. Synthetic data; the results docs give method and caveats. |
 | 2 | **Clients** | demo-analyst | Three files at three stages. Click **Privacy report →** on MDL (or go through Intake first). |
 | 3 | **Intake** | demo-analyst | Pick MDL: detected format, header line, 600 rows, columns in French. **Next: privacy report →** |
 | 4 | **Privacy report** | demo-analyst | 9 of 16 columns masked; unclassified columns are masked by default; codes and amounts kept. **Next: map columns →** |
