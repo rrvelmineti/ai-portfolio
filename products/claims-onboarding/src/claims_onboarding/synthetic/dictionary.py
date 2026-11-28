@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parents[3] / "data"
+# In a checkout: products/claims-onboarding/data. In an installed (non-editable) image the
+# package lives in site-packages, so the image sets CLAIMS_DATA_DIR to where it copied it.
+DATA_DIR = Path(os.environ.get("CLAIMS_DATA_DIR") or Path(__file__).resolve().parents[3] / "data")
+# The committed evaluation results (mapping-results.json, rules-results.json, ...).
+DOCS_DIR = Path(os.environ.get("CLAIMS_DOCS_DIR") or Path(__file__).resolve().parents[3] / "docs")
 DICTIONARY_PATH = DATA_DIR / "dictionary" / "claims_v1.json"
 SYNTHETIC_DIR = DATA_DIR / "synthetic"
 HELDOUT_DIR = DATA_DIR / "heldout"  # clients 11-13: frozen, never used for tuning
