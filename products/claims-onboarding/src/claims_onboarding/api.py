@@ -10,15 +10,19 @@ write commits its audit row with it (``service.py``).
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from ai_platform_auth import Auth, Role, TenantScope, User
-from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from ai_platform_auth import Auth, NotFound, Role, TenantScope, User, audit
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from claims_onboarding import service
-from claims_onboarding.models import FileStatus
+from claims_onboarding.ingestion import pipeline
+from claims_onboarding.ingestion.pipeline import Ingestion
+from claims_onboarding.ingestion.sources import UploadSource
+from claims_onboarding.models import FileStatus, Intake
 
 # ---------------------------------------------------------------- schemas
 
@@ -39,20 +43,26 @@ class ClientOut(BaseModel):
     created_at: datetime
 
 
-class FileIn(BaseModel):
-    filename: str = Field(min_length=1, max_length=255)
-    sha256: str = Field(pattern=r"^[0-9a-fA-F]{64}$")
-    size_bytes: int = Field(ge=0)
-    row_count: int | None = Field(default=None, ge=0)
-    headers: list[str] = Field(min_length=1, max_length=500)
-    previous_file_id: uuid.UUID | None = None
+class IntakeOut(BaseModel):
+    """An upload's intake report: counts, positions and column names, never values."""
 
-    @field_validator("headers")
-    @classmethod
-    def _headers_ok(cls, headers: list[str]) -> list[str]:
-        if any(not h.strip() or len(h) > 300 for h in headers):
-            raise ValueError("each header must be 1-300 characters and not blank")
-        return headers
+    intake_id: uuid.UUID
+    status: str  # accepted | rejected
+    client_id: uuid.UUID
+    file_id: uuid.UUID | None
+    created_at: datetime
+    report: dict[str, Any]
+
+
+class OverridesIn(BaseModel):
+    """Parse settings to use instead of detection (saved on the client)."""
+
+    model_config = ConfigDict(extra="forbid")
+    encoding: Literal["utf-8", "utf-8-sig", "cp1252", "latin-1"] | None = None
+    delimiter: Literal[",", "|", "\t"] | None = None
+    header_line: int | None = Field(default=None, ge=1)
+    footer_lines: Literal[0, 1] | None = None
+    sheet: str | None = Field(default=None, max_length=100)
 
 
 class ColumnOut(BaseModel):
@@ -133,7 +143,7 @@ class SignoffOut(BaseModel):
 # ---------------------------------------------------------------- router
 
 
-def build_router(auth: Auth) -> APIRouter:
+def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
     router = APIRouter(tags=["claims"])
     SessionDep = Annotated[Session, Depends(auth.get_session, scope="function")]  # noqa: N806
     ScopeDep = Annotated[TenantScope, Depends(auth.get_tenant_scope)]  # noqa: N806
@@ -168,18 +178,71 @@ def build_router(auth: Auth) -> APIRouter:
                    session: SessionDep) -> ClientOut:  # fmt: skip
         return ClientOut.model_validate(service.get_client(session, scope, client_id))
 
-    @router.post("/clients/{client_id}/files", response_model=FileDetail,
-                 status_code=status.HTTP_201_CREATED)  # fmt: skip
-    def register_file(client_id: uuid.UUID, body: FileIn, user: Analyst, scope: ScopeDep,
-                      session: SessionDep) -> FileDetail:  # fmt: skip
-        """Register a file the client sent: metadata and headings only (no contents yet)."""
-        file = service.register_file(
-            session, scope, user, client_id, filename=body.filename, sha256=body.sha256,
-            size_bytes=body.size_bytes, row_count=body.row_count, headers=body.headers,
-            previous_file_id=body.previous_file_id,
-        )  # fmt: skip
+    def need_ingestion() -> Ingestion:
+        if ingestion is None:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                                "file ingestion isn't configured (CLAIMS_FILE_KEYS, "
+                                "CLAIMS_HASH_KEYS, CLAIMS_STORAGE)")  # fmt: skip
+        return ingestion
+
+    def intake_out(session: Session, scope: TenantScope, intake: Intake) -> IntakeOut:
+        return IntakeOut(intake_id=intake.id, status=intake.status, client_id=intake.client_id,
+                         file_id=pipeline.file_id_for_intake(session, scope, intake.id),
+                         created_at=intake.created_at, report=intake.report)  # fmt: skip
+
+    @router.post(
+        "/clients/{client_id}/files",
+        response_model=IntakeOut,
+        status_code=status.HTTP_201_CREATED,
+        responses={422: {"model": IntakeOut, "description": "rejected at intake"}},
+    )
+    async def upload_file(
+        client_id: uuid.UUID, user: Analyst, scope: ScopeDep, session: SessionDep,
+        file: Annotated[UploadFile, File(description="The client's claims extract")],
+        previous_file_id: Annotated[uuid.UUID | None, Form()] = None,
+    ) -> IntakeOut | JSONResponse:  # fmt: skip
+        """Upload a client's file. Safety checks, then parsing; 201 with the intake report,
+        or 422 with the reasons (a rejected file is never stored or registered)."""
+        ing = need_ingestion()
+        data = await file.read(ing.limits.max_bytes + 1)  # one byte over: enough to refuse
+        source = UploadSource(file.filename or "", data, user.id)
+        result = pipeline.ingest(session, scope, user, client_id, next(source.fetch()), ing,
+                                 previous_file_id=previous_file_id)  # fmt: skip
         session.commit()
-        return detail(session, scope, file.id)
+        out = intake_out(session, scope, result.intake)
+        if not result.accepted:
+            return JSONResponse(out.model_dump(mode="json"),
+                                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT)  # fmt: skip
+        return out
+
+    @router.get("/intakes/{intake_id}", response_model=IntakeOut)
+    def get_intake(intake_id: uuid.UUID, user: Analyst, scope: ScopeDep,
+                   session: SessionDep) -> IntakeOut:  # fmt: skip
+        """The intake report of one upload (accepted or rejected)."""
+        intake = pipeline.intake_for(session, scope, intake_id)
+        audit(session, "claims.intake.viewed", tenant_id=scope.tenant_id, user_id=user.id,
+              resource_type="claims_intake", resource_id=str(intake.id))  # fmt: skip
+        session.commit()
+        return intake_out(session, scope, intake)
+
+    @router.get("/files/{file_id}/intake", response_model=IntakeOut)
+    def get_file_intake(file_id: uuid.UUID, user: Analyst, scope: ScopeDep,
+                        session: SessionDep) -> IntakeOut:  # fmt: skip
+        f = service.get_file(session, scope, file_id)
+        if f.intake_id is None:
+            raise NotFound("this file was registered without an upload, so it has no intake report")
+        return get_intake(f.intake_id, user, scope, session)
+
+    @router.patch("/files/{file_id}/parse-overrides", response_model=IntakeOut)
+    def set_parse_overrides(file_id: uuid.UUID, body: OverridesIn, user: Analyst,
+                            scope: ScopeDep, session: SessionDep) -> IntakeOut:  # fmt: skip
+        """Re-parse a ``received`` file with these settings and keep them for this client's
+        next files."""
+        intake = pipeline.reparse(
+            session, scope, user, file_id, body.model_dump(exclude_unset=True), need_ingestion()
+        )
+        session.commit()
+        return intake_out(session, scope, intake)
 
     @router.get("/files/{file_id}", response_model=FileDetail)
     def get_file(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,

@@ -40,3 +40,4 @@ eval/public/
 
 # Downloaded ML models (scripts/download_guard_model.py), never committed
 .models/
+.claims-store/

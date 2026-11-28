@@ -25,12 +25,14 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
     ForeignKeyConstraint,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     Numeric,
     String,
@@ -108,6 +110,11 @@ class SignoffDecision(StrEnum):
     REJECTED = "rejected"
 
 
+class IntakeStatus(StrEnum):
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
 def _in(column: str, values: type[StrEnum]) -> str:
     return f"{column} IN ({', '.join(repr(v.value) for v in values)})"
 
@@ -157,7 +164,38 @@ class Client(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default=ClientStatus.ONBOARDING)
     go_live_target: Mapped[date | None] = mapped_column(Date)
+    # parse settings the analyst chose for this client's files (encoding, delimiter, ...)
+    parse_overrides: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict,
+                                                           server_default="{}")  # fmt: skip
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Intake(Base):
+    """One upload attempt, accepted or rejected. A rejected file never becomes a ``files``
+    row, so it never enters the status machine; its raw bytes are never stored."""
+
+    __tablename__ = "intakes"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_intakes_tenant_id"),
+        CheckConstraint(_in("status", IntakeStatus), name="ck_intakes_status"),
+        CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="ck_intakes_sha256"),
+        _fk("fk_intakes_client", "client_id", "clients"),
+        Index("ix_intakes_client_sha", "tenant_id", "client_id", "sha256"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)  # upload | sftp | s3_watch
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)  # cleaned, display only
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    kind: Mapped[str | None] = mapped_column(String(10))  # text | xlsx (sniffed)
+    status: Mapped[str] = mapped_column(String(10), nullable=False)
+    reasons: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    report: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    received_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -210,7 +248,10 @@ class ClaimsFile(Base):
         # a resubmission follows a file of the same client
         _fk("fk_files_previous", "previous_file_id", "files", via="client_id"),
         _fk("fk_files_dictionary", "dictionary_id", "data_dictionaries"),
+        _fk("fk_files_intake", "intake_id", "intakes"),
+        CheckConstraint("(storage_key IS NULL) = (wrapped_key IS NULL)", name="ck_files_storage"),
         Index("ix_files_tenant_status", "tenant_id", "status"),
+        Index("ix_files_client_rows_hash", "tenant_id", "client_id", "rows_hash"),
     )
 
     id: Mapped[uuid.UUID] = _id()
@@ -228,7 +269,39 @@ class ClaimsFile(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # Ingestion (Phase 3a). Null for metadata-only files (the demo seed).
+    intake_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    storage_key: Mapped[str | None] = mapped_column(String(100))  # object key of the ciphertext
+    wrapped_key: Mapped[bytes | None] = mapped_column(LargeBinary)  # data key, wrapped by the KEK
+    rows_hash: Mapped[str | None] = mapped_column(String(64))  # HMAC (per tenant) of all rows
+    rows_hash_key: Mapped[str | None] = mapped_column(String(16))  # which hash key made it
+    raw_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created_at()
+
+
+class FileRow(Base):
+    """One parsed row. ``data`` is the row encrypted with the file's data key; ``masked``
+    is filled by Phase 4 (privacy). Hashes are per-tenant HMACs, never plain SHA-256."""
+
+    __tablename__ = "file_rows"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_file_rows_tenant_id"),
+        UniqueConstraint("tenant_id", "file_id", "row_number", name="uq_file_rows_row"),
+        CheckConstraint("row_number >= 1 AND line >= 1", name="ck_file_rows_numbers"),
+        _fk("fk_file_rows_file", "file_id", "files"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    file_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    row_number: Mapped[int] = mapped_column(Integer, nullable=False)  # 1 = first record
+    line: Mapped[int] = mapped_column(Integer, nullable=False)  # physical line / sheet row
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    masked: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    row_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    hash_key: Mapped[str] = mapped_column(String(16), nullable=False)
+    blank: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    duplicate_of: Mapped[int | None] = mapped_column(Integer)  # earlier identical row_number
 
 
 class FileColumn(Base):

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from ai_platform_auth import Auth
 from ai_platform_auth.db import migrate as migrate_auth
-from ai_platform_common.config import get_bool
+from ai_platform_common.config import get_bool, get_env
 from ai_platform_common.db import database_url, get_engine, make_session_factory
 from ai_platform_guardrails import install_guardrails
 from ai_platform_guardrails.db import migrate as migrate_guardrails
@@ -28,14 +28,23 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from claims_onboarding.api import build_router
 from claims_onboarding.db import migrate as migrate_claims
+from claims_onboarding.ingestion.pipeline import Ingestion
+from claims_onboarding.ui import build_ui_router
 
 PRODUCT = "claims-onboarding"
 
 
 def create_app(
-    session_factory: sessionmaker[Session] | None = None, *, run_migrations: bool | None = None
+    session_factory: sessionmaker[Session] | None = None,
+    *,
+    run_migrations: bool | None = None,
+    ingestion: Ingestion | None = None,
 ) -> FastAPI:
-    """Build the app. Refuses to start (ConfigError) without a valid JWT_SECRET."""
+    """Build the app. Refuses to start (ConfigError) without a valid JWT_SECRET.
+
+    Uploads need ``CLAIMS_FILE_KEYS`` and ``CLAIMS_HASH_KEYS`` (and ``CLAIMS_STORAGE``);
+    without them the rest of the app works and uploads answer 503.
+    """
     if run_migrations is None:
         run_migrations = get_bool("RUN_MIGRATIONS_ON_START", False)
     if session_factory is None:
@@ -52,5 +61,8 @@ def create_app(
     install_observability(app, session_factory, product=PRODUCT,
                           trusted_proxies=auth.settings.trusted_proxies)  # fmt: skip
     install_guardrails(app, auth, session_factory)
-    app.include_router(build_router(auth))
+    if ingestion is None and get_env("CLAIMS_FILE_KEYS") and get_env("CLAIMS_HASH_KEYS"):
+        ingestion = Ingestion.from_env()
+    app.include_router(build_router(auth, ingestion))
+    app.include_router(build_ui_router())
     return app

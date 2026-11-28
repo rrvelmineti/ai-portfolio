@@ -11,6 +11,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 from ai_platform_auth import Role, TenantScope
@@ -26,11 +27,16 @@ from ai_platform_common.testing import (
 from ai_platform_guardrails.db import migrate as migrate_guardrails
 from ai_platform_observability.db import migrate as migrate_observability
 from claims_onboarding.db import migrate as migrate_claims
+from claims_onboarding.ingestion.crypto import FileKeys, HashKeys
+from claims_onboarding.ingestion.pipeline import Ingestion
+from claims_onboarding.ingestion.storage import LocalStore
 from sqlalchemy import URL, Connection, Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 PASSWORD = "synthetic-claims-pass-1"
 JWT_SECRET = "claims-unit-test-jwt-secret-" + "q" * 40
+TEST_FILE_KEY = "claims-unit-test-file-key-" + "f" * 40  # derived to a Fernet key
+TEST_HASH_KEY = "claims-unit-test-hash-key-" + "h" * 40
 _HASH: dict[str, str] = {}
 
 
@@ -127,6 +133,16 @@ def _org(session: Session, slug: str) -> Org:
         analyst=make_user(session, tenant, "ari-analyst", Role.ANALYST),
         analyst2=make_user(session, tenant, "bea-analyst", Role.ANALYST),
         viewer=make_user(session, tenant, "val-viewer", Role.VIEWER),
+    )
+
+
+@pytest.fixture
+def ingestion(tmp_path: Path) -> Ingestion:
+    """Ingestion with a throwaway local store and test-only keys."""
+    return Ingestion(
+        store=LocalStore(tmp_path / "store"),
+        file_keys=FileKeys.from_env({"CLAIMS_FILE_KEYS": TEST_FILE_KEY}),
+        hash_keys=HashKeys.from_env({"CLAIMS_HASH_KEYS": TEST_HASH_KEY}),
     )
 
 

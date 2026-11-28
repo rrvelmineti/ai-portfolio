@@ -19,13 +19,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from .conftest import JWT_SECRET, PASSWORD, Org
 
 SHA = hashlib.sha256(b"synthetic claims file").hexdigest()
-FILE = {
-    "filename": "northwind_jan.csv",
-    "sha256": SHA,
-    "size_bytes": 2048,
-    "row_count": 300,
-    "headers": ["CLM_NBR", "MBR_ID", "SVC_DT"],
-}
+HEADERS = ["CLM_NBR", "MBR_ID", "SVC_DT"]
+CSV = b"CLM_NBR,MBR_ID,SVC_DT\nC1,M1,2025-01-01\nC2,M2,2025-01-02\n"
+FILE = {"file": ("northwind_jan.csv", CSV, "text/csv")}
 
 
 @pytest.fixture(autouse=True)
@@ -45,6 +41,7 @@ def _restore_platform_globals() -> Iterator[None]:
 
 @pytest.fixture
 def client(
+    ingestion: Any,
     session_factory: sessionmaker[Session],
     session: Session,
     org_a: Org,
@@ -53,7 +50,7 @@ def client(
 ) -> Iterator[TestClient]:
     monkeypatch.setenv("JWT_SECRET", JWT_SECRET)
     session.commit()  # the orgs' users must be visible to the app's sessions
-    with TestClient(create_app(session_factory)) as c:
+    with TestClient(create_app(session_factory, ingestion=ingestion)) as c:
         yield c
 
 
@@ -72,8 +69,9 @@ def _new_file(
         "/clients", headers=headers, json={"code": code, "name": "Northwind (synthetic)"}
     )
     assert r.status_code == 201, r.text
-    r = client.post(f"/clients/{r.json()['id']}/files", headers=headers, json=FILE)
+    r = client.post(f"/clients/{r.json()['id']}/files", headers=headers, files=FILE)
     assert r.status_code == 201, r.text
+    r = client.get(f"/files/{r.json()['file_id']}", headers=headers)
     body: dict[str, Any] = r.json()
     return body
 
@@ -92,12 +90,10 @@ def test_viewer_is_read_only(client: TestClient, org_a: Org) -> None:
     assert client.get("/clients", headers=viewer).status_code == 200
     assert client.get(f"/clients/{file['client_id']}", headers=viewer).status_code == 200
     got = client.get(f"/files/{fid}", headers=viewer)
-    assert (
-        got.status_code == 200 and [c["header"] for c in got.json()["columns"]] == FILE["headers"]
-    )
+    assert got.status_code == 200 and [c["header"] for c in got.json()["columns"]] == HEADERS
     writes = [
         client.post("/clients", headers=viewer, json={"code": "X", "name": "X"}),
-        client.post(f"/clients/{file['client_id']}/files", headers=viewer, json=FILE),
+        client.post(f"/clients/{file['client_id']}/files", headers=viewer, files=FILE),
         client.post(f"/files/{fid}/transitions", headers=viewer, json={"to": "masked"}),
         client.post(
             f"/files/{fid}/mappings",
@@ -268,15 +264,8 @@ def test_input_validation(client: TestClient, org_a: Org) -> None:
         client.post("/clients", headers=analyst, json={"code": "HP-1", "name": "again"}).status_code
         == 409
     )
-    bad_inputs: list[dict[str, Any]] = [
-        {"sha256": "abc"},
-        {"headers": []},
-        {"headers": ["ok", "  "]},
-        {"size_bytes": -1},
-    ]
-    for bad in bad_inputs:
-        r = client.post(f"/clients/{cid}/files", headers=analyst, json={**FILE, **bad})
-        assert r.status_code == 422, bad
+    no_file = client.post(f"/clients/{cid}/files", headers=analyst, data={"x": "y"})
+    assert no_file.status_code == 422  # the upload needs a file part
 
 
 def test_other_tenants_get_404_over_http(client: TestClient, org_a: Org, org_b: Org) -> None:
@@ -288,7 +277,7 @@ def test_other_tenants_get_404_over_http(client: TestClient, org_a: Org, org_b: 
     attempts = [
         client.get(f"/clients/{cid}", headers=b_analyst),
         client.get(f"/files/{fid}", headers=b_analyst),
-        client.post(f"/clients/{cid}/files", headers=b_analyst, json=FILE),
+        client.post(f"/clients/{cid}/files", headers=b_analyst, files=FILE),
         client.post(f"/files/{fid}/transitions", headers=b_analyst, json={"to": "masked"}),
         client.post(
             f"/files/{fid}/mappings",
