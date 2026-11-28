@@ -78,4 +78,4 @@ def test_fake_gateway_treats_unlisted_providers_as_unconfigured() -> None:
     res = gw.embed("x")  # default-embed chain also names azure_openai and gemini
     assert res.provider == "openai"
     with pytest.raises(gw_errors.NoProvidersConfigured):
-        gw.complete("hi", "groq-llama")
+        gw.complete("hi", "groq-oss")

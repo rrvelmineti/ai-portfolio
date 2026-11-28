@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 REQUIRED_ALIASES = {
     "default", "best", "fast", "vision", "default-embed",
-    "claude-sonnet", "openai-mini", "gemini-flash", "groq-llama",
+    "claude-sonnet", "openai-mini", "gemini-flash", "groq-oss",
 }  # fmt: skip
 
 
@@ -101,5 +101,5 @@ def test_kind_mismatch_rejected(tmp_path: Path) -> None:
 def test_demo_free_alias_uses_only_free_tier_providers() -> None:
     """The public demo must never reach a paid provider (ADR 0008)."""
     chain = default_config().chain("demo-free")
-    assert [e.key for e in chain] == ["gemini/gemini-3.8-flash", "groq/llama-3.3-70b-versatile"]
+    assert [e.key for e in chain] == ["gemini/gemini-3.8-flash", "groq/gpt-oss-120b"]
     assert {e.provider for e in chain} <= {"gemini", "groq"}
