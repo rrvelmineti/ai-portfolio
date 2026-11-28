@@ -82,7 +82,7 @@ on the shared platform. Synthetic claims data only.
      - 3b. SFTP drop and S3-compatible watch folders on the same `FileSource` interface
        — Not started
   4. **Privacy:** Presidio masking before any model call, `hipaa_safe_harbor` profile,
-     privacy report per file — **In progress**
+     privacy report per file — **In review** (PR open)
      - Column classification with per-client corrections; format-preserving surrogates
        (no type labels in model context); year-only dates that keep their shape; a
        DB-enforced delete guard; `received -> masked` only with a privacy report (ADR 0012)

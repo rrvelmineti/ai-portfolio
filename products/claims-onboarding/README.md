@@ -51,7 +51,7 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
    - 3b. SFTP drop and S3-compatible watch folders on the same `FileSource` interface
      — Not started
 4. **Privacy:** Presidio masking before any model call, `hipaa_safe_harbor` profile,
-   privacy report per file — **In progress**
+   privacy report per file — **In review** (PR open)
    - Column classification with per-client corrections; format-preserving surrogates
      (no type labels in model context); year-only dates that keep their shape; a
      DB-enforced delete guard; `received -> masked` only with a privacy report (ADR 0012)
@@ -81,6 +81,8 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
 | `POST /clients/{id}/files` | analyst | Upload a file (multipart): safety checks, detection, encrypted storage and rows; 201 + intake report, or 422 with the reasons. Optional `previous_file_id` |
 | `GET /intakes/{id}`, `GET /files/{id}/intake` | analyst | The intake report |
 | `PATCH /files/{id}/parse-overrides` | analyst | Re-parse a `received` file with overrides, saved for the client |
+| `GET /files/{id}/privacy-report` | analyst | Column types, confidence, method and masked counts; never values (ADR 0012) |
+| `PATCH /files/{id}/pii-classifications` | analyst | Correct column types `{"columns": {header: type}}`: re-masks the file; saved for the client |
 | `GET /files/{id}` | viewer | File with its columns and mappings |
 | `POST /files/{id}/mappings` | analyst | Record a mapping suggestion |
 | `POST /mappings/{id}/decision` | analyst | Approve or reject a mapping |
@@ -90,6 +92,14 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
 Plus `/ui/intake` (a minimal upload screen), and `/auth/*`, `/approvals`, `/metrics`,
 `/healthz` and `/readyz` from the platform. Uploads need `CLAIMS_FILE_KEYS`,
 `CLAIMS_HASH_KEYS` and `CLAIMS_STORAGE` (see `.env.example` and ADR 0011).
+
+Every accepted file is masked at intake (ADR 0012). A file moves `received -> masked` only
+once it has a privacy report. Measure classification and masking speed on the synthetic
+files with:
+
+```bash
+uv run python -m claims_onboarding.privacy.evaluate
+```
 
 Run it locally:
 

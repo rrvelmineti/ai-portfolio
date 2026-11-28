@@ -5,6 +5,56 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — Claims Onboarding, Spec 1 Phase 4: privacy (ADR 0012)
+- **Column classification** (`privacy/classify.py`):
+  - 15 types;
+  - per-client corrections first, then header hints (some checked against the values),
+    then values alone;
+  - each column gets a confidence and a method.
+- **Masking at intake** into `file_rows.masked`:
+  - format-preserving, per-file HMAC surrogates for identifiers (same length and
+    character classes, valid NPI/Luhn check digits, never an original value or a type
+    label);
+  - year-only dates that keep their shape (`##/##/2024`); `90+` for DOBs aged 90 or over;
+  - ZIP3 (`000` for restricted areas);
+  - Presidio only on free-text columns.
+  - NPIs and claim IDs are masked (a conservative choice).
+- **Privacy report** per file (`claims.privacy_reports`): types, confidence, method,
+  masked counts, unmasked columns with reasons, timing. No values.
+- **API:**
+  - `GET /files/{id}/privacy-report`;
+  - `PATCH /files/{id}/pii-classifications`: re-masks the file and saves the corrections
+    on the client (`clients.pii_overrides`) for its next files.
+  - Both are analyst and above, and audited.
+- **Status guard:** `received → masked` only with a privacy report. The Phase 1
+  strict-xfail test is now a passing test.
+- **`build_model_context(file, n=5)`:** headers plus masked sample rows; the only path from
+  claims data to a model.
+- **DB-enforced delete guard (migration 0003):** a `BEFORE DELETE` trigger on `file_rows`
+  and `file_columns`. A delete needs `SET LOCAL claims.tenant_id` set to the row's tenant
+  and the parent file at `received`; only the owner is exempt. `file_rows` gets a
+  column-level `UPDATE (masked)` grant.
+- **Synthetic PII truth key** per file (`weekN.pii.json`, in the manifest and verified by
+  the checker).
+- **`python -m claims_onboarding.privacy.evaluate`:** classification precision and recall,
+  and masking ms per 1,000 rows. In-sample results: 158 PII columns, precision and recall
+  1.0, about 55–65 ms per 1,000 rows. With headers hidden, recall is 0.57.
+- **Tests:**
+  - DB delete guard via direct SQL as the app role;
+  - column-only UPDATE grant;
+  - consistent and per-file surrogates; no type names in masked values;
+  - safe-harbor dates and ZIP codes;
+  - the privacy report has no values;
+  - corrections persist;
+  - status guard; tenant isolation; roles;
+  - no PII in model prompts for all 20 synthetic files (fake gateway).
+
+### Changed
+- `docs/plan.md`: 3a Done. Build order is now 4 (privacy), 5 (AI mapping), 6 (rules),
+  then 3b, 7, 8, 9.
+- `claims-onboarding` depends on `ai-platform-gateway` (used by the prompt test now, by
+  mapping in Phase 5).
+
 ### Added — Claims Onboarding, Spec 1 Phase 3a: upload ingestion (ADR 0011)
 - **`claims_onboarding.ingestion`:** one pipeline behind a `FileSource` interface
   (upload now; SFTP and S3 watch folders in 3b).
