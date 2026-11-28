@@ -27,6 +27,10 @@ docker compose --profile demo up --build   # then open http://127.0.0.1:8080/
 - **Cold starts:** the demo sleeps when idle, so the first visit can take a few seconds
   and the first AI call a few more while the guardrail models load.
 
+**Claims onboarding walkthrough (local, one command):** `bash scripts/demo_up.sh` (or
+`scripts\demo_up.ps1` on Windows) opens http://127.0.0.1:8081/ui with a ready-made story.
+Click path and logins: [docs/demo-walkthrough.md](docs/demo-walkthrough.md).
+
 ## Quick start
 
 ```bash

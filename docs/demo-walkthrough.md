@@ -1,0 +1,93 @@
+# Local walkthrough: claims onboarding in 3 minutes
+
+A ready-made story you can record from your laptop. Everything is synthetic.
+
+## Start it
+
+You need Docker (Desktop on macOS/Windows, or Engine with Compose v2 on Linux).
+
+```bash
+bash scripts/demo_up.sh
+```
+
+On Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo_up.ps1
+```
+
+The script:
+1. creates `.env` from `.env.example` if it's missing and generates any missing secret
+   (database passwords, `JWT_SECRET`, the `DEMO_*_PASSWORD`s, `CLAIMS_FILE_KEYS`,
+   `CLAIMS_HASH_KEYS`). Values are written to `.env` and never printed;
+2. reads `GEMINI_API_KEY` / `GROQ_API_KEY` from your `.env` (put them there first; without
+   them AI suggestions fall back to the non-AI signals);
+3. runs `docker compose --profile demo up -d --build`: Postgres, a one-shot `migrate` job
+   (migrations, demo users, the story below) and the claims app;
+4. waits for the app and opens **http://127.0.0.1:8081/ui**.
+
+The first build downloads the models and takes a few minutes; later starts take seconds.
+
+To start over with a fresh story (wipes the database and stored files, keeps `.env`):
+
+```bash
+bash scripts/demo_reset.sh
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo_reset.ps1
+```
+
+## Logins
+
+Tenant `demo`; type the user as `demo/<user>`. Passwords are the matching
+`DEMO_*_PASSWORD` values in your `.env`.
+
+| User | Role | Use it for |
+|---|---|---|
+| `demo-analyst` | analyst | the main path: mapping, rules; approved every seeded mapping |
+| `demo-reviewer` | analyst | the second person: approves or rejects the analyst's rule drafts |
+| `demo-admin` | manager | go-live sign-off |
+| `demo-viewer` | viewer | read-only |
+
+Sign-off is **manager-only**, so neither demo-analyst nor demo-reviewer can sign off; use
+demo-admin. Four-eyes also stops anyone who approved a file's mappings from signing it off,
+which is why the seeded mappings were approved by demo-analyst, not demo-admin.
+
+## The story that's already there
+
+| Client | File | Status | Why it's there |
+|---|---|---|---|
+| **MDL** Mutuelle des Lilas (12, held out) | `week1.csv`, French headers | Masked | ready for AI mapping on camera |
+| **CVH** Cedar Valley Health (2) | `week1.txt` | Issues sent | mapped, rules run, 8 blocker rules failed |
+| **HHP** Harborview Health Plan (5) | `week1-corrected.csv` (planted errors removed) | Ready for sign-off | clean; mappings approved by demo-analyst |
+
+Plus **one pending AI rule suggestion**, `paid_date not after service_date`. It's
+backwards, would flag 797 of client 2's 800 rows, and is marked **"Suspicious: review
+carefully"**.
+
+## Click path (about 3 minutes)
+
+| # | Screen | Login | What to do and say |
+|---|---|---|---|
+| 1 | **Home** `/ui` | demo-analyst | Sign in. The six steps, and the headline results from the committed evaluation: 100% mapping accuracy on held-out clients, 0 wrong-but-confident, rules 681/681, 0 PII columns unmasked. |
+| 2 | **Clients** | demo-analyst | Three files at three stages. Click **Privacy report →** on MDL (or go through Intake first). |
+| 3 | **Intake** | demo-analyst | Pick MDL: detected format, header line, 600 rows, columns in French. **Next: privacy report →** |
+| 4 | **Privacy report** | demo-analyst | 9 of 16 columns masked; unclassified columns are masked by default; codes and amounts kept. **Next: map columns →** |
+| 5 | **Mapping** | demo-analyst | Model **Gemini 3.5 Flash-Lite**, press **Suggest mappings** (about 5 s). French headers mapped with confidence and reasons; one column abstains ("Unsure") instead of guessing. Optionally tick a few and **Save decisions**. |
+| 6 | **Rules** | demo-analyst | Pick CVH (selected by default): 8 blocker rules failed with masked examples, so the file went back to the client. Under **Waiting for approval**, the AI draft is suspicious; **Approve** is disabled for its author. |
+| 7 | **Rules** | demo-reviewer | **Switch user** → demo-reviewer. Type a reason ("backwards: paid comes after service") and **Reject**. |
+| 8 | **Sign-off** | demo-analyst | **Switch user** → demo-analyst. HHP is ready, no blocker failures, mappings approved by demo-analyst. **Approve go-live** → *Refused: only a manager can sign off.* |
+| 9 | **Sign-off** | demo-admin | **Switch user** → demo-admin. **Approve go-live** → the file and its client are **Live**. |
+
+Screenshots of each step from an end-to-end run: [`docs/demo-screenshots/`](demo-screenshots/).
+
+To record again, run `scripts/demo_reset.sh` (or `.ps1`) first.
+
+## Notes
+
+- AI calls use your own free-tier keys. Free tiers may use inputs for training; the model
+  only ever sees headers and masked samples (ADR 0013).
+- Ports: the claims app is on 127.0.0.1:8081 and the platform demo on 127.0.0.1:8080;
+  Postgres on 127.0.0.1:5432. Everything binds to localhost only.
+- If something fails: `docker compose --profile demo logs migrate claims`.
