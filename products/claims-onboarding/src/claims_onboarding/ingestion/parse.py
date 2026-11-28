@@ -259,13 +259,13 @@ def formula_cells(parsed: Parsed) -> list[dict[str, Any]]:
     flagged = []
     for n, row in enumerate(parsed.rows, start=1):
         for header, value in zip(parsed.headers, row, strict=True):
-            if value.startswith(FORMULA_START) and not NUMBER.fullmatch(value.strip() or "x"):
+            if value.startswith(FORMULA_START) and not NUMBER.fullmatch(value.rstrip() or "x"):
                 flagged.append({"row": n, "line": parsed.lines[n - 1], "column": header})
     return flagged
 
 
 def neutralise_for_export(value: str) -> str:
     """Make a cell safe for CSV/Excel export: a leading ``'`` stops formula evaluation."""
-    if value.startswith(FORMULA_START) and not NUMBER.fullmatch(value.strip() or "x"):
+    if value.startswith(FORMULA_START) and not NUMBER.fullmatch(value.rstrip() or "x"):
         return "'" + value
     return value
