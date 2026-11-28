@@ -1,0 +1,2447 @@
+{
+ "0344dbf6a2b178a81ac962da434ac90e061eb068f62bb6b46b99f17a3dde9f97": {
+  "alias": "groq-oss",
+  "cache_key": "0344dbf6a2b178a81ac962da434ac90e061eb068f62bb6b46b99f17a3dde9f97",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1734,
+  "latency_ms": 4090.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 928,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Values look like claim numbers",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Alphanumeric IDs typical for members",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Total charged amount",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Amount allowed under contract",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Amount actually paid",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Adjudication status values",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.95,
+    "reason": "Postal code not represented in dictionary",
+    "target": "unmapped"
+   },
+   "15": {
+    "confidence": 0.95,
+    "reason": "Collective contract identifier not in dictionary",
+    "target": "unmapped"
+   },
+   "16": {
+    "confidence": 0.95,
+    "reason": "Transmission channel not represented in dictionary",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Contains member names, not in dictionary",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Date of birth format",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "10‑digit numeric provider identifier",
+    "target": "provider_npi"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Date of service provision",
+    "target": "service_date"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Date when claim was paid",
+    "target": "paid_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "ICD‑10 diagnosis codes",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Synthetic Z‑code procedure identifiers",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Two‑digit place of service codes",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "085deadce964d82f6c9e7cfbb3b4328ee95cf4ca6952dfebe722b81488b6ed2a": {
+  "alias": "groq-oss",
+  "cache_key": "085deadce964d82f6c9e7cfbb3b4328ee95cf4ca6952dfebe722b81488b6ed2a",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1771,
+  "latency_ms": 4494.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1367,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Looks like claim identifier",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Subscriber ID matches member identifier",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Synthetic Z#### procedure code",
+    "target": "procedure_code"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Two‑digit place of service",
+    "target": "place_of_service"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Submitted charge amount",
+    "target": "billed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Contracted allowed amount",
+    "target": "allowed_amount"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "Benefit paid amount",
+    "target": "paid_amount"
+   },
+   "15": {
+    "confidence": 0.99,
+    "reason": "Adjudication indicator",
+    "target": "claim_status"
+   },
+   "16": {
+    "confidence": 0.95,
+    "reason": "Network indicator not in dictionary",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Contains patient name",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Date of birth format",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.95,
+    "reason": "Group policy number not in dictionary",
+    "target": "unmapped"
+   },
+   "5": {
+    "confidence": 0.95,
+    "reason": "Billing provider NPI not rendering provider",
+    "target": "unmapped"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Rendering provider NPI",
+    "target": "provider_npi"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "First service date",
+    "target": "service_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Remittance date is payment date",
+    "target": "paid_date"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Primary diagnosis ICD code",
+    "target": "diagnosis_code"
+   }
+  },
+  "withheld": []
+ },
+ "0daaca14d15b53edc1c86321b3d24941b7cd2ff1533aa163942a907bc5a9d96d": {
+  "alias": "groq-oss",
+  "cache_key": "0daaca14d15b53edc1c86321b3d24941b7cd2ff1533aa163942a907bc5a9d96d",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1733,
+  "latency_ms": 7114.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1399,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Looks like a unique claim identifier",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Subscriber ID matches member identifier",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Synthetic Z#### code matches procedure_code",
+    "target": "procedure_code"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Two‑digit code aligns with place_of_service",
+    "target": "place_of_service"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Submitted charge amount is billed_amount",
+    "target": "billed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Contract amount corresponds to allowed_amount",
+    "target": "allowed_amount"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "Benefit paid amount matches paid_amount",
+    "target": "paid_amount"
+   },
+   "15": {
+    "confidence": 0.99,
+    "reason": "Adjudication indicator reflects claim_status",
+    "target": "claim_status"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Contains patient name, not in dictionary",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Date of birth format matches member_dob",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.95,
+    "reason": "Group policy number has no corresponding field",
+    "target": "unmapped"
+   },
+   "5": {
+    "confidence": 0.95,
+    "reason": "Billing provider NPI not covered by target fields",
+    "target": "unmapped"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Rendering provider NPI matches provider_npi",
+    "target": "provider_npi"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "First service date corresponds to service_date",
+    "target": "service_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Check issue date likely the date claim was paid",
+    "target": "paid_date"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Primary diagnosis code matches diagnosis_code",
+    "target": "diagnosis_code"
+   }
+  },
+  "withheld": []
+ },
+ "19db8cbf9512ea9112bcafe4003554c8090d850b0d5e1b37636551b6a7e5dac6": {
+  "alias": "groq-oss",
+  "cache_key": "19db8cbf9512ea9112bcafe4003554c8090d850b0d5e1b37636551b6a7e5dac6",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1683,
+  "latency_ms": 3267.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 813,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Column holds unique claim numbers.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Column contains member identifiers.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Column is the total charged amount.",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Column is the allowed amount under contract.",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Column is the amount actually paid.",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Column indicates adjudication status.",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.9,
+    "reason": "Column is a group identifier not in dictionary.",
+    "target": "unmapped"
+   },
+   "15": {
+    "confidence": 0.9,
+    "reason": "Column is a plan type code not in dictionary.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Column is member name, not in dictionary.",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Column provides dates of birth.",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Column lists provider NPI numbers.",
+    "target": "provider_npi"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Column shows dates of service.",
+    "target": "service_date"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Column shows dates when claim was paid.",
+    "target": "paid_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Column contains ICD‑10 diagnosis codes.",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Column contains synthetic Z‑procedure codes.",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Column holds two‑digit place of service codes.",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "211f3e2bfa41d7fe216f00a3e204dc3fca731df5a63d8d3373eaa905d0461216": {
+  "alias": "groq-oss",
+  "cache_key": "211f3e2bfa41d7fe216f00a3e204dc3fca731df5a63d8d3373eaa905d0461216",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1640,
+  "latency_ms": 5384.0,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 892,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Header indicates claim identifier.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Header and sample format match member identifier.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.85,
+    "reason": "Masked header likely represents amount allowed under contract.",
+    "target": "allowed_amount"
+   },
+   "11": {
+    "confidence": 0.85,
+    "reason": "Masked header likely represents amount actually paid.",
+    "target": "paid_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Sts values (paid, adjusted) are claim adjudication statuses.",
+    "target": "claim_status"
+   },
+   "13": {
+    "confidence": 0.9,
+    "reason": "GrpNo (group number) not present in target dictionary.",
+    "target": "unmapped"
+   },
+   "14": {
+    "confidence": 0.9,
+    "reason": "Masked column appears to be a count, not in dictionary.",
+    "target": "unmapped"
+   },
+   "15": {
+    "confidence": 0.9,
+    "reason": "SubmitChannel not represented in target fields.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.99,
+    "reason": "Header DOB and date pattern correspond to birth date.",
+    "target": "member_dob"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Header NPI and 10‑digit numeric pattern are NPI.",
+    "target": "provider_npi"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "DOS (date of service) maps to service date.",
+    "target": "service_date"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "PdDt (paid date) maps to date claim was paid.",
+    "target": "paid_date"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Dx1 holds ICD‑10 diagnosis codes.",
+    "target": "diagnosis_code"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "ProcCd matches synthetic Z‑xxxx procedure codes.",
+    "target": "procedure_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "POS values are two‑digit place‑of‑service codes.",
+    "target": "place_of_service"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "ChgAmt represents the charge billed by provider.",
+    "target": "billed_amount"
+   }
+  },
+  "withheld": []
+ },
+ "3515ffee97eedf362ffe58c359d21732b55c2c06d3206958ae60dd9569a483be": {
+  "alias": "groq-oss",
+  "cache_key": "3515ffee97eedf362ffe58c359d21732b55c2c06d3206958ae60dd9569a483be",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1741,
+  "latency_ms": 3435.9,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1054,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Column holds claim numbers, matching claim_id.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Column holds member identifiers, matching member_id.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Column holds synthetic procedure codes, matching procedure_code.",
+    "target": "procedure_code"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Column holds two‑digit place of service codes, matching place_of_service.",
+    "target": "place_of_service"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Column holds billed monetary amounts, matching billed_amount.",
+    "target": "billed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Column holds allowed monetary amounts, matching allowed_amount.",
+    "target": "allowed_amount"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "Column holds paid monetary amounts, matching paid_amount.",
+    "target": "paid_amount"
+   },
+   "15": {
+    "confidence": 0.99,
+    "reason": "Column holds claim adjudication status, matching claim_status.",
+    "target": "claim_status"
+   },
+   "2": {
+    "confidence": 1.0,
+    "reason": "Column contains member names, not in dictionary.",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Column holds dates of birth, matching member_dob.",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 1.0,
+    "reason": "Column holds group numbers, no corresponding field.",
+    "target": "unmapped"
+   },
+   "5": {
+    "confidence": 1.0,
+    "reason": "Column holds billing provider NPI, dictionary only has rendering provider NPI.",
+    "target": "unmapped"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Column holds rendering provider NPI, matching provider_npi.",
+    "target": "provider_npi"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Column holds service dates, matching service_date.",
+    "target": "service_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Column holds dates the claim was paid, matching paid_date.",
+    "target": "paid_date"
+   },
+   "9": {
+    "confidence": 0.95,
+    "reason": "Column holds primary diagnosis codes (ICD‑10), matching diagnosis_code.",
+    "target": "diagnosis_code"
+   }
+  },
+  "withheld": []
+ },
+ "380c91c6f20bebf5797e907a593e99413a96edaade8b82a3863397d8c878375f": {
+  "alias": "groq-oss",
+  "cache_key": "380c91c6f20bebf5797e907a593e99413a96edaade8b82a3863397d8c878375f",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1710,
+  "latency_ms": 3822.5,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1154,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Looks like a unique claim identifier.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Subscriber numbers identify the insured member.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.95,
+    "reason": "Two‑digit facility type code matches place of service.",
+    "target": "place_of_service"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Submitted charge amount is the billed amount.",
+    "target": "billed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Contractual allowed amount matches allowed_amount.",
+    "target": "allowed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Net payment amount is the paid amount.",
+    "target": "paid_amount"
+   },
+   "14": {
+    "confidence": 0.98,
+    "reason": "Adjudication status description maps to claim status.",
+    "target": "claim_status"
+   },
+   "15": {
+    "confidence": 0.1,
+    "reason": "Claim frequency code not represented in dictionary.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.1,
+    "reason": "Contains patient names, not in dictionary.",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Date of birth of the patient.",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.2,
+    "reason": "Billing provider NPI not covered by target fields.",
+    "target": "unmapped"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Rendering provider's NPI matches target.",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "First date of service is the service date.",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Payment date corresponds to paid date.",
+    "target": "paid_date"
+   },
+   "8": {
+    "confidence": 0.95,
+    "reason": "Primary diagnosis code format matches ICD-10.",
+    "target": "diagnosis_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Synthetic Z+4 digit codes fit procedure_code.",
+    "target": "procedure_code"
+   }
+  },
+  "withheld": []
+ },
+ "3ee2ebe5c63ad9dc74c9836e03236a4933866f1edc0c2ea51b7ced29126a0b16": {
+  "alias": "groq-oss",
+  "cache_key": "3ee2ebe5c63ad9dc74c9836e03236a4933866f1edc0c2ea51b7ced29126a0b16",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1666,
+  "latency_ms": 3964.5,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 891,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Looks like a unique claim identifier format.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Subscriber identifier matches member ID.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Two‑digit facility type code.",
+    "target": "place_of_service"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Submitted charge amount.",
+    "target": "billed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Contractual allowed amount.",
+    "target": "allowed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Net payment amount.",
+    "target": "paid_amount"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "Adjudication status description.",
+    "target": "claim_status"
+   },
+   "2": {
+    "confidence": 0.99,
+    "reason": "Contains patient names, not in dictionary.",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Date of birth column.",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.95,
+    "reason": "Billing provider NPI not covered by single provider_npi field.",
+    "target": "unmapped"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Rendering provider NPI matches provider_npi field.",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "First date of service.",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Check date likely payment date.",
+    "target": "paid_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Principal diagnosis code.",
+    "target": "diagnosis_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Procedure code with Z prefix.",
+    "target": "procedure_code"
+   }
+  },
+  "withheld": []
+ },
+ "4bdab01d50970e6a96a5395c76fd27afc58b12778873488412721665f32e6575": {
+  "alias": "groq-oss",
+  "cache_key": "4bdab01d50970e6a96a5395c76fd27afc58b12778873488412721665f32e6575",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1644,
+  "latency_ms": 3768.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1070,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Exact claim number column",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Subscriber number",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Charged amount",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Allowed amount",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Net paid amount",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Adjudication status",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.9,
+    "reason": "Plan type not in dictionary",
+    "target": "unmapped"
+   },
+   "15": {
+    "confidence": 0.9,
+    "reason": "Frequency not in dictionary",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.99,
+    "reason": "Birth date format",
+    "target": "member_dob"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "NPI identifier",
+    "target": "provider_npi"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Service start date",
+    "target": "service_date"
+   },
+   "5": {
+    "confidence": 0.8,
+    "reason": "End of service range not in dictionary",
+    "target": "unmapped"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Check/payment date",
+    "target": "paid_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "ICD code",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Synthetic CPT code",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Two-digit POS code",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "5fb82da813a0042771f9981446792f457a05c22111aacaacd871ee55ff0bab29": {
+  "alias": "groq-oss",
+  "cache_key": "5fb82da813a0042771f9981446792f457a05c22111aacaacd871ee55ff0bab29",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1624,
+  "latency_ms": 3342.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 791,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "CLMID looks like a unique claim identifier",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "MBRID matches member identifier pattern",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "CHG represents the charged amount",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "ALW is the allowed amount under contract",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "PD is the amount actually paid",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "STS shows adjudication status",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.9,
+    "reason": "LINE_NO is a line number not represented in the dictionary",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.99,
+    "reason": "BDT contains birth year dates",
+    "target": "member_dob"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "PRVNPI holds NPI values",
+    "target": "provider_npi"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "SVC_DT is the date of service",
+    "target": "service_date"
+   },
+   "5": {
+    "confidence": 0.9,
+    "reason": "SVC_THRU_DT is a service end date not in dictionary",
+    "target": "unmapped"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "PAY_DT is the date claim was paid",
+    "target": "paid_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "DX1 contains ICD‑10 diagnosis codes",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "PX1 follows synthetic Z+4 digit procedure format",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "POS is a two‑digit place of service code",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "61385ffa1f91955ed6175138d1005d7aa3889044271c45896661d9287e3cee76": {
+  "alias": "groq-oss",
+  "cache_key": "61385ffa1f91955ed6175138d1005d7aa3889044271c45896661d9287e3cee76",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1818,
+  "latency_ms": 3414.9,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 909,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Header claimNumber matches unique claim identifier.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Header memberId corresponds to insured member identifier.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "placeOfService provides two‑digit POS code.",
+    "target": "place_of_service"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "totalCharge is the provider's billed amount.",
+    "target": "billed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "allowedAmount is the contract‑allowed amount.",
+    "target": "allowed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "paidAmount is the amount actually paid.",
+    "target": "paid_amount"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "claimStatus indicates adjudication status.",
+    "target": "claim_status"
+   },
+   "15": {
+    "confidence": 0.95,
+    "reason": "lineCount is a line item count, not in dictionary.",
+    "target": "unmapped"
+   },
+   "16": {
+    "confidence": 0.95,
+    "reason": "payerReference is an external reference, no matching field.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Contains personal names, not in target dictionary.",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.95,
+    "reason": "Contains address details, no matching field.",
+    "target": "unmapped"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "dateOfBirth provides member's birth date.",
+    "target": "member_dob"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "renderingNpi is the provider's NPI.",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "serviceDate is the date of service.",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "paidDate is the date claim was paid.",
+    "target": "paid_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "diagnosisCode holds primary ICD‑10 diagnosis.",
+    "target": "diagnosis_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "procedureCode matches synthetic Z‑code procedure.",
+    "target": "procedure_code"
+   }
+  },
+  "withheld": []
+ },
+ "62f189153b60a1d71d1e03cce5725d2c238f38f8c6a5c92ba81777b8db958271": {
+  "alias": "groq-oss",
+  "cache_key": "62f189153b60a1d71d1e03cce5725d2c238f38f8c6a5c92ba81777b8db958271",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1667,
+  "latency_ms": 4482.0,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1041,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Header CLMID looks like a claim identifier.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Header MBRID matches member identifier.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "CHG represents the charged amount.",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "ALW is the allowed amount.",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "PD is the amount actually paid.",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "STS shows adjudication status.",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.95,
+    "reason": "LINE_NO is a line number not represented in the dictionary.",
+    "target": "unmapped"
+   },
+   "15": {
+    "confidence": 0.95,
+    "reason": "<PERSON_2> column purpose is unclear and not in dictionary.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.99,
+    "reason": "BDT contains year-month-day pattern for birth dates.",
+    "target": "member_dob"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "PRVNPI holds NPI values.",
+    "target": "provider_npi"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "SVC_DT is the service provision date.",
+    "target": "service_date"
+   },
+   "5": {
+    "confidence": 0.95,
+    "reason": "SVC_THRU_DT is a service end date not in dictionary.",
+    "target": "unmapped"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "PAY_DT is the date the claim was paid.",
+    "target": "paid_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "DX1 contains ICD‑10 codes.",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "PROC1 follows the synthetic Z#### format.",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "POS values are two‑digit place of service codes.",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "923df980c093ffe553ff2b9b6c33b5bb3b61bc0f8cf7eba12dfa6de7c80de5af": {
+  "alias": "groq-oss",
+  "cache_key": "923df980c093ffe553ff2b9b6c33b5bb3b61bc0f8cf7eba12dfa6de7c80de5af",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1673,
+  "latency_ms": 6859.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1483,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Values look like claim numbers",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.85,
+    "reason": "Group number is not represented in the dictionary",
+    "target": "unmapped"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "POS values are two‑digit place of service codes",
+    "target": "place_of_service"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Total Charges represent the billed amount",
+    "target": "billed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Allowed Amt matches allowed amount field",
+    "target": "allowed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Plan Paid Amt is the amount paid by the plan",
+    "target": "paid_amount"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "Claim Sts shows adjudication status",
+    "target": "claim_status"
+   },
+   "15": {
+    "confidence": 0.85,
+    "reason": "Line Count is not covered by the dictionary",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.99,
+    "reason": "Subscriber reference matches member identifier",
+    "target": "member_id"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Masked dates correspond to birth dates",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.85,
+    "reason": "Billing provider NPI is not the rendering provider field in the dictionary",
+    "target": "unmapped"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Rendering NPI matches provider_npi field",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "DOS_From is the date of service",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Paid Dt is the date the claim was paid",
+    "target": "paid_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Primary Dx contains ICD‑10 codes",
+    "target": "diagnosis_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Svc Code follows the synthetic Z#### format",
+    "target": "procedure_code"
+   }
+  },
+  "withheld": []
+ },
+ "9851b46d4dd637355dc23928767ec3fa7cfe7ef6208a066fd9d9845bfaf08ba2": {
+  "alias": "groq-oss",
+  "cache_key": "9851b46d4dd637355dc23928767ec3fa7cfe7ef6208a066fd9d9845bfaf08ba2",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1713,
+  "latency_ms": 3218.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 818,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Contains claim numbers like S-0000001",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Looks like member identifiers (ADH...)",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Total charged amounts",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Allowed amounts under contract",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Amounts actually paid",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Adjudication status values like Paid",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.95,
+    "reason": "Postal codes not represented in dictionary",
+    "target": "unmapped"
+   },
+   "15": {
+    "confidence": 0.95,
+    "reason": "Collective contract codes not in dictionary",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Contains member names, not in dictionary",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Birth dates in day/month/year format",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "10‑digit numeric identifiers typical for NPI",
+    "target": "provider_npi"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Dates of service provision",
+    "target": "service_date"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Dates when claim was paid",
+    "target": "paid_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "ICD‑10 codes like K21.9",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Synthetic procedure codes starting with Z",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Two‑digit place of service codes",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "99095182fab6351e823833354010af4be145216a4738864f0044378e3f463be4": {
+  "alias": "groq-oss",
+  "cache_key": "99095182fab6351e823833354010af4be145216a4738864f0044378e3f463be4",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1686,
+  "latency_ms": 3208.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 788,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Values look like unique claim reference numbers",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Alphanumeric strings identify the insured member",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Dollar amounts represent charges billed by provider",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Dollar amounts represent amounts allowed under contract",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Dollar amounts represent amounts actually paid",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Values like Paid, Pending indicate claim adjudication status",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.95,
+    "reason": "Adjustment codes have no corresponding field in the dictionary",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Contains patient names, not in target dictionary",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.95,
+    "reason": "Contains address information, no matching field",
+    "target": "unmapped"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Date pattern matches member date of birth",
+    "target": "member_dob"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Ten‑digit numeric identifiers are NPI numbers",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Date of service provided",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "ICD‑10 style diagnosis codes",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Synthetic procedure codes start with Z followed by four digits",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Two‑digit codes correspond to place of service",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "a37b22ae7547c9a7d4613022f4b68ef8fcd1a8e22b899e5152d50f0df07d0ab3": {
+  "alias": "groq-oss",
+  "cache_key": "a37b22ae7547c9a7d4613022f4b68ef8fcd1a8e22b899e5152d50f0df07d0ab3",
+  "cost_usd": null,
+  "error": null,
+  "flags": [
+   "output_pii:PERSON"
+  ],
+  "input_tokens": 1757,
+  "latency_ms": 3352.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1032,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Header and pattern indicate a unique claim reference.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Header and pattern match member identifier.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Charge Amt is the total charged amount.",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Approved Amt matches allowed amount.",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Reimbursed Amt is the amount paid.",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Outcome values (Paid/Denied) indicate claim status.",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.9,
+    "reason": "Adjustment Code has no target field.",
+    "target": "unmapped"
+   },
+   "15": {
+    "confidence": 0.9,
+    "reason": "Referral Flag not represented in dictionary.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.9,
+    "reason": "Patient name not represented in target dictionary.",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.9,
+    "reason": "Address information has no corresponding field.",
+    "target": "unmapped"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Birth Date aligns with member date of birth.",
+    "target": "member_dob"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Treating NPI matches provider NPI field.",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Date of Visit corresponds to service date.",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Dx column contains ICD‑10 codes.",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Service Code follows synthetic Z#### pattern.",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Setting column holds two‑digit place of service codes.",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "ada56000e63749a1746a4c41a226fb6cc0de590474925d7f918c0d907817872a": {
+  "alias": "groq-oss",
+  "cache_key": "ada56000e63749a1746a4c41a226fb6cc0de590474925d7f918c0d907817872a",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1871,
+  "latency_ms": 3630.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 842,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Column holds claim numbers",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Column holds member identifiers",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Column holds two‑digit place of service codes",
+    "target": "place_of_service"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Column holds total charged amounts",
+    "target": "billed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Column holds allowed amounts under contract",
+    "target": "allowed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Column holds amounts actually paid",
+    "target": "paid_amount"
+   },
+   "14": {
+    "confidence": 0.95,
+    "reason": "Column holds adjudication status values like paid or denied",
+    "target": "claim_status"
+   },
+   "15": {
+    "confidence": 0.9,
+    "reason": "Contains free‑form observation notes",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.9,
+    "reason": "Contains member names, not in dictionary",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.9,
+    "reason": "Contains address information",
+    "target": "unmapped"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Column holds dates of birth",
+    "target": "member_dob"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Column holds provider NPI values",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Column holds dates of service",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Column holds dates when claim was paid",
+    "target": "paid_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Column holds ICD-10 diagnosis codes",
+    "target": "diagnosis_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Column holds synthetic procedure codes starting with Z",
+    "target": "procedure_code"
+   }
+  },
+  "withheld": []
+ },
+ "b0d3a562a16807e319550abe0531a2a50ba0a2593f96f79abb5a7d458fe36d97": {
+  "alias": "groq-oss",
+  "cache_key": "b0d3a562a16807e319550abe0531a2a50ba0a2593f96f79abb5a7d458fe36d97",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1646,
+  "latency_ms": 2926.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 770,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Header and samples show unique claim identifiers.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Header indicates member number, matches member identifier.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Allowed_AMT column shows the contract‑allowed amount.",
+    "target": "allowed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Paid_AMT column shows the amount actually paid.",
+    "target": "paid_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "claim_status column lists adjudication status.",
+    "target": "claim_status"
+   },
+   "13": {
+    "confidence": 0.95,
+    "reason": "Zip code is not represented in the target dictionary.",
+    "target": "unmapped"
+   },
+   "14": {
+    "confidence": 0.95,
+    "reason": "Payer reference has no corresponding target field.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.98,
+    "reason": "Birth date column corresponds to member date of birth.",
+    "target": "member_dob"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "NPI column contains provider National Provider Identifiers.",
+    "target": "provider_npi"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Service_Dt column holds the date of service.",
+    "target": "service_date"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "PAID_dt column holds the date the claim was paid.",
+    "target": "paid_date"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "ICD10 column contains primary diagnosis codes.",
+    "target": "diagnosis_code"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Proc_Code column matches synthetic Z+4 digit procedure codes.",
+    "target": "procedure_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Place_Of_Svc column provides two‑digit place of service codes.",
+    "target": "place_of_service"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Charges column shows the total amount billed.",
+    "target": "billed_amount"
+   }
+  },
+  "withheld": []
+ },
+ "bb06b8ecf75f80f444c6392c14f7176267f274ad64702eb9be9c9c7cdda65790": {
+  "alias": "groq-oss",
+  "cache_key": "bb06b8ecf75f80f444c6392c14f7176267f274ad64702eb9be9c9c7cdda65790",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1719,
+  "latency_ms": 4125.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 761,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Header indicates unique claim identifier.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Header is member identifier.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Header is billed amount.",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Header is allowed amount.",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Header is paid amount.",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Header is claim status.",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.95,
+    "reason": "Group code not represented in dictionary.",
+    "target": "unmapped"
+   },
+   "15": {
+    "confidence": 0.95,
+    "reason": "Plan code not represented in dictionary.",
+    "target": "unmapped"
+   },
+   "16": {
+    "confidence": 0.95,
+    "reason": "Network indicator not represented in dictionary.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Column contains member names, not in dictionary.",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Header matches member date of birth.",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Header is provider NPI.",
+    "target": "provider_npi"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Header is service date.",
+    "target": "service_date"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Header is paid date.",
+    "target": "paid_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Header is diagnosis code.",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Header is procedure code.",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Header is place of service code.",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "c8e26a815032c0c277a4f64e634c6c25caa21a4a0576f44d1120264a633f40c1": {
+  "alias": "groq-oss",
+  "cache_key": "c8e26a815032c0c277a4f64e634c6c25caa21a4a0576f44d1120264a633f40c1",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1708,
+  "latency_ms": 4532.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1512,
+  "votes": {
+   "0": {
+    "confidence": 0.98,
+    "reason": "Header and alphanumeric pattern match claim identifier.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.6,
+    "reason": "Group number not represented in target dictionary.",
+    "target": "unmapped"
+   },
+   "10": {
+    "confidence": 0.93,
+    "reason": "POS values are two‑digit place‑of‑service codes.",
+    "target": "place_of_service"
+   },
+   "11": {
+    "confidence": 0.93,
+    "reason": "Total Charges are monetary amounts charged.",
+    "target": "billed_amount"
+   },
+   "12": {
+    "confidence": 0.93,
+    "reason": "Allowed Amt matches allowed amount field.",
+    "target": "allowed_amount"
+   },
+   "13": {
+    "confidence": 0.93,
+    "reason": "Plan Paid Amt matches paid amount.",
+    "target": "paid_amount"
+   },
+   "14": {
+    "confidence": 0.92,
+    "reason": "Claim Sts values are adjudication statuses.",
+    "target": "claim_status"
+   },
+   "15": {
+    "confidence": 0.5,
+    "reason": "Line Count not covered by dictionary.",
+    "target": "unmapped"
+   },
+   "16": {
+    "confidence": 0.5,
+    "reason": "Adj Reason not represented in dictionary.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.97,
+    "reason": "Subscriber Ref appears to be the member identifier.",
+    "target": "member_id"
+   },
+   "3": {
+    "confidence": 0.96,
+    "reason": "Samples are birth dates (year‑month‑day) indicating DOB.",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.6,
+    "reason": "Billing provider NPI duplicates provider field already used.",
+    "target": "unmapped"
+   },
+   "5": {
+    "confidence": 0.96,
+    "reason": "Rendering NPI is the provider identifier.",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.95,
+    "reason": "DOS_From is the date of service.",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.95,
+    "reason": "Paid Dt is the date the claim was paid.",
+    "target": "paid_date"
+   },
+   "8": {
+    "confidence": 0.94,
+    "reason": "Primary Dx contains ICD‑10 codes.",
+    "target": "diagnosis_code"
+   },
+   "9": {
+    "confidence": 0.94,
+    "reason": "Service Code follows the synthetic Z#### pattern.",
+    "target": "procedure_code"
+   }
+  },
+  "withheld": []
+ },
+ "d1337ef2eaf5cbecfe399d7987ef4a8114418d1f43c108553a10de1ba0f66800": {
+  "alias": "groq-oss",
+  "cache_key": "d1337ef2eaf5cbecfe399d7987ef4a8114418d1f43c108553a10de1ba0f66800",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1611,
+  "latency_ms": 4336.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 897,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Numeric claim numbers are unique identifiers",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Looks like member subscriber numbers",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Total charged amounts",
+    "target": "billed_amount"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Contract‑allowed amounts",
+    "target": "allowed_amount"
+   },
+   "12": {
+    "confidence": 0.9,
+    "reason": "Net amount paid to provider",
+    "target": "paid_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Adjudication status values",
+    "target": "claim_status"
+   },
+   "14": {
+    "confidence": 0.9,
+    "reason": "Plan code not represented in target dictionary",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.98,
+    "reason": "Date format matches birth dates",
+    "target": "member_dob"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Header RNPI and NPI-like samples",
+    "target": "provider_npi"
+   },
+   "4": {
+    "confidence": 0.9,
+    "reason": "First service date column",
+    "target": "service_date"
+   },
+   "5": {
+    "confidence": 0.9,
+    "reason": "End of service range not in dictionary",
+    "target": "unmapped"
+   },
+   "6": {
+    "confidence": 0.85,
+    "reason": "Likely the date claim was paid",
+    "target": "paid_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "ICD-10 codes in primary diagnosis column",
+    "target": "diagnosis_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Synthetic Z‑code procedure identifiers",
+    "target": "procedure_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Two‑digit POS codes",
+    "target": "place_of_service"
+   }
+  },
+  "withheld": []
+ },
+ "df44b69a1fa8793590ffd3bcfd68ccdf7d6b3fff5c863904aae44052837f578e": {
+  "alias": "groq-oss",
+  "cache_key": "df44b69a1fa8793590ffd3bcfd68ccdf7d6b3fff5c863904aae44052837f578e",
+  "cost_usd": null,
+  "error": null,
+  "flags": [
+   "output_pii:PERSON"
+  ],
+  "input_tokens": 1605,
+  "latency_ms": 3207.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 917,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Header and sample values indicate a unique claim identifier.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Header and pattern match member identifier.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.95,
+    "reason": "Numeric column likely the allowed amount under contract.",
+    "target": "allowed_amount"
+   },
+   "11": {
+    "confidence": 0.95,
+    "reason": "Numeric column likely the amount actually paid.",
+    "target": "paid_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Sts contains adjudication status values.",
+    "target": "claim_status"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Group number not represented in target dictionary.",
+    "target": "unmapped"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "Column with small integers has no matching target field.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.99,
+    "reason": "DOB column clearly represents date of birth.",
+    "target": "member_dob"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "NPI column contains 10‑digit provider identifiers.",
+    "target": "provider_npi"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "DOS stands for date of service.",
+    "target": "service_date"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "PdDt corresponds to the date the claim was paid.",
+    "target": "paid_date"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "DxCd holds ICD‑10 diagnosis codes.",
+    "target": "diagnosis_code"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "ProcCd matches the synthetic Z‑xxxx procedure format.",
+    "target": "procedure_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "POS is the standard place‑of‑service code.",
+    "target": "place_of_service"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "ChgAmt represents the amount charged by the provider.",
+    "target": "billed_amount"
+   }
+  },
+  "withheld": []
+ },
+ "e55e230c984b89b2f528f7d28072687ae2a169ba7ce9f614f31c588d5fd20bb9": {
+  "alias": "groq-oss",
+  "cache_key": "e55e230c984b89b2f528f7d28072687ae2a169ba7ce9f614f31c588d5fd20bb9",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1766,
+  "latency_ms": 2951.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 732,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Column holds unique claim numbers",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Contains member identifiers",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Two‑digit place of service code",
+    "target": "place_of_service"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Total amount charged by provider",
+    "target": "billed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Amount allowed under contract",
+    "target": "allowed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Amount actually paid by plan",
+    "target": "paid_amount"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "Adjudication status of claim",
+    "target": "claim_status"
+   },
+   "15": {
+    "confidence": 0.95,
+    "reason": "Line count not represented in dictionary",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Member name not in dictionary",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.95,
+    "reason": "Member address not in dictionary",
+    "target": "unmapped"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Date of birth of member",
+    "target": "member_dob"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Rendering provider NPI",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Date service was provided",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Date claim was paid",
+    "target": "paid_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Primary ICD-10 diagnosis code",
+    "target": "diagnosis_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Synthetic Z‑code procedure identifier",
+    "target": "procedure_code"
+   }
+  },
+  "withheld": []
+ },
+ "fa15d10b466ccac6c814e177cd12458f67e7bebf8fada68f75ab37f774ad53d1": {
+  "alias": "groq-oss",
+  "cache_key": "fa15d10b466ccac6c814e177cd12458f67e7bebf8fada68f75ab37f774ad53d1",
+  "cost_usd": null,
+  "error": null,
+  "flags": [
+   "output_pii:PERSON"
+  ],
+  "input_tokens": 1788,
+  "latency_ms": 4253.4,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1236,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Column holds claim numbers.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Member identifier.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Synthetic Z procedure codes.",
+    "target": "procedure_code"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Two-digit POS codes.",
+    "target": "place_of_service"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Charged amounts.",
+    "target": "billed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Allowed amounts.",
+    "target": "allowed_amount"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "Paid amounts.",
+    "target": "paid_amount"
+   },
+   "15": {
+    "confidence": 0.99,
+    "reason": "Adjudication status.",
+    "target": "claim_status"
+   },
+   "16": {
+    "confidence": 0.6,
+    "reason": "Adjustment reason code not in dictionary.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.6,
+    "reason": "Contains member name, not in dictionary.",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "Date of birth values.",
+    "target": "member_dob"
+   },
+   "4": {
+    "confidence": 0.6,
+    "reason": "Group number not represented.",
+    "target": "unmapped"
+   },
+   "5": {
+    "confidence": 0.6,
+    "reason": "Billing provider NPI not covered.",
+    "target": "unmapped"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Rendering provider NPI.",
+    "target": "provider_npi"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Service dates.",
+    "target": "service_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Payment dates.",
+    "target": "paid_date"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "ICD-10 diagnosis codes.",
+    "target": "diagnosis_code"
+   }
+  },
+  "withheld": []
+ },
+ "fbde0587bb06a6141be9bd84cfc932ae59dfc6ae9294435ea0963956aec542c0": {
+  "alias": "groq-oss",
+  "cache_key": "fbde0587bb06a6141be9bd84cfc932ae59dfc6ae9294435ea0963956aec542c0",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1681,
+  "latency_ms": 3451.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 848,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Column holds unique claim identifiers.",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Contains member identifiers.",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.98,
+    "reason": "Allowed amounts under contract.",
+    "target": "allowed_amount"
+   },
+   "11": {
+    "confidence": 0.98,
+    "reason": "Amounts actually paid.",
+    "target": "paid_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Adjudication status values.",
+    "target": "claim_status"
+   },
+   "13": {
+    "confidence": 0.9,
+    "reason": "Zip code not in target dictionary.",
+    "target": "unmapped"
+   },
+   "14": {
+    "confidence": 0.9,
+    "reason": "Payer reference not represented in dictionary.",
+    "target": "unmapped"
+   },
+   "15": {
+    "confidence": 0.9,
+    "reason": "Line sequence number not in dictionary.",
+    "target": "unmapped"
+   },
+   "2": {
+    "confidence": 0.98,
+    "reason": "Values are birth years with masked month/day.",
+    "target": "member_dob"
+   },
+   "3": {
+    "confidence": 0.99,
+    "reason": "NPI numbers for providers.",
+    "target": "provider_npi"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Date of service provision.",
+    "target": "service_date"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "Date claim was paid.",
+    "target": "paid_date"
+   },
+   "6": {
+    "confidence": 0.97,
+    "reason": "ICD‑10 diagnosis codes.",
+    "target": "diagnosis_code"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Synthetic Z‑procedure codes.",
+    "target": "procedure_code"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "Two‑digit place of service codes.",
+    "target": "place_of_service"
+   },
+   "9": {
+    "confidence": 0.98,
+    "reason": "Charged amounts with dollar sign.",
+    "target": "billed_amount"
+   }
+  },
+  "withheld": []
+ },
+ "fe1acf355472c727694082d44307cb80735f6feebc59c826ae0634704bb63401": {
+  "alias": "groq-oss",
+  "cache_key": "fe1acf355472c727694082d44307cb80735f6feebc59c826ae0634704bb63401",
+  "cost_usd": null,
+  "error": null,
+  "flags": [],
+  "input_tokens": 1843,
+  "latency_ms": 3984.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 733,
+  "votes": {
+   "0": {
+    "confidence": 0.99,
+    "reason": "Values are claim identifiers",
+    "target": "claim_id"
+   },
+   "1": {
+    "confidence": 0.99,
+    "reason": "Values are member identifiers",
+    "target": "member_id"
+   },
+   "10": {
+    "confidence": 0.99,
+    "reason": "Two‑digit place of service codes",
+    "target": "place_of_service"
+   },
+   "11": {
+    "confidence": 0.99,
+    "reason": "Charged amounts",
+    "target": "billed_amount"
+   },
+   "12": {
+    "confidence": 0.99,
+    "reason": "Allowed amounts under contract",
+    "target": "allowed_amount"
+   },
+   "13": {
+    "confidence": 0.99,
+    "reason": "Amounts paid by the plan",
+    "target": "paid_amount"
+   },
+   "14": {
+    "confidence": 0.99,
+    "reason": "Adjudication status values",
+    "target": "claim_status"
+   },
+   "2": {
+    "confidence": 0.95,
+    "reason": "Contains member names, not in dictionary",
+    "target": "unmapped"
+   },
+   "3": {
+    "confidence": 0.95,
+    "reason": "Contains address information",
+    "target": "unmapped"
+   },
+   "4": {
+    "confidence": 0.99,
+    "reason": "Date of birth format",
+    "target": "member_dob"
+   },
+   "5": {
+    "confidence": 0.99,
+    "reason": "NPI numbers for providers",
+    "target": "provider_npi"
+   },
+   "6": {
+    "confidence": 0.99,
+    "reason": "Service dates",
+    "target": "service_date"
+   },
+   "7": {
+    "confidence": 0.99,
+    "reason": "Payment dates",
+    "target": "paid_date"
+   },
+   "8": {
+    "confidence": 0.99,
+    "reason": "ICD-10 diagnosis codes",
+    "target": "diagnosis_code"
+   },
+   "9": {
+    "confidence": 0.99,
+    "reason": "Synthetic Z+4 procedure codes",
+    "target": "procedure_code"
+   }
+  },
+  "withheld": []
+ }
+}

@@ -87,7 +87,11 @@ on the shared platform. Synthetic claims data only.
        (no type labels in model context); year-only dates that keep their shape; a
        DB-enforced delete guard; `received -> masked` only with a privacy report (ADR 0012)
   5. **RAG mapping:** data dictionaries + approved mappings in pgvector; compare Gemini vs
-     Groq (free tiers only) on accuracy, cost and speed — Not started
+     Groq (free tiers only) on accuracy, cost and speed — **In review** (PR open)
+     - Held-out clients 11-13 frozen first; heuristics (ported) + e5 retrieval (pgvector)
+       + one model call per file, combined with calibrated confidence; abstains when unsure;
+       approvals feed retrieval (ADRs 0013, 0014; results in
+       `products/claims-onboarding/docs/mapping-results.md`)
   6. **Rules:** built-in claims rule library (ported from the old engine and its 52-error
      answer key) + no-code rule builder with AI-suggested rules — Not started
   7. **Integrations:** issue letters, Slack webhook, HubSpot free CRM sync, an automation

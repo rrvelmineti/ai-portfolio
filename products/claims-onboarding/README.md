@@ -56,7 +56,10 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
      (no type labels in model context); year-only dates that keep their shape; a
      DB-enforced delete guard; `received -> masked` only with a privacy report (ADR 0012)
 5. **RAG mapping:** data dictionaries + approved mappings in pgvector; compare Gemini vs
-   Groq (free tiers only) on accuracy, cost and speed — Not started
+   Groq (free tiers only) on accuracy, cost and speed — **In review** (PR open)
+   - Held-out clients 11-13 frozen first; heuristics (ported) + e5 retrieval (pgvector)
+     + one model call per file, combined with calibrated confidence; abstains when unsure;
+     approvals feed retrieval (ADRs 0013, 0014; [results](docs/mapping-results.md))
 6. **Rules:** built-in claims rule library (ported from the old engine and its 52-error
    answer key) + no-code rule builder with AI-suggested rules — Not started
 7. **Integrations:** issue letters, Slack webhook, HubSpot free CRM sync, an automation
@@ -83,13 +86,17 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
 | `PATCH /files/{id}/parse-overrides` | analyst | Re-parse a `received` file with overrides, saved for the client |
 | `GET /files/{id}/privacy-report` | analyst | Column types, confidence, method and masked counts; never values (ADR 0012) |
 | `PATCH /files/{id}/pii-classifications` | analyst | Correct column types `{"columns": {header: type}}`: re-masks the file; saved for the client |
+| `POST /files/{id}/suggestions` | analyst | Suggest a target per column of a `masked` file (`{"signals": [...], "alias": "groq-oss"}`); the file moves to `mapped` (ADR 0013) |
+| `GET /files/{id}/suggestions` | viewer | Each column's outcome (suggest / abstain / ambiguous / withheld), confidence, candidates, reason and current mapping |
+| `POST /files/{id}/mapping-decisions` | analyst | Approve, reject or edit (`{"decisions": [{"file_column_id", "action", "target"}]}`); bulk approve allowed; approvals teach retrieval |
 | `GET /files/{id}` | viewer | File with its columns and mappings |
 | `POST /files/{id}/mappings` | analyst | Record a mapping suggestion |
 | `POST /mappings/{id}/decision` | analyst | Approve or reject a mapping |
 | `POST /files/{id}/transitions` | analyst | Move status `{"to": ..., "reason": ...}` |
 | `POST /files/{id}/signoff` | manager (admin) | Go-live decision; four-eyes enforced. Rejecting needs `reason` and `return_to`: `under_review` or `issues_sent` |
 
-Plus `/ui/intake` (a minimal upload screen), and `/auth/*`, `/approvals`, `/metrics`,
+Plus `/ui/intake` (a minimal upload screen), `/ui/mapping` (suggestions with confidence and
+reason; approve, edit or reject), and `/auth/*`, `/approvals`, `/metrics`,
 `/healthz` and `/readyz` from the platform. Uploads need `CLAIMS_FILE_KEYS`,
 `CLAIMS_HASH_KEYS` and `CLAIMS_STORAGE` (see `.env.example` and ADR 0011).
 
