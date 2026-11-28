@@ -252,6 +252,16 @@ def test_embeddings(provider_cls: Any) -> None:
     assert kwargs["dimensions"] == 2 and kwargs["input"] == ["a", "b"]
 
 
+def test_embeddings_without_indices_keep_response_order() -> None:
+    """Gemini's OpenAI-compatible endpoint sends ``index: null``."""
+    client = MagicMock()
+    client.embeddings.create.return_value = SimpleNamespace(
+        data=[SimpleNamespace(index=None, embedding=[1.0]),
+              SimpleNamespace(index=None, embedding=[2.0])], usage=None)  # fmt: skip
+    out = GeminiProvider(client=client).embed(EmbeddingRequest("emb", ["a", "b"], None, 5.0))
+    assert out.vectors == [[1.0], [2.0]] and out.tokens is None
+
+
 def test_embedding_errors_mapped() -> None:
     client = MagicMock()
     client.embeddings.create.side_effect = status_error(openai, "RateLimitError", 429)

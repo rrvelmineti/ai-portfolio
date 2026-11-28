@@ -28,10 +28,21 @@ heuristics and no LLM. Measured on 4 CPU cores, int8 models.
 | all-MiniLM-L6-v2 (English only) | Apache-2.0 | 23 MB | 0.640 | 0.868 | 0.95 ms/header |
 | paraphrase-multilingual-MiniLM-L12-v2 | Apache-2.0 | 118 MB | 0.636 | 0.779 | 1.65 ms/header |
 | **multilingual-e5-small** | **MIT** | 118 MB | **0.694** | **0.926** | 1.11 ms/header |
-| Gemini `gemini-embedding-2` | API | none | pending | pending | network round trip |
+| Gemini `gemini-embedding-2` (3072 dims) | API | none | **0.876** | **0.946** | ~22 ms/text over the network; free tier 100 inputs/min |
 
-Gemini embeddings are **pending**: no working key yet. When the key works, I'll add the row
-by running the same comparison, without changing the decision unless it wins clearly.
+The Gemini row was measured after the decision, once a key worked: same task, same
+texts, through Gemini's OpenAI-compatible endpoint. **It wins clearly on retrieval alone.**
+
+The decision stands for now, as agreed. Gemini would mean:
+- a network call per file;
+- a free-tier quota of 100 inputs a minute; the benchmark itself hit HTTP 429 until paced;
+- masked headers and shapes leaving the machine for one more provider, under free-tier
+  terms that allow training on inputs (ADR 0013).
+
+Retrieval is also one signal of three, and with a model in the loop the end-to-end numbers
+are already high. **Candidate follow-up:** an embedder switch behind the existing
+`Embedder` interface, measured end to end (not just top-1), and on paid/BAA terms before
+any real data.
 
 ## Decision
 
@@ -65,8 +76,8 @@ by running the same comparison, without changing the decision unless it wins cle
   - the deploy image grows by about 135 MB.
 
   On 512 MB free hosts this sits next to the 268 MB injection model. If it doesn't fit,
-  Gemini embeddings are the fallback (no local memory, but a network call and free-tier
-  limits).
+  Gemini embeddings are the fallback. They're also more accurate alone (above), but cost a
+  network call and free-tier limits.
 - **Retrieval alone confuses close fields.** For example, `Patient Birth Dt` comes out
   nearest to `paid_date` by 0.002. That's why it is one signal of three, combined with
   calibrated weights (ADR 0013).
