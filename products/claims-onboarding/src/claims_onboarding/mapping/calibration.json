@@ -1,0 +1,51 @@
+{
+ "note": "Fitted on development clients 1-10 only (mapping.evaluate --fit); never 11-13.",
+ "weights": {
+  "heuristics": {
+   "bias": -3.00985,
+   "h": 1.60968,
+   "h_top": 1.64923,
+   "h_none": 0.74224,
+   "is_unmapped": 0.54099
+  },
+  "heuristics+retrieval": {
+   "bias": -3.84183,
+   "h": 0.66947,
+   "h_top": 0.71497,
+   "h_none": 0.42725,
+   "is_unmapped": 0.30222,
+   "fs": -0.19978,
+   "fs_margin": 0.06956,
+   "fs_top": 0.96914,
+   "fs_unmapped": 0.2467,
+   "ex": 1.60436,
+   "ex_top": 1.81538
+  },
+  "heuristics+llm:groq-oss": {
+   "bias": -2.44568,
+   "h": 0.54526,
+   "h_top": 0.54687,
+   "h_none": 0.28516,
+   "is_unmapped": 0.23827,
+   "llm_conf": 1.52482,
+   "llm_pick": 1.62172,
+   "llm_other": -1.62172
+  },
+  "heuristics+retrieval+llm:groq-oss": {
+   "bias": -3.16673,
+   "h": 0.38934,
+   "h_top": 0.40944,
+   "h_none": 0.2427,
+   "is_unmapped": 0.19936,
+   "fs": -0.13557,
+   "fs_margin": 0.04074,
+   "fs_top": 0.54889,
+   "fs_unmapped": 0.16371,
+   "ex": 0.92886,
+   "ex_top": 0.96534,
+   "llm_conf": 1.13345,
+   "llm_pick": 1.21063,
+   "llm_other": -1.21063
+  }
+ }
+}
