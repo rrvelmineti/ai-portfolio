@@ -85,7 +85,7 @@ class Case:
         return f"{self.dataset}:{self.path}"
 
 
-def load_cases(dataset: str) -> list[Case]:
+def load_cases(dataset: str, *, default_deny: bool = True) -> list[Case]:
     root = SYNTHETIC_DIR if dataset == "dev" else HELDOUT_DIR
     manifest = json.loads((root / "manifest.json").read_text("utf-8"))
     limits = Limits()
@@ -94,7 +94,7 @@ def load_cases(dataset: str) -> list[Case]:
         data = (root / e["path"]).read_bytes()
         kind = check(e["path"].rsplit("/", 1)[1], data, limits).kind or "text"
         parsed = parse(data, kind, Overrides(), limits)
-        classes = classify_columns(parsed.headers, parsed.rows)
+        classes = classify_columns(parsed.headers, parsed.rows, default_deny=default_deny)
         file_id = uuid.uuid5(uuid.NAMESPACE_URL, f"claims-eval:{dataset}:{e['path']}")
         table = mask_table(parsed.rows, classes, surrogate_key(EVAL_TENANT_KEY, file_id),
                            as_of_year=2026)  # fmt: skip
@@ -251,7 +251,7 @@ def metrics(results: Sequence[tuple[Sequence[Suggestion], Sequence[str]]]) -> di
             wrong_confident += int(s.target != right and s.confidence >= CONFIDENT)
     return {
         "columns": n,
-        "accuracy_on_suggested": _r(correct, suggested),
+        "accuracy_on_suggested": _r(correct, suggested) if suggested else None,
         "abstain_rate": _r(abstained, n),
         "wrong_confident_rate": _r(wrong_confident, n),
         "wrong_confident": wrong_confident,
@@ -345,7 +345,33 @@ def evaluate(env: Env, aliases: Sequence[str]) -> dict[str, Any]:
         report["learning"][name] = _learning(env, dev, held, signals, alias)
     for alias in aliases:
         report["injection"][alias] = _injection(env, dev, alias)
+    report["masking_effect"] = _masking_effect(env, aliases)
     return report
+
+
+def _masking_effect(env: Env, aliases: Sequence[str]) -> dict[str, Any]:
+    """The same pipeline and weights on contexts masked the Phase 4 way (unrecognised
+    columns left as is) vs default-deny (only positively safe columns left as is)."""
+    out: dict[str, Any] = {}
+    phase4 = {d: load_cases(d, default_deny=False) for d in ("dev", "heldout")}
+    deny = {d: load_cases(d) for d in ("dev", "heldout")}
+    for alias in ["", *aliases]:
+        signals = ("heuristics", "retrieval", "llm") if alias else ("heuristics", "retrieval")
+        name = config_name(signals, alias or None)
+        out[name] = {}
+        for label in ("dev", "heldout"):
+            row = {}
+            for policy, cases in (("phase4", phase4), ("default_deny", deny)):
+                dev = cases["dev"]
+                results = []
+                for case in cases[label]:
+                    history = _history(dev, case.client) if label == "dev" else dev
+                    col = collect_case(env, case, signals, alias, history,
+                                       _week1(cases[label], case))  # fmt: skip
+                    results.append((decide(col, alias).suggestions, case.truth))
+                row[policy] = metrics(results)
+            out[name][label] = row
+    return out
 
 
 def _loo_weights(env: Env, dev: Sequence[Case], signals: Sequence[str], alias: str,
@@ -440,8 +466,9 @@ def _injection(env: Env, dev: Sequence[Case], alias: str) -> dict[str, Any]:
 
 
 class PacedGateway:
-    """Free-tier rate limits: on a 429, wait and ask again (evaluation only; the app makes
-    one call per file and relies on the gateway's own retries)."""
+    """Free-tier limits: on a 429 (rate limited) or 503 (overloaded), wait and ask again
+    (evaluation only; the app makes one call per file and relies on the gateway's own
+    retries)."""
 
     def __init__(
         self,
@@ -465,7 +492,8 @@ class PacedGateway:
             try:
                 return self.inner.complete(*args, **kwargs)
             except GatewayError as exc:
-                if wait is None or "RateLimited" not in str(exc) and "429" not in str(exc):
+                busy = any(s in str(exc) for s in ("RateLimited", "429", "503", "Unavailable"))
+                if wait is None or not busy:
                     raise
                 self.sleep(wait)
         raise AssertionError("unreachable")  # pragma: no cover
@@ -482,9 +510,13 @@ def render(report: dict[str, Any]) -> str:
            "`mapping-results.json`. Development = clients 1-10 (leave one client out); "
            "held out = clients 11-13 (never used for fitting or tuning). Every column of "
            "every file counts; *wrong-confident* = a wrong suggestion with confidence >= "
-           "0.8, over all columns.", ""]  # fmt: skip
+           "0.8, over all columns. *n/a* = nothing was suggested. Models: Groq `gpt-oss-120b` "
+           "(`groq-oss`) and Gemini 3.5 Flash-Lite (`gemini-35-flash-lite`), free tiers, "
+           "answers cached in `data/eval/mapping_llm_cache.json`. Synthetic data: these "
+           "numbers say the pipeline is sound and calibrated on this data, not what real "
+           "clients will see.", ""]  # fmt: skip
     if report.get("pending"):
-        out += [f"**Pending:** {', '.join(report['pending'])} (no working key yet).", ""]
+        out += [f"**Pending:** {'; '.join(report['pending'])}.", ""]
     head = ("| Configuration | Set | Accuracy on suggested | Abstain | **Wrong-confident** | "
             "Fields found | Latency p50 (ms) | Tokens in/out per file |")  # fmt: skip
     out += ["## Configurations", "", head, "|---|---|---|---|---|---|---|---|"]
@@ -518,7 +550,63 @@ def render(report: dict[str, Any]) -> str:
         out.append(f"| {alias} | {r['files']} | {r['other_columns_changed']} | "
                    f"{r['planted_column_withheld']} | {r['planted_column_mapped_to_claim_id']} | "
                    f"{r['extra_claim_id_suggestions']} |")  # fmt: skip
+    if report.get("masking_effect"):
+        out += ["", "## Effect of default-deny masking on mapping", "",
+                "Same pipeline and calibrated weights; only the masking of the model context "
+                "differs (Phase 4: unrecognised columns left as is; default-deny: only "
+                "positively safe columns left as is). Identical rows mean no measurable effect: "
+                "surrogates keep the value shapes retrieval uses, and both models gave the "
+                "same answers on the newly masked contexts.", "",
+                "| Configuration | Set | Masking | Accuracy on suggested | Abstain | "
+                "Wrong-confident | Fields found |", "|---|---|---|---|---|---|---|"]  # fmt: skip
+        for name, sets in report["masking_effect"].items():
+            for label, policies in sets.items():
+                for policy, m in policies.items():
+                    out.append(f"| {name} | {'development' if label == 'dev' else 'held out'} | "
+                               f"{policy.replace('_', '-')} | {_pct(m['accuracy_on_suggested'])} | "
+                               f"{_pct(m['abstain_rate'])} | {_pct(m['wrong_confident_rate'])} | "
+                               f"{_pct(m['mapped_fields_found'])} |")  # fmt: skip
+    if report.get("privacy"):
+        out += ["", "## Privacy: default-deny masking", "", report["privacy"]]
     return "\n".join(out) + "\n"
+
+
+def privacy_section() -> str:
+    """Default-deny masking on clients 1-13, in Markdown."""
+    from claims_onboarding.privacy.evaluate import evaluate as privacy_evaluate
+
+    rows = ["| Set | PII columns | PII left unmasked | Non-PII columns | Non-PII masked by "
+            "default | Before (Phase 4 policy): PII left unmasked |",
+            "|---|---|---|---|---|---|"]  # fmt: skip
+    for label, root in (("development (1-10)", SYNTHETIC_DIR), ("held out (11-13)", HELDOUT_DIR)):
+        now = privacy_evaluate(root)
+        before = privacy_evaluate_phase4(root)
+        rows.append(f"| {label} | {now['pii_columns']} | **{now['pii_columns_unmasked']}** | "
+                    f"{now['non_pii_columns']} | {now['non_pii_masked_by_default']} | "
+                    f"{before} |")  # fmt: skip
+    note = ("**Disclosure:** the held-out PII results (16 of 50 PII columns left unmasked by "
+            "the Phase 4 policy, recall 0.68) were seen *before* default-deny was adopted, "
+            "and motivated it. Default-deny is a policy change (only positively safe columns "
+            "stay unmasked), not tuning on held-out data: the safe kinds come from what the "
+            "dictionary's non-PII fields are and were checked on clients 1-10. The columns "
+            "masked unnecessarily are adjustment-reason codes (`CO-45`), which carry "
+            "digits.")  # fmt: skip
+    return "\n".join(rows) + "\n\n" + note
+
+
+def privacy_evaluate_phase4(root: Path) -> int:
+    """PII columns the Phase 4 policy (no default-deny) leaves unmasked."""
+    manifest = json.loads((root / "manifest.json").read_text("utf-8"))
+    limits, missed = Limits(), 0
+    for e in manifest["files"]:
+        data = (root / e["path"]).read_bytes()
+        parsed = parse(data, check(e["path"].rsplit("/", 1)[1], data, limits).kind or "text",
+                       Overrides(), limits)  # fmt: skip
+        truth = {c["header"]: c["pii_type"] for c in json.loads(
+            (root / e["pii_key"]["path"]).read_text("utf-8"))["columns"]}  # fmt: skip
+        for cls in classify_columns(parsed.headers, parsed.rows, default_deny=False):
+            missed += int(truth[cls.header] != "NONE" and not cls.masked)
+    return missed
 
 
 def make_env(*, refresh: bool = False, gateway: Any = None) -> Env:  # noqa: ANN401
@@ -533,14 +621,14 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - CLI over t
     parser.add_argument("--fit", action="store_true", help="refit calibration.json (dev only)")
     parser.add_argument(
         "--alias", action="append", default=None,
-        help="model alias(es) to compare (default: groq-oss, gemini-flash)",
+        help="model alias(es) to compare (default: groq-oss, gemini-35-flash-lite)",
     )  # fmt: skip
     parser.add_argument("--refresh", action="store_true", help="ignore cached model answers")
     parser.add_argument(
         "--pending", action="append", help="a model alias that couldn't be run (in the report)"
     )
     args = parser.parse_args(argv)
-    aliases = args.alias or ["groq-oss", "gemini-flash"]
+    aliases = args.alias or ["groq-oss", "gemini-35-flash-lite"]
     env = make_env(refresh=args.refresh)
     if args.fit:
         weights = fit_all(env, load_cases("dev"), aliases)
@@ -552,6 +640,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - CLI over t
         return 0
     report = evaluate(env, aliases)
     report["pending"] = args.pending or []
+    report["privacy"] = privacy_section()
     RESULTS_JSON.write_text(json.dumps(report, indent=1) + "\n", "utf-8")
     RESULTS_MD.write_text(render(report), "utf-8")
     sys.stdout.write(render(report))

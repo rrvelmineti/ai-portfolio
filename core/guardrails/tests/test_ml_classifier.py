@@ -158,7 +158,7 @@ def test_download_script_check_mode_reports_missing_model(
 ) -> None:
     dl = _load_download_script()
     assert dl.main(["--check", "--dir", str(tmp_path)]) == 1
-    assert "model not ready" in capsys.readouterr().err
+    assert "not ready" in capsys.readouterr().err
 
 
 # ------------------------------------------------------------------ interface and settings

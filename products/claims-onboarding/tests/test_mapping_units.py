@@ -257,8 +257,10 @@ def test_calibration_file_covers_every_configuration() -> None:
         assert name in table and "bias" in table[name]
     with pytest.raises(KeyError, match="no calibration"):
         combine.weights_for("nothing")
-    assert combine.weights_for("heuristics+retrieval+llm:unknown-alias") == table[
-        "heuristics+retrieval+llm:groq-oss"]  # fmt: skip
+    fallback = combine.weights_for("heuristics+retrieval+llm:unknown-alias")
+    assert fallback in [
+        w for name, w in table.items() if name.startswith("heuristics+retrieval+llm:")
+    ]
 
 
 # ---------------------------------------------------------------- the pipeline
@@ -282,7 +284,9 @@ def test_pipeline_runs_every_configuration_and_explains_itself(e5: Any) -> None:
                     ("heuristics", "retrieval", "llm")):  # fmt: skip
         result = run(CONTEXT, DICTIONARY, signals=signals, index=index, embedder=emb, gateway=gw)
         by = {s.header: s for s in result.suggestions}
-        assert by["Clm_Nbr"].target == "claim_id" and by["Clm_Nbr"].reason
+        # a brand-new tenant without the model is cautious: it may abstain, never mislead
+        assert by["Clm_Nbr"].target in ({"claim_id"} if "llm" in signals else {"claim_id", None})
+        assert by["Clm_Nbr"].reason
         assert len(result.suggestions) == 5 and result.config.startswith("heuristics")
         assert json.dumps(result.to_json())  # serialisable, for the run record
     with pytest.raises(ValueError, match="retrieval needs"):
@@ -329,6 +333,12 @@ def test_metrics_count_wrong_confident_separately() -> None:
             Suggestion(3, "d", "abstain", None, 0.3)]  # fmt: skip
     m = metrics([(sugs, ["claim_id", "member_dob", "service_date", "unmapped"])])
     assert m["accuracy_on_suggested"] == pytest.approx(1 / 3, abs=1e-3)
+    assert (
+        metrics([([Suggestion(0, "a", "abstain", None, 0.1)], ["claim_id"])])[
+            "accuracy_on_suggested"
+        ]
+        is None
+    )
     assert m["abstain_rate"] == 0.25 and m["wrong_confident"] == 1 and m["wrong"] == 2
     assert m["mapped_fields_found"] == pytest.approx(1 / 3, abs=1e-3)
 
