@@ -1,39 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>Claims intake</title>
-<style>
-:root { color-scheme: light dark; --fg:#1d232a; --bg:#fbfbfa; --muted:#5b6570; --line:#d9dde1;
-  --accent:#1f6feb; --bad:#b42318; --ok:#067647; }
-@media (prefers-color-scheme: dark) { :root { --fg:#e6e8ea; --bg:#15181b; --muted:#9aa4ae;
-  --line:#2c3238; --accent:#6ea8fe; --bad:#f97066; --ok:#47cd89; } }
-body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
-main { max-width:900px; margin:0 auto; padding:24px 16px 48px; }
-h1 { font-size:1.4rem; } h2 { font-size:1.05rem; margin-top:1.6rem; }
-fieldset { border:1px solid var(--line); border-radius:8px; padding:12px; margin:0 0 12px; }
-label { display:inline-block; margin:4px 12px 4px 0; }
-input, select, button { font:inherit; padding:6px 8px; border-radius:6px;
-  border:1px solid var(--line); background:transparent; color:inherit; }
-button { background:var(--accent); color:#fff; border:0; cursor:pointer; }
-table { border-collapse:collapse; width:100%; font-size:.9rem; }
-td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
-.muted { color:var(--muted); } .bad { color:var(--bad); } .ok { color:var(--ok); }
-.scroll { overflow-x:auto; } code { overflow-wrap:anywhere; }
-</style></head><body><main>
-<h1>Claims intake</h1>
-<p class="muted">Upload a client's claims extract. It is checked before anything reads it,
-stored encrypted, and parsed; the report shows positions and column names, never values.
+<meta name="robots" content="noindex, nofollow"><title>Intake · Claims onboarding</title>
+<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main>
+<h1>Intake</h1>
+<p class="lead">A client's claims extract is checked before anything reads it, stored
+encrypted, and parsed. The report shows positions and column names, never values.
 Synthetic data only.</p>
-<fieldset id="signin"><legend>Sign in (analyst or manager)</legend>
-<label>Tenant/user <input id="user" placeholder="demo/demo-analyst" autocomplete="username"></label>
-<label>Password <input id="pw" type="password" autocomplete="current-password"></label>
-<button id="login">Sign in</button> <span id="who" class="muted"></span></fieldset>
-<fieldset><legend>Upload</legend>
-<label>Client <select id="client"></select></label>
+<div class="card row"><label>File <select id="pick"></select></label></div>
+<details class="card"><summary>Upload a new file</summary>
+<div class="row" style="margin-top:10px"><label>Client <select id="client"></select></label>
 <label>File <input id="file" type="file" accept=".csv,.txt,.tsv,.xlsx"></label>
-<button id="upload">Upload</button></fieldset>
+<button id="upload">Upload</button></div></details>
 <div id="out" aria-live="polite"></div>
-<fieldset id="ovr" hidden><legend>Parse settings for this client (re-parses this file)</legend>
+<details class="card" id="ovr" hidden><summary>Parse settings for this client (re-parses this file)</summary>
+<div class="row" style="margin-top:10px">
 <label>Encoding <select id="o_encoding"><option value="">detect</option>
 <option>utf-8</option><option>utf-8-sig</option><option>cp1252</option><option>latin-1</option></select></label>
 <label>Delimiter <select id="o_delimiter"><option value="">detect</option>
@@ -41,56 +22,52 @@ Synthetic data only.</p>
 <label>Header line <input id="o_header_line" type="number" min="1" style="width:5em"></label>
 <label>Footer rows <select id="o_footer_lines"><option value="">detect</option>
 <option value="0">0</option><option value="1">1</option></select></label>
-<button id="reparse">Re-parse</button></fieldset>
-</main><script>
-(function () {
-  var token = null, fileId = null, $ = function (id) { return document.getElementById(id); };
-  function esc(s) { var d = document.createElement("div"); d.textContent = String(s); return d.innerHTML; }
-  async function api(path, opts) {
-    opts = opts || {}; opts.headers = Object.assign({Authorization: "Bearer " + token}, opts.headers || {});
-    var r = await fetch(path, opts); var body = await r.json().catch(function () { return {}; });
-    return {ok: r.ok, status: r.status, body: body};
-  }
+<button id="reparse">Re-parse</button></div></details>
+</main><script src="/ui/static/app.js"></script><script>
+App.ready(async function () {
+  var fileId = null, esc = App.esc, $ = function (id) { return document.getElementById(id); };
+  function yes(n) { return n ? "<span class='warn'>" + n + "</span>" : "<span class='ok'>0</span>"; }
   function show(res) {
     var b = res.body, r = b.report || {}, html = "";
-    if (!b.report) { $("out").innerHTML = "<p class='bad'>" + esc(b.detail || ("Error " + res.status)) + "</p>"; return; }
-    html += "<h2>Intake report: <span class='" + (b.status === "accepted" ? "ok" : "bad") + "'>" + esc(b.status) + "</span></h2>";
-    if (r.rejected_reasons) { html += "<ul>" + r.rejected_reasons.map(function (x) { return "<li class='bad'>" + esc(x) + "</li>"; }).join("") + "</ul>"; }
+    if (!b.report) return App.err($("out"), res);
+    html += "<h2>Intake report " + (b.status === "accepted" ? "<span class='badge ok'>Accepted</span>" : "<span class='badge bad'>Rejected</span>") + "</h2>";
+    if (r.rejected_reasons) { html += "<div class='note bad'><ul>" + r.rejected_reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>"; }
     if (r.detected) {
       var d = r.detected;
-      html += "<table><tr><th>Format</th><td>" + esc(d.kind) + (d.sheet ? " (sheet " + esc(d.sheet) + ")" : "") + "</td></tr>"
-        + "<tr><th>Encoding</th><td>" + esc(d.encoding || "-") + (d.encoding_note ? " <span class='muted'>" + esc(d.encoding_note) + "</span>" : "") + "</td></tr>"
-        + "<tr><th>Delimiter</th><td>" + esc(d.delimiter === "\t" ? "tab" : (d.delimiter || "-")) + "</td></tr>"
+      html += "<div class='card'><table>"
+        + "<tr><th>Format</th><td>" + esc(d.kind) + (d.sheet ? " (sheet " + esc(d.sheet) + ")" : "") + "</td></tr>"
+        + "<tr><th>Encoding</th><td>" + esc(d.encoding || "–") + (d.encoding_note ? " <span class='muted'>" + esc(d.encoding_note) + "</span>" : "") + "</td></tr>"
+        + "<tr><th>Delimiter</th><td>" + esc(d.delimiter === "\t" ? "tab" : d.delimiter === "," ? "comma" : d.delimiter === "|" ? "pipe" : (d.delimiter || "–")) + "</td></tr>"
         + "<tr><th>Header line</th><td>" + esc(d.header_line) + "</td></tr>"
         + "<tr><th>Footer rows</th><td>" + esc(d.footer_lines) + "</td></tr>"
-        + "<tr><th>Rows</th><td>" + esc(r.row_count) + "</td></tr>"
-        + "<tr><th>Blank / duplicate rows</th><td>" + esc(r.blank_rows.length) + " / " + esc(r.duplicate_rows.length) + "</td></tr>"
-        + "<tr><th>Formula-like cells</th><td>" + esc(r.formula_cells.length) + "</td></tr>"
+        + "<tr><th>Rows</th><td>" + esc((r.row_count || 0).toLocaleString()) + "</td></tr>"
+        + "<tr><th>Blank / duplicate rows</th><td>" + yes(r.blank_rows.length) + " / " + yes(r.duplicate_rows.length) + "</td></tr>"
+        + "<tr><th>Formula-like cells</th><td>" + yes(r.formula_cells.length) + "</td></tr>"
         + (r.near_duplicate_of ? "<tr><th>Near-duplicate of</th><td class='bad'>" + esc(r.near_duplicate_filename) + "</td></tr>" : "")
-        + "</table>";
-      if (r.footer) { html += "<h2>Footer " + esc(r.footer.label) + "</h2><table>" + r.footer.totals.map(function (t) {
-        return "<tr><td>" + esc(t.column) + "</td><td>footer " + esc(t.footer) + "</td><td>rows " + esc(t.computed) + "</td><td class='" + (t.matches ? "ok'>matches" : "bad'>differs") + "</td></tr>"; }).join("") + "</table>"; }
-      html += "<h2>Headers</h2><div class='scroll'><code>" + r.headers.map(esc).join(" | ") + "</code></div>";
+        + "</table></div>";
+      if (r.footer) { html += "<h2>Footer " + esc(r.footer.label) + "</h2><div class='scroll'><table><thead><tr><th>Column</th><th>Footer total</th><th>Sum of rows</th><th></th></tr></thead>" + r.footer.totals.map(function (t) {
+        return "<tr><td><code>" + esc(t.column) + "</code></td><td>" + esc(t.footer) + "</td><td>" + esc(t.computed) + "</td><td>" + (t.matches ? "<span class='badge ok'>Matches</span>" : "<span class='badge bad'>Differs</span>") + "</td></tr>"; }).join("") + "</table></div>"; }
+      html += "<h2>Columns (" + r.headers.length + ")</h2><p>" + r.headers.map(function (x) { return "<code class='badge'>" + esc(x) + "</code>"; }).join(" ") + "</p>";
     }
+    if (b.file_id) html += "<p><a class='button' href='/ui/privacy?file=" + encodeURIComponent(b.file_id) + "'>Next: privacy report →</a></p>";
     $("out").innerHTML = html; fileId = b.file_id; $("ovr").hidden = !fileId;
   }
-  $("login").onclick = async function () {
-    var r = await fetch("/auth/login", {method: "POST", body: new URLSearchParams({username: $("user").value, password: $("pw").value})});
-    var b = await r.json(); if (!r.ok) { $("who").textContent = b.detail || "Sign-in failed"; return; }
-    token = b.access_token; $("who").textContent = "Signed in";
-    var c = await api("/clients"); $("client").innerHTML = (c.body || []).map(function (x) {
-      return "<option value='" + esc(x.id) + "'>" + esc(x.code + " - " + x.name) + "</option>"; }).join("");
-  };
+  var cs = await App.clientMap();
+  $("client").innerHTML = Object.keys(cs).map(function (id) { var x = cs[id];
+    return "<option value='" + esc(id) + "'>" + esc(x.code + " · " + x.name.replace(" (synthetic)", "")) + "</option>"; }).join("");
+  App.filePicker($("pick"), ["masked", "received"], async function (id) {
+    show(await App.api("/files/" + encodeURIComponent(id) + "/intake"));
+  });
   $("upload").onclick = async function () {
-    var f = $("file").files[0]; if (!f || !token) { return; }
+    var f = $("file").files[0]; if (!f) return;
     var fd = new FormData(); fd.append("file", f);
-    show(await api("/clients/" + $("client").value + "/files", {method: "POST", body: fd}));
+    show(await App.api("/clients/" + $("client").value + "/files", {method: "POST", body: fd}));
   };
   $("reparse").onclick = async function () {
     var body = {};
     ["encoding", "delimiter", "footer_lines"].forEach(function (k) { var v = $("o_" + k).value; if (v !== "") { body[k] = k === "footer_lines" ? Number(v) : v; } });
     if ($("o_header_line").value) { body.header_line = Number($("o_header_line").value); }
-    show(await api("/files/" + fileId + "/parse-overrides", {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}));
+    show(await App.api("/files/" + fileId + "/parse-overrides", {method: "PATCH", body: JSON.stringify(body)}));
   };
-})();
+});
 </script></body></html>

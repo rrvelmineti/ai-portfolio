@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Claims onboarding</title>
+<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main>
+<h1>Claims onboarding</h1>
+<p class="lead">New health-plan clients send claims files in their own layouts. Each file is
+checked, its personal data masked, its columns mapped to the standard dictionary with AI help,
+and its data quality checked by rules, before a manager signs it off to go live. A person
+decides every step. All data here is synthetic.</p>
+<h2>Walkthrough</h2>
+<ol class="steps">
+<li><a href="/ui/clients">Clients</a><p>Every client and where its latest file stands.</p></li>
+<li><a href="/ui/intake">Intake</a><p>How a file was read: format, header, rows, footer totals.</p></li>
+<li><a href="/ui/privacy">Privacy report</a><p>Which columns hold personal data, and how each was masked.</p></li>
+<li><a href="/ui/mapping">Mapping</a><p>AI-suggested column mappings with calibrated confidence; you approve.</p></li>
+<li><a href="/ui/rules">Rules</a><p>Data-quality results, and AI rule suggestions that need a second person.</p></li>
+<li><a href="/ui/signoff">Sign-off</a><p>A manager's go-live decision, under four-eyes.</p></li>
+</ol>
+<h2>Results <span class="muted" style="font-weight:400;font-size:.95rem">from the committed evaluation docs</span></h2>
+<div id="metrics" class="grid"><p class="muted">Loading…</p></div>
+<p class="muted" id="metrics-note"></p>
+</main><script src="/ui/static/app.js"></script><script>
+function configName(c) {
+  var parts = String(c || "").split(":"), sig = {heuristics: "heading heuristics", retrieval: "similar approved columns", llm: "model"};
+  var model = {"gemini-35-flash-lite": "Gemini 3.5 Flash-Lite", "groq-oss": "Groq gpt-oss-120b"}[parts[1]] || parts[1];
+  return parts[0].split("+").map(function (x) { return x === "llm" && model ? model : (sig[x] || x); }).join(" + ");
+}
+App.ready(async function () {
+  var res = await App.api("/summary"), el = document.getElementById("metrics");
+  if (!res.ok) return App.err(el, res);
+  var s = res.body, m = s.mapping || {}, r = s.rules_agreement || {}, p = s.privacy || {};
+  function pct(x) { return x == null ? "–" : Math.round(x * 1000) / 10 + "%"; }
+  function tile(v, k, cls) { return "<div class='metric'><div class='v " + (cls || "") + "'>" + App.esc(v) + "</div><div class='k'>" + App.esc(k) + "</div></div>"; }
+  el.innerHTML =
+    tile(s.files_processed, "files processed in this tenant") +
+    tile(pct(m.heldout_accuracy_on_suggested), "mapping accuracy on held-out clients (" + (m.heldout_columns || "–") + " columns)") +
+    tile(m.heldout_wrong_confident == null ? "–" : m.heldout_wrong_confident, "wrong but confident mappings", m.heldout_wrong_confident === 0 ? "ok" : "bad") +
+    tile(r.matched == null ? "–" : r.matched + "/" + r.keyed_errors, "rules agreement with the answer keys (" + (r.files || "–") + " files)", r.matched === r.keyed_errors ? "ok" : "bad") +
+    tile(p.pii_columns_unmasked == null ? "–" : p.pii_columns_unmasked, "PII columns left unmasked (of " + (p.pii_columns || "–") + ", clients 1–13)", p.pii_columns_unmasked === 0 ? "ok" : "bad");
+  document.getElementById("metrics-note").textContent = "Mapping: " + configName(m.config) + ", on held-out clients 11–13. Details in products/claims-onboarding/docs.";
+});
+</script></body></html>
