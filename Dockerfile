@@ -37,12 +37,23 @@ RUN apt-get update \
     && python -m pip uninstall -y pip \
     && useradd --system --uid 10001 --user-group --no-create-home --home-dir /app app
 WORKDIR /app
+# Mount point for the local demo's claims file store (docker-compose `claimsstore` volume):
+# a new named volume copies this directory's owner, so the app user can write to it.
+RUN mkdir -p /claims-store && chown app:app /claims-store
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --from=builder --chown=app:app /app/.models /app/.models
 COPY --chown=app:app core/auth/demo_app.py core/auth/demo_app.py
 COPY --chown=app:app scripts/start_runtime.sh scripts/migrate_and_bootstrap.py \
-     scripts/seed_demo.py scripts/reset_demo.py scripts/
+     scripts/seed_demo.py scripts/reset_demo.py scripts/seed_walkthrough.py scripts/
+# The claims product's synthetic data and committed results (the packages are installed
+# non-editable, so they can't find these next to their source; CLAIMS_*_DIR point here).
+COPY --chown=app:app products/claims-onboarding/data/dictionary claims/data/dictionary
+COPY --chown=app:app products/claims-onboarding/data/synthetic claims/data/synthetic
+COPY --chown=app:app products/claims-onboarding/data/heldout claims/data/heldout
+COPY --chown=app:app products/claims-onboarding/docs/*-results.json claims/docs/
 ENV PATH=/app/.venv/bin:$PATH \
+    CLAIMS_DATA_DIR=/app/claims/data \
+    CLAIMS_DOCS_DIR=/app/claims/docs \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     GUARD_MODEL_DIR=/app/.models \

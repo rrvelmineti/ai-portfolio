@@ -8,7 +8,8 @@
 # The demo profile mirrors the hosted setup (ADR 0008): a one-shot `migrate` job runs the
 # migrations, bootstraps the restricted app role and seeds the guests with the OWNER
 # credentials; the `app` then connects as `ai_portfolio_app`, which can't change the
-# schema or update/delete audit rows. Open http://127.0.0.1:8080/.
+# schema or update/delete audit rows. Open http://127.0.0.1:8080/ (platform demo) and
+# http://127.0.0.1:8081/ui (claims onboarding walkthrough; scripts/demo_up.sh does it all).
 services:
   db:
     # Postgres 16 with pgvector preinstalled (needed by later phases, e.g. Query Desk).
@@ -42,7 +43,14 @@ services:
       DEMO_ANALYST_PASSWORD: ${DEMO_ANALYST_PASSWORD:?}
       DEMO_VIEWER_PASSWORD: ${DEMO_VIEWER_PASSWORD:?}
       DEMO_REVIEWER_PASSWORD: ${DEMO_REVIEWER_PASSWORD:?}
-    command: ["sh", "-c", "python scripts/migrate_and_bootstrap.py && python scripts/seed_demo.py --reset-passwords"]
+      # the claims walkthrough story (docs/demo-walkthrough.md): ingests real synthetic files
+      CLAIMS_FILE_KEYS: &file_keys ${CLAIMS_FILE_KEYS:?set CLAIMS_FILE_KEYS in .env (scripts/demo_up.sh does)}
+      CLAIMS_HASH_KEYS: &hash_keys ${CLAIMS_HASH_KEYS:?set CLAIMS_HASH_KEYS in .env}
+      CLAIMS_STORAGE: local
+      CLAIMS_STORAGE_DIR: /claims-store
+    volumes:
+      - claimsstore:/claims-store
+    command: ["sh", "-c", "python scripts/migrate_and_bootstrap.py && python scripts/seed_demo.py --reset-passwords && python scripts/seed_walkthrough.py"]
     restart: "no"
 
   app:
@@ -63,6 +71,37 @@ services:
       DEMO_REVIEWER_PASSWORD: ${DEMO_REVIEWER_PASSWORD}
     ports:
       - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  # The claims onboarding app with the walkthrough story (scripts/demo_up.sh opens
+  # http://127.0.0.1:8081/ui). Same image and restricted app role as `app`.
+  claims:
+    profiles: [demo]
+    image: ai-portfolio-demo:local
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_ENV: demo
+      PORT: "8081"
+      DATABASE_URL: postgresql+psycopg://ai_portfolio_app:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-portfolio}
+      JWT_SECRET: ${JWT_SECRET}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      CLAIMS_FILE_KEYS: *file_keys
+      CLAIMS_HASH_KEYS: *hash_keys
+      CLAIMS_STORAGE: local
+      CLAIMS_STORAGE_DIR: /claims-store
+    command: ["uvicorn", "--factory", "claims_onboarding.app:create_app", "--host", "0.0.0.0",
+              "--port", "8081", "--log-level", "warning", "--no-access-log"]
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - claimsstore:/claims-store
     read_only: true
     tmpfs:
       - /tmp
@@ -94,3 +133,4 @@ services:
 volumes:
   pgdata:
   objectdata:
+  claimsstore:
