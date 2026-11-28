@@ -56,12 +56,14 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
      (no type labels in model context); year-only dates that keep their shape; a
      DB-enforced delete guard; `received -> masked` only with a privacy report (ADR 0012)
 5. **RAG mapping:** data dictionaries + approved mappings in pgvector; compare Gemini vs
-   Groq (free tiers only) on accuracy, cost and speed — **In review** (PR open)
+   Groq (free tiers only) on accuracy, cost and speed — **Done**
    - Held-out clients 11-13 frozen first; heuristics (ported) + e5 retrieval (pgvector)
      + one model call per file, combined with calibrated confidence; abstains when unsure;
      approvals feed retrieval (ADRs 0013, 0014; [results](docs/mapping-results.md))
 6. **Rules:** built-in claims rule library (ported from the old engine and its 52-error
-   answer key) + no-code rule builder with AI-suggested rules — Not started
+   answer key) + no-code rule builder with AI-suggested rules — **In review** (PR open)
+   - Engine agrees with all 26 answer keys; as-of = received date; four-eyes builder;
+     AI suggestions scored as hits / false positives / unverified (ADR 0015)
 7. **Integrations:** issue letters, Slack webhook, HubSpot free CRM sync, an automation
    flow via free n8n / GitHub Actions, and a chat assistant ("what's blocking client
    X?") on our own gateway. Power Automate / Copilot Studio / Azure OpenAI only if a
@@ -89,6 +91,13 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
 | `POST /files/{id}/suggestions` | analyst | Suggest a target per column of a `masked` file (`{"signals": [...], "alias": "groq-oss"}`); the file moves to `mapped` (ADR 0013) |
 | `GET /files/{id}/suggestions` | viewer | Each column's outcome (suggest / abstain / ambiguous / withheld), confidence, candidates, reason and current mapping |
 | `POST /files/{id}/mapping-decisions` | analyst | Approve, reject or edit (`{"decisions": [{"file_column_id", "action", "target"}]}`); bulk approve allowed; approvals teach retrieval |
+| `POST /files/{id}/rules/run` | analyst | Run every active rule (file moves to `rules_run`); returns the recommended next status (ADR 0015) |
+| `GET /files/{id}/rule-results` | viewer | Results by rule and by column; examples are masked |
+| `GET /rules`, `POST /rules` | viewer / analyst | List rules; draft a new rule or the next version of one |
+| `POST /files/{id}/rules/preview` | analyst | What a rule would flag on a file (counts and masked examples); saves nothing |
+| `POST /rules/{id}/decision` | analyst | Approve or reject a draft (not by its author: four-eyes) |
+| `POST /files/{id}/rule-suggestions` | analyst | Model-proposed rules with how many rows each would flag |
+| `PATCH /clients/{id}/formats` | analyst | The client's date format and amount style |
 | `GET /files/{id}` | viewer | File with its columns and mappings |
 | `POST /files/{id}/mappings` | analyst | Record a mapping suggestion |
 | `POST /mappings/{id}/decision` | analyst | Approve or reject a mapping |
@@ -96,7 +105,7 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
 | `POST /files/{id}/signoff` | manager (admin) | Go-live decision; four-eyes enforced. Rejecting needs `reason` and `return_to`: `under_review` or `issues_sent` |
 
 Plus `/ui/intake` (a minimal upload screen), `/ui/mapping` (suggestions with confidence and
-reason; approve, edit or reject), and `/auth/*`, `/approvals`, `/metrics`,
+reason; approve, edit or reject), `/ui/rules` (run rules, results, builder, approvals), and `/auth/*`, `/approvals`, `/metrics`,
 `/healthz` and `/readyz` from the platform. Uploads need `CLAIMS_FILE_KEYS`,
 `CLAIMS_HASH_KEYS` and `CLAIMS_STORAGE` (see `.env.example` and ADR 0011).
 

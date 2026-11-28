@@ -89,12 +89,14 @@ class MappingStatus(StrEnum):
 class RuleKind(StrEnum):
     BUILT_IN = "built_in"
     ANALYST = "analyst"
+    AI = "ai"  # suggested by a model, accepted by an analyst (Phase 6)
 
 
 class RuleStatus(StrEnum):
     DRAFT = "draft"
     ACTIVE = "active"
     RETIRED = "retired"
+    REJECTED = "rejected"  # a draft the second person turned down (Phase 6)
 
 
 class Severity(StrEnum):
@@ -197,6 +199,11 @@ class Client(Base):
     parse_overrides: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict,
                                                            server_default="{}")  # fmt: skip
     # an analyst's corrections to column PII classification: header -> type
+    # Phase 6: the client's formats, used by rules (date rules, numbers)
+    date_format: Mapped[str] = mapped_column(String(20), nullable=False, default="YYYY-MM-DD",
+                                             server_default="YYYY-MM-DD")  # fmt: skip
+    amount_style: Mapped[str] = mapped_column(String(20), nullable=False, default="plain",
+                                              server_default="plain")  # fmt: skip
     pii_overrides: Mapped[dict[str, str]] = mapped_column(JSONB, nullable=False, default=dict,
                                                          server_default="{}")  # fmt: skip
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
@@ -511,6 +518,14 @@ class RuleDefinition(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default=RuleStatus.DRAFT)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = _created_at()
+    # Phase 6: the structured rule the engine runs, and the four-eyes decision
+    rule_type: Mapped[str | None] = mapped_column(String(30))
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict,
+                                                   server_default="{}")  # fmt: skip
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    rejected_reason: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(String(200))  # for kind "ai"
 
 
 class RuleResult(Base):
@@ -534,6 +549,8 @@ class RuleResult(Base):
     failed_rows: Mapped[int] = mapped_column(Integer, nullable=False)
     examples: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     created_at: Mapped[datetime] = _created_at()
+    note: Mapped[str | None] = mapped_column(Text)  # e.g. "required field not mapped"
+    as_of: Mapped[date | None] = mapped_column(Date)  # date-relative rules' reference date
 
 
 class IssueLetter(Base):

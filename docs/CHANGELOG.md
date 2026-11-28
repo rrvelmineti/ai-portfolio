@@ -5,6 +5,41 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — Claims Onboarding, Spec 1 Phase 6: rules (ADR 0015)
+- **Rules engine** (`claims_onboarding.rules`):
+  - structured rules with the old engine's plain-language phrases in both directions;
+  - the old engine's exact semantics;
+  - date-relative rules use the file's **received date**, never the wall clock.
+  - The built-in library (32 rules from the dictionary) agrees with the error keys on all
+    26 files (681 errors). Client 1 week 1: the original 52 plus 4 derived `paid_date`
+    errors.
+- **Running rules:**
+  - uses decrypted values in memory and the approved mappings;
+  - examples are masked values only;
+  - a required field with no mapped column is one blocker; unmapped optional fields are
+    skipped and listed;
+  - recommends `issues_sent` or `ready_for_signoff`.
+- **No-code rule builder:**
+  - validated form with a live preview (counts and masked examples);
+  - drafts are versioned and need **someone else's** approval; rejection needs a reason;
+  - everything is audited.
+- **AI-suggested rules:**
+  - one gateway call per file on masked field profiles;
+  - proposals are validated and deduplicated, with flagged counts computed locally;
+  - accepting one creates an `ai` draft, which still needs approval.
+- **Evaluation** (`python -m claims_onboarding.rules.evaluate`): agreement, performance
+  and AI suggestions scored as hits, false positives and unverified, per client and per
+  model. Results are in `products/claims-onboarding/docs/rules-results.md`.
+- **Migration 0005:**
+  - clients: `date_format` and `amount_style`;
+  - `rule_definitions`: `rule_type`, `params`, `decided_by`/`decided_at`,
+    `rejected_reason`, `model`; kind `ai`; status `rejected`;
+  - `rule_results`: `note` and `as_of`.
+- **API:** run, results, rules list and draft, preview, decision, suggestions, client
+  formats.
+- **Screen:** `/ui/rules`.
+- **Performance:** 100k rows in about 1 s (budget 10 s), about 50 MB peak memory.
+
 ### Changed — Claims privacy: default-deny masking (ADR 0013)
 - A column the classifier doesn't recognise as PII is now **masked by default**
   (`UNCLASSIFIED`, format-preserving surrogates). It stays unmasked only if its values are

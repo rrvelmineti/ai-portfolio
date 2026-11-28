@@ -1,0 +1,3855 @@
+{
+ "019f498c6cecf96b268654b325af2679397266e41dec8dbb383fb714a95288ed": {
+  "input_tokens": 2017,
+  "latency_ms": 2017.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 322,
+  "proposals": [
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID must consistently be 10 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Member ID must be exactly 10 characters.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_dob",
+    "params": {},
+    "reason": "Member date of birth cannot be blank.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "chars": 2
+    },
+    "reason": "Place of service must be a 2-digit code.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid number.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed the allowed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date should not precede the service date.",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "service_date",
+    "params": {},
+    "reason": "Service date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   }
+  ]
+ },
+ "028f4dce9138c1d2e815693dfd3e72dd1542d21cd3288b83300031c9ea451327": {
+  "input_tokens": 2025,
+  "latency_ms": 2077.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 343,
+  "proposals": [
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed the allowed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "values": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "19",
+      "20",
+      "21",
+      "22",
+      "23",
+      "24",
+      "25",
+      "26",
+      "31",
+      "32",
+      "33",
+      "34",
+      "41",
+      "42",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "60",
+      "61",
+      "62",
+      "65",
+      "71",
+      "72",
+      "81",
+      "99"
+     ]
+    },
+    "reason": "Place of service code should be a standard valid two-digit code.",
+    "severity": "warning",
+    "type": "one_of"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member ID is mandatory for tracking claims.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Member ID is expected to be 9 characters long based on standard format.",
+    "severity": "warning",
+    "type": "length"
+   }
+  ]
+ },
+ "061c3758d29f9253f669fdf860f0044b6452bbd089bf0dbe3116957ae9ac75ce": {
+  "input_tokens": 2067,
+  "latency_ms": 1986.1,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 384,
+  "proposals": [
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 14
+    },
+    "reason": "Claim ID must be exactly 14 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "Member ID must be exactly 11 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_dob",
+    "params": {},
+    "reason": "Member date of birth cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date should be present for claims adjudication tracking.",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed the allowed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be a 2-digit code.",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "1c3e01f0036b1ce61c60e098efba8d19a32e8d772736d563e660001169b1fdae": {
+  "input_tokens": 1950,
+  "latency_ms": 2982.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 689,
+  "proposals": [
+   {
+    "field": "paid_amount",
+    "params": {},
+    "reason": "Paid amount cannot be negative as observed in sample data.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Paid amount cannot exceed the billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Paid date must follow the client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Claims cannot be paid before the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be exactly two digits.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member ID is mandatory for identifying the insured.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed the billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "claim_status",
+    "params": {
+     "values": [
+      "Paid",
+      "Denied",
+      "Pending",
+      "Adjusted",
+      "Closed"
+     ]
+    },
+    "reason": "Claim status contains unexpected values outside the standard set.",
+    "severity": "warning",
+    "type": "one_of"
+   }
+  ]
+ },
+ "21d82ecd7e021e1e7300171b348f7661c7a4b3dad29de6057a855db9206b23c5": {
+  "input_tokens": 2052,
+  "latency_ms": 2367.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 481,
+  "proposals": [
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID must be exactly 10 characters long based on expected format.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member ID cannot be blank.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 12
+    },
+    "reason": "Member ID must be exactly 12 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot be earlier than the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed the billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount typically should not exceed the allowed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "chars": 2
+    },
+    "reason": "Place of service must be a 2-digit code.",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "2a5587b06483e2ac15cb5b0f14f2a1327c1f9d02d515cd840c195a6ba4248f22": {
+  "input_tokens": 2054,
+  "latency_ms": 2018.3,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 184,
+  "proposals": [
+   {
+    "field": "paid_amount",
+    "params": {},
+    "reason": "Paid amount cannot be negative as observed in profiles.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid number.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date should not precede the service date.",
+    "severity": "warning",
+    "type": "not_after"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member ID is mandatory for processing claims.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "digits": 8
+    },
+    "reason": "Member ID should be 8 digits long based on profile shape.",
+    "severity": "warning",
+    "type": "length"
+   }
+  ]
+ },
+ "2b151c73115773ad4dd939fd8e72bad49f150203bcdd453dd791462a0ef0b24e": {
+  "input_tokens": 2007,
+  "latency_ms": 1831.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 200,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {
+     "digits": 10
+    },
+    "reason": "Member ID must have exactly 10 characters based on profile format.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member ID is mandatory for identifying the insured.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 7
+    },
+    "reason": "Claim ID must conform to the standard 7-character string length.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount typically should not exceed the allowed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   }
+  ]
+ },
+ "2b9cd6387da6b02316bf1336ed9dbda8f2d3161844100cc42e6009d84394f738": {
+  "input_tokens": 2064,
+  "latency_ms": 2239.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 421,
+  "proposals": [
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed allowed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member ID is required.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Paid date must follow the client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot be before service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be exactly 2 digits.",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "31d44cf9da746727e86f9b5e9e32b29b3fd130affe0b88716bd214e24b3b7cfd": {
+  "input_tokens": 1884,
+  "latency_ms": 7470.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2852,
+  "proposals": [
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "claim_id should be 10 characters (2 letters + 8 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "member_id format requires 11 characters (1 letter + 10 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "place_of_service is needed for claim processing",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "place_of_service must be a two‑digit code",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_status",
+    "params": {
+     "values": [
+      "paid",
+      "denied",
+      "pending",
+      "adjusted"
+     ]
+    },
+    "reason": "status must be one of the allowed values",
+    "severity": "blocker",
+    "type": "one_of"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "paid amount should not exceed allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "payment date cannot be before member birth date",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "procedure_code must be exactly 5 characters (Z + 4 digits)",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "3246de97137a984c0d38fd4513907ccd009fa443d2d436ff68717b31679d77ff": {
+  "input_tokens": 2021,
+  "latency_ms": 2154.1,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 501,
+  "proposals": [
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed the billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount typically should not exceed the allowed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Paid date must conform to the expected client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot be prior to the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be exactly 2 digits.",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "326911ebba9d588d7eb8f550f49f3fecde0e4ec29b2a469a13a974458792c1e0": {
+  "input_tokens": 1888,
+  "latency_ms": 17845.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2797,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member IDs must be unique across claims",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Member ID should be 9 characters long",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID should be 10 characters (3 letters + 7 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code must be exactly 5 characters",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service code must be two digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "values": [
+      "11",
+      "21",
+      "22",
+      "23",
+      "31",
+      "32",
+      "33",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "63",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95",
+      "96",
+      "97",
+      "98",
+      "99"
+     ]
+    },
+    "reason": "POS code should be a valid CMS code",
+    "severity": "warning",
+    "type": "one_of"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be present for every claim",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date is recommended for tracking payment timing",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "billed_amount",
+    "params": {
+     "max": "10000",
+     "min": "0"
+    },
+    "reason": "Billed amount should be within a realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "max": "10000",
+     "min": "0"
+    },
+    "reason": "Allowed amount should be within a realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "max": "10000",
+     "min": "0"
+    },
+    "reason": "Paid amount should be within a realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "max": "99",
+     "min": "11"
+    },
+    "reason": "POS code numeric value should be between 11 and 99",
+    "severity": "warning",
+    "type": "between"
+   }
+  ]
+ },
+ "3bef3cfc4884d9d1b899ebe58b11a9341dc84e2c4c1ea2e0a484930a42c62121": {
+  "input_tokens": 2027,
+  "latency_ms": 2867.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 785,
+  "proposals": [
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Claim ID must be consistently 9 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Member ID must be exactly 10 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifier is required for processing.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed the billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount typically should not exceed the allowed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "chars": 2
+    },
+    "reason": "Place of service code must be exactly 2 characters.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "service_date",
+    "params": {},
+    "reason": "Service date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Claims cannot be paid before the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "member_dob",
+    "params": {},
+    "reason": "Member date of birth cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "service_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Service date cannot be before the member's date of birth.",
+    "severity": "blocker",
+    "type": "not_before"
+   }
+  ]
+ },
+ "3c8d4b4cf85d92cb7c410c13dd7d7333a0eda60ab88935e7fd58033cc1a5c089": {
+  "input_tokens": 2046,
+  "latency_ms": 21839.6,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 473,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifier must not be missing.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid number.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Paid date must follow the correct client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date should not precede the service date.",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service code must be exactly 2 digits.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed the allowed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   }
+  ]
+ },
+ "3d8b22ae6464c0edea70b38f1f21790ba21d57261c2b7175a65da8d2804fb3c1": {
+  "input_tokens": 1849,
+  "latency_ms": 6940.4,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2214,
+  "proposals": [
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 7
+    },
+    "reason": "Claim ID must be 7 characters (1 letter + 6 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Member ID must be 10 characters (2 letters + 8 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code must be exactly 5 characters",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service code must be exactly 2 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member IDs should be unique across claims",
+    "severity": "warning",
+    "type": "unique"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Paid date should not be before member's date of birth",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "billed_amount",
+    "params": {},
+    "reason": "Billed amount must be numeric",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be numeric",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "paid_amount",
+    "params": {},
+    "reason": "Paid amount must be numeric",
+    "severity": "blocker",
+    "type": "number"
+   }
+  ]
+ },
+ "46b5977667695d6e7662c4824c8512e0252310b027be61d9ab7ba537149b75f8": {
+  "input_tokens": 1873,
+  "latency_ms": 5741.5,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2120,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Each member identifier should be unique across claims",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "Enforces the A{3}-9{7} format (3 letters, hyphen, 7 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be present for every claim",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Payment date should be recorded for claims that have been paid",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed the allowed amount",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "max": "99",
+     "min": "2"
+    },
+    "reason": "POS codes must be between 02 and 99",
+    "severity": "blocker",
+    "type": "between"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code must be exactly 5 characters (Z + 4 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "billed_amount",
+    "params": {},
+    "reason": "Billed amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {},
+    "reason": "Paid amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "claim_status",
+    "params": {
+     "values": [
+      "paid",
+      "denied",
+      "pending",
+      "adjusted"
+     ]
+    },
+    "reason": "Status must be one of the defined adjudication values",
+    "severity": "blocker",
+    "type": "one_of"
+   }
+  ]
+ },
+ "4d29e4970fa5e7a0379d2cdd4a6f865f39e08c287c3bb4c6a1dfca17c38e9bcb": {
+  "input_tokens": 1886,
+  "latency_ms": 6577.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2475,
+  "proposals": [
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI should be exactly 10 digits",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "Member ID format AXX-######## has 11 characters",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Claim IDs observed are 9 characters long",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure codes are synthetic Z plus 4 digits, total 5 characters",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Payment date should be after member's date of birth",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "billed_amount",
+    "params": {
+     "max": "20000",
+     "min": "0"
+    },
+    "reason": "Billed amount should be within realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "max": "20000",
+     "min": "0"
+    },
+    "reason": "Allowed amount should be within realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "max": "20000",
+     "min": "0"
+    },
+    "reason": "Paid amount should be within realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "values": [
+      "11",
+      "12",
+      "21",
+      "22",
+      "23",
+      "31",
+      "32",
+      "33",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "63",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95",
+      "96",
+      "97",
+      "98",
+      "99"
+     ]
+    },
+    "reason": "Place of service should be a valid POS code",
+    "severity": "warning",
+    "type": "one_of"
+   }
+  ]
+ },
+ "53bdd3291ce3ddeae63c56738274e5cc5db37c2f45f9a66bd9cdb977a1b29cde": {
+  "input_tokens": 1898,
+  "latency_ms": 10100.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2504,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifiers must be unique across claims",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 12
+    },
+    "reason": "Member ID format should be 3 letters followed by 9 digits (12 characters)",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID should consist of 2 letters and 8 digits (10 characters)",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 numeric digits",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "values": [
+      "11",
+      "21",
+      "22",
+      "23",
+      "31",
+      "32",
+      "33",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95",
+      "96",
+      "97",
+      "98",
+      "99"
+     ]
+    },
+    "reason": "Place of service codes should be valid CMS POS codes",
+    "severity": "warning",
+    "type": "one_of"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed the allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Payment date cannot be earlier than member's date of birth",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "billed_amount",
+    "params": {
+     "max": "10000",
+     "min": "0"
+    },
+    "reason": "Billed amount should be within a realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "max": "10000",
+     "min": "0"
+    },
+    "reason": "Allowed amount should be within a realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "max": "10000",
+     "min": "0"
+    },
+    "reason": "Paid amount should be within a realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code must be exactly 5 characters (Z + 4 digits)",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "provider_npi",
+    "params": {},
+    "reason": "Each provider NPI should be unique across records",
+    "severity": "warning",
+    "type": "unique"
+   }
+  ]
+ },
+ "5af769edac982d4929b047dc200fb129cd9b1940d9d507d1540438c66758a1dd": {
+  "input_tokens": 2041,
+  "latency_ms": 2183.6,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 420,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifier must be unique across claims.",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "Member ID format requires exactly 11 characters.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_status",
+    "params": {},
+    "reason": "Claim status is mandatory for adjudication tracking.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be present for financial reconciliation.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date should not precede service date.",
+    "severity": "warning",
+    "type": "not_after"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be a 2-digit code.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {},
+    "reason": "Procedure code is mandatory.",
+    "severity": "blocker",
+    "type": "required"
+   }
+  ]
+ },
+ "5d542506731489bf43f79c8bc6ee24d453e62e4de2d4528ffbc2f00ae86c5bd0": {
+  "input_tokens": 2031,
+  "latency_ms": 3020.8,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 299,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member ID is required to identify the insured person.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID must be exactly 10 characters long based on data profile.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "Member ID must be exactly 11 characters long based on data profile.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount should not exceed billed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot be prior to the service date.",
+    "severity": "warning",
+    "type": "not_before"
+   }
+  ]
+ },
+ "5efdecdc056556333bd7a814f39ddad1dfe55164de0b9e0aec30220dafb65248": {
+  "input_tokens": 2009,
+  "latency_ms": 2552.6,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 656,
+  "proposals": [
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed the allowed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Claim ID should be exactly 9 characters long based on data profile.",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifier is mandatory for processing claims.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Member ID format typically consists of 9 characters.",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Paid date must follow the correct client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot precede the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "Place of service code should be provided.",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be a 2-digit code.",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "6032afefa73fb728b131e976549a3a898679e796cf1f620eb5769e86e46e9e21": {
+  "input_tokens": 2037,
+  "latency_ms": 1999.8,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 166,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifier must not be missing.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "digits": 11
+    },
+    "reason": "Member identifier must be exactly 11 characters based on profile.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date should be present for claims adjudication tracking.",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed the allowed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   }
+  ]
+ },
+ "78c6c7f50772ad41a6941c922d98ae3620642299f818706504483a85722d9251": {
+  "input_tokens": 1900,
+  "latency_ms": 7225.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2796,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Duplicate member IDs cause identity issues",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPIs must be exactly 10 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim IDs must be 10 characters",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 12
+    },
+    "reason": "Member IDs should be 12 characters per spec",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "Place of service is required for adjudication",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be present for payment calculations",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "member_dob",
+    "params": {
+     "max": "12/31/2025",
+     "min": "01/01/1900"
+    },
+    "reason": "DOB should be within realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "claim_status",
+    "params": {
+     "chars": 8
+    },
+    "reason": "Status strings should not exceed 8 characters",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure codes must be exactly 5 characters",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service codes must be two digits",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "8b238c64826feb7837727c31d6f32d4ef67ab048dc1e1194a62f5a99edaa6f03": {
+  "input_tokens": 1885,
+  "latency_ms": 7241.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2320,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Duplicate member IDs cause linkage errors",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code must be exactly 5 characters",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service code must be two digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_status",
+    "params": {
+     "values": [
+      "paid",
+      "denied",
+      "pending",
+      "adjusted"
+     ]
+    },
+    "reason": "Status must be one of the allowed values",
+    "severity": "blocker",
+    "type": "one_of"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID must be exactly 10 characters",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "Member ID must be exactly 11 characters",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "values": [
+      "11",
+      "12",
+      "21",
+      "22",
+      "23",
+      "02",
+      "31",
+      "32",
+      "33",
+      "41",
+      "42",
+      "43",
+      "44",
+      "45",
+      "46",
+      "47",
+      "48",
+      "49",
+      "50",
+      "51",
+      "52",
+      "53",
+      "54",
+      "55",
+      "56",
+      "57",
+      "58",
+      "59",
+      "60",
+      "61",
+      "62",
+      "63",
+      "71",
+      "72",
+      "73",
+      "74",
+      "75",
+      "76",
+      "77",
+      "78",
+      "79",
+      "80",
+      "81",
+      "82",
+      "83",
+      "84",
+      "85",
+      "86",
+      "87",
+      "88",
+      "89",
+      "90",
+      "91",
+      "92",
+      "93",
+      "94",
+      "95",
+      "96",
+      "97",
+      "98",
+      "99"
+     ]
+    },
+    "reason": "Place of service should be a valid CMS code",
+    "severity": "warning",
+    "type": "one_of"
+   },
+   {
+    "field": "paid_amount",
+    "params": {},
+    "reason": "Paid amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "billed_amount",
+    "params": {},
+    "reason": "Billed amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "service_date",
+    "params": {},
+    "reason": "Service date cannot be in the future",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot be before service date",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "service_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Service date cannot be before member date of birth",
+    "severity": "blocker",
+    "type": "not_before"
+   }
+  ]
+ },
+ "98048c6b64020a03b9f2b0045323dfb918828c628a2ae61c7c3a77ed44bd73a9": {
+  "input_tokens": 1869,
+  "latency_ms": 5764.9,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2104,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member IDs must be unique across claims",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Claim IDs should be 9 characters long",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPIs must be exactly 10 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount should be present for every claim",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "Place of service is needed for adjudication",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Paid date cannot be before member date of birth",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "member_dob",
+    "params": {
+     "max": "2025-12-31",
+     "min": "1900-01-01"
+    },
+    "reason": "Member DOB should be between realistic bounds",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "service_date",
+    "params": {
+     "max": "2025-12-31",
+     "min": "2000-01-01"
+    },
+    "reason": "Service dates should fall within a plausible range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "max": "2025-12-31",
+     "min": "2000-01-01"
+    },
+    "reason": "Paid dates should fall within a plausible range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure codes must be exactly 5 characters",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service codes must be two digits",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Member IDs should be 9 characters long",
+    "severity": "warning",
+    "type": "length"
+   }
+  ]
+ },
+ "9a9462b89fe5a03034607cac2e15dfaa226a8ec5448ff84bbe284c0f2ee1fabd": {
+  "input_tokens": 2039,
+  "latency_ms": 2540.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 615,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifier must not be missing.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Paid date must conform to the standard client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Claims cannot be paid before the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount typically should not exceed the billed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount typically should not exceed the allowed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID must be exactly 10 characters long based on shape profile.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 12
+    },
+    "reason": "Member ID should follow standard expected character length.",
+    "severity": "warning",
+    "type": "length"
+   }
+  ]
+ },
+ "9b2a73e12df1629ce4ac7cf9176a4ee0c8eac1c62e90f2120ba140abd8a59ab5": {
+  "input_tokens": 2033,
+  "latency_ms": 2453.1,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 605,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifier must not be missing.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "Member ID must be exactly 11 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID must be exactly 10 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid number.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Paid date must follow the client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot be before the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service should be a two-digit code.",
+    "severity": "warning",
+    "type": "length"
+   }
+  ]
+ },
+ "a64982b25b2cfd7e672edb18f8c374be21681882e37210d2734c8618e7a8acec": {
+  "input_tokens": 1857,
+  "latency_ms": 5712.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1882,
+  "proposals": [
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code must be 5 characters (Z + 4 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service code must be exactly 2 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member IDs should be unique across claims",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date is needed for payment tracking",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be present for contract compliance",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "Place of service is required for claim adjudication",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed the allowed amount",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Paid date should not be earlier than member's date of birth",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "billed_amount",
+    "params": {
+     "max": "3986.71",
+     "min": "54.86"
+    },
+    "reason": "Billed amount outside observed range may indicate data error",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "max": "3475.76",
+     "min": "38.95"
+    },
+    "reason": "Allowed amount outside observed range may indicate data error",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "max": "3219.26",
+     "min": "0.00"
+    },
+    "reason": "Paid amount should be non‑negative and within realistic limits",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "paid_amount",
+    "params": {},
+    "reason": "Paid amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "billed_amount",
+    "params": {},
+    "reason": "Billed amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "claim_status",
+    "params": {
+     "values": [
+      "paid",
+      "denied",
+      "pending",
+      "adjusted"
+     ]
+    },
+    "reason": "Claim status must be one of the defined values",
+    "severity": "blocker",
+    "type": "one_of"
+   },
+   {
+    "field": "service_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Service date cannot be before member's birth date",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot be before service date",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "provider_npi",
+    "params": {},
+    "reason": "Provider NPI is required for claim routing",
+    "severity": "blocker",
+    "type": "required"
+   }
+  ]
+ },
+ "aa369e4ddd3829b077f3350a61ba941a7b6048f552cfae396d1fd115dfe254b2": {
+  "input_tokens": 2032,
+  "latency_ms": 1811.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 310,
+  "proposals": [
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid number.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "Member ID must be exactly 11 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "chars": 2
+    },
+    "reason": "Place of service code must be exactly 2 characters.",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "c5b587cb82cc59b60f69b36a73bce715f3f6207bc3fe99bdfe1f73693ac8c10d": {
+  "input_tokens": 2056,
+  "latency_ms": 1758.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 250,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {
+     "digits": 8
+    },
+    "reason": "Member ID must be exactly 8 digits long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "digits": 9
+    },
+    "reason": "Claim ID typically consists of 9 digits.",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot precede the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   }
+  ]
+ },
+ "cef7e50105412122833d4c95aa25f4f5579e3245cddc9d9d0a4c47dc938667d2": {
+  "input_tokens": 1874,
+  "latency_ms": 8089.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 2363,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifiers must be unique across claims",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 numeric digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "provider_npi",
+    "params": {},
+    "reason": "Duplicate NPIs may indicate data entry errors",
+    "severity": "warning",
+    "type": "unique"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 7
+    },
+    "reason": "Claim ID format is one letter followed by six digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code must be exactly 5 characters (Z + 4 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "values": [
+      "11",
+      "21",
+      "22",
+      "23",
+      "31",
+      "41",
+      "45",
+      "81",
+      "99"
+     ]
+    },
+    "reason": "Place of service must be a recognized two‑digit code",
+    "severity": "blocker",
+    "type": "one_of"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount is needed for downstream calculations",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Payment date must be present for paid claims",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "Place of service cannot be missing",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed the allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Payment cannot occur before the member's birth",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "service_date",
+    "params": {
+     "field": "paid_date"
+    },
+    "reason": "Service date should be on or before the payment date",
+    "severity": "warning",
+    "type": "not_after"
+   },
+   {
+    "field": "member_dob",
+    "params": {
+     "max": "2025-12-31",
+     "min": "1900-01-01"
+    },
+    "reason": "Date of birth should be within a realistic range",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Member ID must be two letters followed by eight digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_status",
+    "params": {
+     "values": [
+      "paid",
+      "denied",
+      "pending",
+      "adjusted"
+     ]
+    },
+    "reason": "Unexpected claim status values should be flagged",
+    "severity": "warning",
+    "type": "one_of"
+   }
+  ]
+ },
+ "d013732ff54c36783247555a4b012f2c35833a0a7ee779e9ee65a4a83f577ee2": {
+  "input_tokens": 2057,
+  "latency_ms": 2341.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 508,
+  "proposals": [
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed the allowed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "claim_status",
+    "params": {
+     "values": [
+      "PAID",
+      "DENIED",
+      "PENDING",
+      "ADJUSTED"
+     ]
+    },
+    "reason": "Claim status contains unexpected values outside standard categories.",
+    "severity": "warning",
+    "type": "one_of"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member ID is mandatory for tracking claims.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 11
+    },
+    "reason": "Member ID must be exactly 11 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 14
+    },
+    "reason": "Claim ID must be exactly 14 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "Place of service code is required.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be a 2-digit code.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Paid date must follow the client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot precede the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   }
+  ]
+ },
+ "d3ae814969bcae377c7d6f433112d703761b121bb349d5830a808e437ea87f39": {
+  "input_tokens": 2034,
+  "latency_ms": 1562.4,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 52,
+  "proposals": [
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount cannot exceed the allowed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   }
+  ]
+ },
+ "d5be6b13a405123281e3423c777b9dc647dfa7227cc0aedfa3d641e6e6581d73": {
+  "input_tokens": 2026,
+  "latency_ms": 2165.9,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 434,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Member ID must be exactly 10 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member ID is mandatory for claim processing.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date is expected for claims with a paid status.",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount should be populated for adjudicated claims.",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount typically should not exceed the allowed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "Place of service code should be provided.",
+    "severity": "warning",
+    "type": "required"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Paid date must conform to the standard client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "member_dob",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Member date of birth must conform to the standard client date format.",
+    "severity": "blocker",
+    "type": "date"
+   },
+   {
+    "field": "service_date",
+    "params": {
+     "format": "client"
+    },
+    "reason": "Service date must conform to the standard client date format.",
+    "severity": "blocker",
+    "type": "date"
+   }
+  ]
+ },
+ "dc7160697ccb0cce733b5424f122f401e63638a55cc6f09ad1feb2226b74b4e6": {
+  "input_tokens": 2031,
+  "latency_ms": 1859.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 238,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifier cannot be missing.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Paid amount cannot exceed billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot precede the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be exactly two digits.",
+    "severity": "warning",
+    "type": "length"
+   }
+  ]
+ },
+ "e3ac405dd087b83d2a75be33c940066e9fe70dbf21958fa2655de44a833ea35d": {
+  "input_tokens": 2043,
+  "latency_ms": 2568.8,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 565,
+  "proposals": [
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed the allowed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_amount",
+    "params": {},
+    "reason": "Paid amount must be a valid numeric value.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "service_date"
+    },
+    "reason": "Paid date cannot occur before the service date.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "service_date",
+    "params": {},
+    "reason": "Service date cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "service_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Service date cannot precede the member's date of birth.",
+    "severity": "blocker",
+    "type": "not_before"
+   },
+   {
+    "field": "member_dob",
+    "params": {},
+    "reason": "Member date of birth cannot be in the future.",
+    "severity": "blocker",
+    "type": "not_future"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be exactly 2 digits.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code must be exactly 5 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "diagnosis_code",
+    "params": {},
+    "reason": "Diagnosis code must follow valid ICD-10 format.",
+    "severity": "blocker",
+    "type": "icd10"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "Provider NPI must be exactly 10 digits.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "claim_id",
+    "params": {},
+    "reason": "Claim identifier is required.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member identifier is required.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "billed_amount",
+    "params": {},
+    "reason": "Billed amount is required.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "diagnosis_code",
+    "params": {},
+    "reason": "Diagnosis code is required.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "procedure_code",
+    "params": {},
+    "reason": "Procedure code is required.",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "claim_status",
+    "params": {},
+    "reason": "Claim status is required.",
+    "severity": "blocker",
+    "type": "required"
+   }
+  ]
+ },
+ "e605413bb4bfa014b6a515ec1003297a4a4865e9f733f4641d1d8af5ff3d22d6": {
+  "input_tokens": 2014,
+  "latency_ms": 8151.9,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 479,
+  "proposals": [
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID must be exactly 10 characters long based on shape A{3}9{7}.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Member ID must be exactly 9 characters long based on shape A9{8}.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid number.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative.",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Allowed amount cannot exceed the billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount typically should not exceed the allowed amount.",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service must be a 2-digit code.",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "ea87d45727bc5ffc1d2643cc4c49fb3f2afd46fe17a1458c3ccab7153821d6b0": {
+  "input_tokens": 1868,
+  "latency_ms": 9350.5,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 3350,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member IDs must be unique to avoid duplicate records",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Member ID should be exactly 10 characters",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPI must be exactly 10 digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "provider_npi",
+    "params": {},
+    "reason": "Duplicate NPIs may indicate data entry errors",
+    "severity": "warning",
+    "type": "unique"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "values": [
+      "11",
+      "21",
+      "22",
+      "23",
+      "31",
+      "32",
+      "33",
+      "41",
+      "42",
+      "43",
+      "45",
+      "61",
+      "71",
+      "81",
+      "91",
+      "99"
+     ]
+    },
+    "reason": "Place of service code should be a recognized value",
+    "severity": "warning",
+    "type": "one_of"
+   },
+   {
+    "field": "billed_amount",
+    "params": {
+     "max": "50000",
+     "min": "0"
+    },
+    "reason": "Billed amount should be within realistic bounds",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {
+     "max": "50000",
+     "min": "0"
+    },
+    "reason": "Allowed amount should be within realistic bounds",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "max": "50000",
+     "min": "0"
+    },
+    "reason": "Paid amount should be within realistic bounds",
+    "severity": "warning",
+    "type": "between"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim ID should be exactly 10 characters including hyphen",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure code must be 5 characters",
+    "severity": "warning",
+    "type": "length"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Paid date should not be before member's date of birth",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "digits": 2
+    },
+    "reason": "Place of service code must be 2 digits",
+    "severity": "warning",
+    "type": "length"
+   }
+  ]
+ },
+ "f6ff4ba15e4ece7c19490e234a2acd2ec317285a1cfd8820e1258842011c2641": {
+  "input_tokens": 1864,
+  "latency_ms": 5885.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 1946,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Member IDs must be unique across claims",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Claim IDs should be exactly 10 characters (3 letters + 7 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "provider_npi",
+    "params": {
+     "digits": 10
+    },
+    "reason": "NPIs must be exactly 10 numeric digits",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Member IDs should be 9 characters (1 letter + 8 digits)",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "place_of_service",
+    "params": {
+     "values": [
+      "11",
+      "21",
+      "22",
+      "23",
+      "81"
+     ]
+    },
+    "reason": "Place of service codes should be one of the standard values",
+    "severity": "warning",
+    "type": "one_of"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "allowed_amount"
+    },
+    "reason": "Paid amount should not exceed the allowed amount",
+    "severity": "warning",
+    "type": "not_greater_than"
+   },
+   {
+    "field": "service_date",
+    "params": {
+     "field": "paid_date"
+    },
+    "reason": "Service date should not be after the date the claim was paid",
+    "severity": "warning",
+    "type": "not_after"
+   },
+   {
+    "field": "paid_date",
+    "params": {
+     "field": "member_dob"
+    },
+    "reason": "Paid date should not be before the member's date of birth",
+    "severity": "warning",
+    "type": "not_before"
+   },
+   {
+    "field": "billed_amount",
+    "params": {},
+    "reason": "Billed amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount cannot be negative",
+    "severity": "blocker",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {},
+    "reason": "Paid amount must be present for every claim",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "procedure_code",
+    "params": {
+     "chars": 5
+    },
+    "reason": "Procedure codes must be exactly 5 characters",
+    "severity": "blocker",
+    "type": "length"
+   }
+  ]
+ },
+ "f73e5bc3da03989be7bb0aeda02ae14159033cb907aaaba03e942b51dea6b8ea": {
+  "input_tokens": 1874,
+  "latency_ms": 10164.4,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 4096,
+  "proposals": [
+   {
+    "field": "member_id",
+    "params": {},
+    "reason": "Duplicate member IDs cause linkage errors",
+    "severity": "blocker",
+    "type": "unique"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be present for payment calculations",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "place_of_service",
+    "params": {},
+    "reason": "Place of service is needed for claim routing",
+    "severity": "blocker",
+    "type": "required"
+   },
+   {
+    "field": "paid_date",
+    "params": {},
+    "reason": "Paid date required for audit trails",
+    "severity": "blocker",
+    "type": "required"
+   }
+  ]
+ },
+ "fd9da91c2e30196c7eb5bb7320058152f75943084dbdb8e5e462b823177d4241": {
+  "input_tokens": 1964,
+  "latency_ms": 1821.8,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 224,
+  "proposals": [
+   {
+    "field": "claim_id",
+    "params": {
+     "chars": 9
+    },
+    "reason": "Claim ID must be exactly 9 characters long based on format.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "member_id",
+    "params": {
+     "chars": 10
+    },
+    "reason": "Member ID must be exactly 10 characters long.",
+    "severity": "blocker",
+    "type": "length"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount must be a valid number.",
+    "severity": "blocker",
+    "type": "number"
+   },
+   {
+    "field": "allowed_amount",
+    "params": {},
+    "reason": "Allowed amount profile showed negative values, which should be verified.",
+    "severity": "warning",
+    "type": "not_negative"
+   },
+   {
+    "field": "paid_amount",
+    "params": {
+     "field": "billed_amount"
+    },
+    "reason": "Paid amount cannot exceed the billed amount.",
+    "severity": "blocker",
+    "type": "not_greater_than"
+   }
+  ]
+ }
+}

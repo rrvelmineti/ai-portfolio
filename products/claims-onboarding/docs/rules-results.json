@@ -1,0 +1,413 @@
+{
+ "agreement": {
+  "files": 26,
+  "keyed_errors": 681,
+  "disagreeing_files": [],
+  "client1_week1": {
+   "legacy": 52,
+   "derived_paid_date": 4,
+   "found": 56
+  }
+ },
+ "performance": {
+  "rules": 32,
+  "rows": 100000,
+  "seconds": 0.765,
+  "seconds_per_10k_rows": 0.0765,
+  "budget_seconds": 10.0,
+  "within_budget": true,
+  "peak_memory_mb": 50.4
+ },
+ "suggestions": {
+  "groq-oss": {
+   "clients": {
+    "1": {
+     "files": 2,
+     "proposed": 26,
+     "invalid": 0,
+     "duplicates": 8,
+     "new_rules": 18,
+     "hits": 24,
+     "keyed_cells": 95,
+     "keyed_cells_caught": 19,
+     "unverified": 191,
+     "false_positives": 0,
+     "precision": 1.0,
+     "recall": 0.2
+    },
+    "2": {
+     "files": 2,
+     "proposed": 23,
+     "invalid": 1,
+     "duplicates": 5,
+     "new_rules": 17,
+     "hits": 16,
+     "unverified": 806,
+     "keyed_cells": 53,
+     "keyed_cells_caught": 16,
+     "false_positives": 8,
+     "precision": 0.6667,
+     "recall": 0.3019
+    },
+    "3": {
+     "files": 2,
+     "proposed": 32,
+     "invalid": 0,
+     "duplicates": 13,
+     "new_rules": 19,
+     "unverified": 85,
+     "hits": 4,
+     "keyed_cells": 56,
+     "keyed_cells_caught": 4,
+     "false_positives": 0,
+     "precision": 1.0,
+     "recall": 0.0714
+    },
+    "4": {
+     "files": 2,
+     "proposed": 22,
+     "invalid": 0,
+     "duplicates": 8,
+     "new_rules": 14,
+     "false_positives": 3,
+     "keyed_cells": 68,
+     "keyed_cells_caught": 18,
+     "hits": 18,
+     "unverified": 109,
+     "precision": 0.8571,
+     "recall": 0.2647
+    },
+    "5": {
+     "files": 2,
+     "proposed": 26,
+     "invalid": 1,
+     "duplicates": 9,
+     "new_rules": 16,
+     "unverified": 51,
+     "keyed_cells": 34,
+     "keyed_cells_caught": 0,
+     "false_positives": 6,
+     "hits": 0,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "6": {
+     "files": 2,
+     "model_errors": 1,
+     "proposed": 4,
+     "invalid": 0,
+     "duplicates": 0,
+     "new_rules": 4,
+     "keyed_cells": 32,
+     "keyed_cells_caught": 0,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "7": {
+     "files": 2,
+     "proposed": 9,
+     "invalid": 0,
+     "duplicates": 4,
+     "new_rules": 5,
+     "hits": 2,
+     "keyed_cells": 8,
+     "keyed_cells_caught": 2,
+     "model_errors": 1,
+     "false_positives": 0,
+     "precision": 1.0,
+     "recall": 0.25
+    },
+    "8": {
+     "files": 2,
+     "proposed": 16,
+     "invalid": 0,
+     "duplicates": 11,
+     "new_rules": 5,
+     "keyed_cells": 55,
+     "keyed_cells_caught": 0,
+     "model_errors": 1,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "9": {
+     "files": 2,
+     "model_errors": 1,
+     "proposed": 13,
+     "invalid": 3,
+     "duplicates": 3,
+     "new_rules": 7,
+     "keyed_cells": 25,
+     "keyed_cells_caught": 0,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "10": {
+     "files": 2,
+     "model_errors": 2,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": null
+    },
+    "11": {
+     "files": 2,
+     "model_errors": 2,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": null
+    },
+    "12": {
+     "files": 2,
+     "model_errors": 2,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": null
+    },
+    "13": {
+     "files": 2,
+     "model_errors": 2,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": null
+    }
+   },
+   "top_unverified": [
+    {
+     "rule": "client 2: claim_status exactly 8 characters",
+     "cells": 729
+    },
+    {
+     "rule": "client 1: place_of_service one of 11 / 21 / 22 / 23 / 81",
+     "cells": 186
+    },
+    {
+     "rule": "client 4: place_of_service one of 11 / 12 / 21 / 22 / 23 / 31 / 32 / 33 / 41 / 42 / 43 / 44 / 45 / 46 / 47 / 48 / 49 / 50 / 51 / 52 / 53 / 54 / 55 / 56 / 57 / 58 / 59 / 60 / 61 / 62 / 63 / 71 / 72 / 73 / 74 / 75 / 76 / 77 / 78 / 79 / 80 / 81 / 82 / 83 / 84 / 85 / 86 / 87 / 88 / 89 / 90 / 91 / 92 / 93 / 94 / 95 / 96 / 97 / 98 / 99",
+     "cells": 109
+    },
+    {
+     "rule": "client 3: place_of_service one of 11 / 21 / 22 / 23 / 31 / 32 / 33 / 41 / 42 / 43 / 45 / 61 / 71 / 81 / 91 / 99",
+     "cells": 85
+    },
+    {
+     "rule": "client 2: place_of_service one of 11 / 21 / 22 / 23 / 31 / 32 / 33 / 41 / 42 / 43 / 44 / 45 / 46 / 47 / 48 / 49 / 50 / 51 / 52 / 53 / 54 / 55 / 56 / 57 / 58 / 59 / 60 / 61 / 62 / 71 / 72 / 73 / 74 / 75 / 76 / 77 / 78 / 79 / 80 / 81 / 82 / 83 / 84 / 85 / 86 / 87 / 88 / 89 / 90 / 91 / 92 / 93 / 94 / 95 / 96 / 97 / 98 / 99",
+     "cells": 77
+    },
+    {
+     "rule": "client 5: place_of_service one of 11 / 21 / 22 / 23 / 31 / 41 / 45 / 81 / 99",
+     "cells": 51
+    },
+    {
+     "rule": "client 1: service_date not after paid_date",
+     "cells": 5
+    }
+   ]
+  },
+  "gemini-35-flash-lite": {
+   "clients": {
+    "1": {
+     "files": 2,
+     "proposed": 15,
+     "invalid": 0,
+     "duplicates": 11,
+     "new_rules": 4,
+     "hits": 12,
+     "keyed_cells": 95,
+     "keyed_cells_caught": 12,
+     "false_positives": 0,
+     "precision": 1.0,
+     "recall": 0.1263
+    },
+    "2": {
+     "files": 2,
+     "proposed": 17,
+     "invalid": 0,
+     "duplicates": 10,
+     "new_rules": 7,
+     "hits": 4,
+     "keyed_cells": 53,
+     "keyed_cells_caught": 4,
+     "false_positives": 8,
+     "precision": 0.3333,
+     "recall": 0.0755
+    },
+    "3": {
+     "files": 2,
+     "proposed": 11,
+     "invalid": 0,
+     "duplicates": 6,
+     "new_rules": 5,
+     "keyed_cells": 56,
+     "keyed_cells_caught": 0,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "4": {
+     "files": 2,
+     "proposed": 16,
+     "invalid": 0,
+     "duplicates": 10,
+     "new_rules": 6,
+     "keyed_cells": 68,
+     "keyed_cells_caught": 0,
+     "unverified": 693,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "5": {
+     "files": 2,
+     "proposed": 14,
+     "invalid": 0,
+     "duplicates": 10,
+     "new_rules": 4,
+     "keyed_cells": 34,
+     "keyed_cells_caught": 0,
+     "unverified": 220,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "6": {
+     "files": 2,
+     "proposed": 23,
+     "invalid": 0,
+     "duplicates": 14,
+     "new_rules": 9,
+     "hits": 3,
+     "keyed_cells": 62,
+     "keyed_cells_caught": 3,
+     "false_positives": 0,
+     "precision": 1.0,
+     "recall": 0.0484
+    },
+    "7": {
+     "files": 2,
+     "proposed": 14,
+     "invalid": 0,
+     "duplicates": 9,
+     "new_rules": 5,
+     "unverified": 398,
+     "hits": 2,
+     "keyed_cells": 43,
+     "keyed_cells_caught": 2,
+     "false_positives": 0,
+     "precision": 1.0,
+     "recall": 0.0465
+    },
+    "8": {
+     "files": 2,
+     "proposed": 14,
+     "invalid": 0,
+     "duplicates": 11,
+     "new_rules": 3,
+     "keyed_cells": 80,
+     "keyed_cells_caught": 0,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "9": {
+     "files": 2,
+     "proposed": 17,
+     "invalid": 0,
+     "duplicates": 10,
+     "new_rules": 7,
+     "hits": 12,
+     "keyed_cells": 45,
+     "keyed_cells_caught": 12,
+     "false_positives": 0,
+     "precision": 1.0,
+     "recall": 0.2667
+    },
+    "10": {
+     "files": 2,
+     "proposed": 16,
+     "invalid": 0,
+     "duplicates": 13,
+     "new_rules": 3,
+     "keyed_cells": 21,
+     "keyed_cells_caught": 0,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "11": {
+     "files": 2,
+     "proposed": 18,
+     "invalid": 0,
+     "duplicates": 9,
+     "new_rules": 9,
+     "hits": 2,
+     "keyed_cells": 33,
+     "keyed_cells_caught": 2,
+     "false_positives": 0,
+     "precision": 1.0,
+     "recall": 0.0606
+    },
+    "12": {
+     "files": 2,
+     "proposed": 25,
+     "invalid": 0,
+     "duplicates": 24,
+     "new_rules": 1,
+     "keyed_cells": 41,
+     "keyed_cells_caught": 2,
+     "hits": 2,
+     "false_positives": 0,
+     "precision": 1.0,
+     "recall": 0.0488
+    },
+    "13": {
+     "files": 2,
+     "proposed": 12,
+     "invalid": 0,
+     "duplicates": 8,
+     "new_rules": 4,
+     "unverified": 900,
+     "keyed_cells": 50,
+     "keyed_cells_caught": 0,
+     "hits": 0,
+     "false_positives": 0,
+     "precision": null,
+     "recall": 0.0
+    }
+   },
+   "top_unverified": [
+    {
+     "rule": "client 13: paid_date not after service_date",
+     "cells": 900
+    },
+    {
+     "rule": "client 4: paid_date not after service_date",
+     "cells": 693
+    },
+    {
+     "rule": "client 7: member_id exactly 11 digits",
+     "cells": 398
+    },
+    {
+     "rule": "client 5: member_id exactly 10 digits",
+     "cells": 220
+    }
+   ]
+  }
+ },
+ "pending": [
+  "groq-oss on 12 of 26 files: Groq free-tier daily token limit reached (HTTP 429, tokens per day: 200,000); those files count as model errors"
+ ]
+}

@@ -94,6 +94,7 @@ def seed_demo_claims(session: Session, tenant_slug: str = DEMO_TENANT) -> dict[s
             client = service.create_client(session, scope, actor, code=profile.code,
                                            name=f"{profile.name} (synthetic)")  # fmt: skip
             counts["clients"] += 1
+        client.date_format, client.amount_style = profile.date_format, profile.amount_style
         entry = week1[profile.number]
         exists = session.scalar(scope.apply(select(ClaimsFile.id), ClaimsFile).where(
             ClaimsFile.client_id == client.id, ClaimsFile.sha256 == entry["sha256"]))  # fmt: skip
