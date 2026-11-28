@@ -164,6 +164,23 @@ def register_file(
     return file
 
 
+def list_files(session: Session, scope: TenantScope,
+               client_id: uuid.UUID | None = None) -> Sequence[ClaimsFile]:  # fmt: skip
+    """The tenant's files (or one client's), newest first."""
+    stmt = scope.apply(select(ClaimsFile), ClaimsFile)
+    if client_id is not None:
+        stmt = stmt.where(ClaimsFile.client_id == client_id)
+    return session.scalars(stmt.order_by(ClaimsFile.created_at.desc())).all()
+
+
+def mapping_approvers(session: Session, scope: TenantScope, file_id: uuid.UUID) -> list[str]:
+    """Usernames of everyone who approved a mapping on the file (four-eyes at sign-off)."""
+    ids = select(ColumnMapping.approved_by).where(
+        ColumnMapping.tenant_id == scope.tenant_id, ColumnMapping.file_id == file_id)  # fmt: skip
+    return sorted(session.scalars(select(User.username).where(
+        User.tenant_id == scope.tenant_id, User.id.in_(ids))))  # fmt: skip
+
+
 def get_file(session: Session, scope: TenantScope, file_id: uuid.UUID) -> ClaimsFile:
     return _get(session, scope, ClaimsFile, file_id)
 

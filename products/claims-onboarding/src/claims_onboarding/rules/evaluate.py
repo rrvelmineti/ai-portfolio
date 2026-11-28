@@ -30,7 +30,6 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
-from pathlib import Path
 from typing import Any
 
 from claims_onboarding.ingestion.parse import Overrides, parse
@@ -47,13 +46,14 @@ from claims_onboarding.rules.suggest import (
 )
 from claims_onboarding.synthetic.dictionary import (
     DATA_DIR,
+    DOCS_DIR,
     HELDOUT_DIR,
     SYNTHETIC_DIR,
     load_dictionary,
 )
 
 CACHE_PATH = DATA_DIR / "eval" / "rules_llm_cache.json"
-RESULTS_JSON = Path(__file__).resolve().parents[3] / "docs" / "rules-results.json"
+RESULTS_JSON = DOCS_DIR / "rules-results.json"
 RESULTS_MD = RESULTS_JSON.with_suffix(".md")
 EVAL_KEY = b"rules-evaluation-only-tenant-key"
 BUDGET_100K_S = 10.0

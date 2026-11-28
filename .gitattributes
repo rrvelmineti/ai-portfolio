@@ -7,3 +7,7 @@ products/claims-onboarding/data/synthetic/**/week*.xlsx binary
 products/claims-onboarding/data/heldout/**/week*.csv -text
 products/claims-onboarding/data/heldout/**/week*.txt -text
 products/claims-onboarding/data/heldout/**/week*.xlsx binary
+
+# Shell scripts run inside Linux containers and from Git Bash/WSL: always LF, even when a
+# Windows checkout converts other files to CRLF.
+*.sh text eol=lf

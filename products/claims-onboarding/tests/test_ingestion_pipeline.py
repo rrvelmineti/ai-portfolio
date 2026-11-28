@@ -426,7 +426,7 @@ def test_http_rejects_oversized_uploads_and_needs_ingestion(
 
 def test_http_intake_screen(http: TestClient) -> None:
     r = http.get("/ui/intake")
-    assert r.status_code == 200 and "Claims intake" in r.text
+    assert r.status_code == 200 and "<h1>Intake</h1>" in r.text
     assert "default-src 'none'" in r.headers["Content-Security-Policy"]
     assert 'value="&#9;"' in r.text
 

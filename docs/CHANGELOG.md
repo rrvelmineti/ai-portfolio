@@ -5,6 +5,28 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — local demo walkthrough (claims onboarding)
+- **One command:** `scripts/demo_up.sh` / `scripts/demo_up.ps1` generate any missing
+  secret into `.env` (never printed), start the compose demo profile, wait, and open
+  `http://127.0.0.1:8081/ui`. `scripts/demo_reset.sh` / `.ps1` wipe and restart.
+- **Compose:** new `claims` service (same image, restricted app role, read-only, localhost
+  only) and a `claimsstore` volume; the `migrate` job now also seeds the story
+  (`scripts/seed_walkthrough.py`). The image carries the synthetic data and the committed
+  results; `CLAIMS_DATA_DIR` / `CLAIMS_DOCS_DIR` locate them in an installed package.
+- **Story seed** (`claims_onboarding.demo_story`): client 12 masked; client 2 mapped with
+  rules run, at `issues_sent`; client 5 (a corrected file) at `ready_for_signoff` with
+  mappings approved by demo-analyst; one suspicious AI rule draft. Idempotent; `--reset`.
+- **Screens:** `/ui` home (the six steps plus headline results), new Clients, Privacy
+  report and Sign-off screens; one shared header (who's signed in, switch user), layout,
+  status badges and file pickers on every screen; no raw JSON or pasted file IDs.
+- **API (read-only):** `GET /files`, `GET /summary` (files processed plus numbers from the
+  committed results), `GET /rules?file_id=` (what each draft would flag, and whether it's
+  suspicious), `mapping_approvers` on file detail, `suspicious` on rule previews.
+- The mapping results doc now records the privacy numbers it was run with
+  (`privacy_numbers`).
+- `docs/demo-walkthrough.md`: the click path and which login to use at each step, with
+  screenshots in `docs/demo-screenshots/`.
+
 ### Changed — Phase 6 follow-ups
 - **AI rule suggestions:**
   - exact duplicates of existing rules are hidden (counted); same-check,

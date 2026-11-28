@@ -53,6 +53,7 @@ from claims_onboarding.privacy.classify import classify_columns
 from claims_onboarding.privacy.mask import mask_table, surrogate_key
 from claims_onboarding.synthetic.dictionary import (
     DATA_DIR,
+    DOCS_DIR,
     HELDOUT_DIR,
     SYNTHETIC_DIR,
     Dictionary,
@@ -61,7 +62,7 @@ from claims_onboarding.synthetic.dictionary import (
 
 EVAL_TENANT_KEY = b"mapping-evaluation-only-tenant-key"  # synthetic data only
 LLM_CACHE_PATH = DATA_DIR / "eval" / "mapping_llm_cache.json"
-RESULTS_JSON = Path(__file__).resolve().parents[3] / "docs" / "mapping-results.json"
+RESULTS_JSON = DOCS_DIR / "mapping-results.json"
 RESULTS_MD = RESULTS_JSON.with_suffix(".md")
 CONFIDENT = 0.8
 SAMPLE_ROWS = 5
@@ -594,6 +595,20 @@ def privacy_section() -> str:
     return "\n".join(rows) + "\n\n" + note
 
 
+def privacy_numbers() -> dict[str, dict[str, int]]:
+    """Default-deny masking per set, as numbers (for dashboards)."""
+    from claims_onboarding.privacy.evaluate import evaluate as privacy_evaluate
+
+    out = {}
+    for label, root in (("dev", SYNTHETIC_DIR), ("heldout", HELDOUT_DIR)):
+        r = privacy_evaluate(root)
+        out[label] = {"pii_columns": r["pii_columns"],
+                      "pii_columns_unmasked": r["pii_columns_unmasked"],
+                      "non_pii_columns": r["non_pii_columns"],
+                      "non_pii_masked_by_default": r["non_pii_masked_by_default"]}  # fmt: skip
+    return out
+
+
 def privacy_evaluate_phase4(root: Path) -> int:
     """PII columns the Phase 4 policy (no default-deny) leaves unmasked."""
     manifest = json.loads((root / "manifest.json").read_text("utf-8"))
@@ -641,6 +656,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - CLI over t
     report = evaluate(env, aliases)
     report["pending"] = args.pending or []
     report["privacy"] = privacy_section()
+    report["privacy_numbers"] = privacy_numbers()
     RESULTS_JSON.write_text(json.dumps(report, indent=1) + "\n", "utf-8")
     RESULTS_MD.write_text(render(report), "utf-8")
     sys.stdout.write(render(report))

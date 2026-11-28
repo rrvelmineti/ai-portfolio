@@ -448,5 +448,5 @@ def test_http_rules_flow_and_roles(
     )
     assert fmt.status_code == 200 and fmt.json()["amount_style"] == "currency"
     page = http.get("/ui/rules")
-    assert page.status_code == 200 and "Claims rules" in page.text
+    assert page.status_code == 200 and "Data-quality rules" in page.text
     assert uuid.UUID(rid)

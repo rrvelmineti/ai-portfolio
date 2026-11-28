@@ -1,0 +1,183 @@
+"""The local walkthrough story: client 12 masked, client 2 at issues_sent, client 5 at
+ready_for_signoff (mappings approved by the analyst) and one suspicious AI draft."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from ai_platform_auth import PermissionDenied, Role, TenantScope
+from ai_platform_auth.models import Tenant, User
+from claims_onboarding import service
+from claims_onboarding.app import create_app
+from claims_onboarding.demo_story import StoryError, corrected_file, seed_story
+from claims_onboarding.ingestion.pipeline import Ingestion
+from claims_onboarding.models import ClaimsFile, Client, FileStatus, RuleDefinition
+from claims_onboarding.rules import service as rules
+from claims_onboarding.summary import results_numbers
+from claims_onboarding.synthetic.formats import read
+from claims_onboarding.synthetic.profiles import CLIENTS
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from .conftest import JWT_SECRET, PASSWORD, make_user
+
+
+@pytest.fixture
+def demo(session: Session) -> Tenant:
+    tenant = Tenant(id=uuid.uuid4(), slug="demo", name="Demo Tenant (synthetic)")
+    session.add(tenant)
+    session.flush()
+    for name, role in (("demo-admin", Role.ADMIN), ("demo-analyst", Role.ANALYST),
+                       ("demo-reviewer", Role.ANALYST)):  # fmt: skip
+        make_user(session, tenant, name, role)
+    return tenant
+
+
+def test_story_needs_the_demo_tenant_and_users(session: Session, ingestion: Ingestion) -> None:
+    with pytest.raises(StoryError, match="seed_demo.py"):
+        seed_story(session, ingestion)
+    tenant = Tenant(id=uuid.uuid4(), slug="demo", name="Demo")
+    session.add(tenant)
+    session.flush()
+    with pytest.raises(StoryError, match="demo users missing"):
+        seed_story(session, ingestion)
+
+
+def test_corrected_file_drops_the_planted_error_rows() -> None:
+    import json
+
+    from claims_onboarding.synthetic.dictionary import SYNTHETIC_DIR
+
+    profile = next(c for c in CLIENTS if c.number == 5)
+    manifest = json.loads((SYNTHETIC_DIR / "manifest.json").read_text("utf-8"))
+    entry = next(e for e in manifest["files"] if e["client"] == 5 and e["week"] == 1)
+    name, data = corrected_file(profile, entry)
+    assert name == "week1-corrected.csv"
+    _, rows = read(profile.fmt, data)
+    errors = json.loads((SYNTHETIC_DIR / entry["error_key"]["path"]).read_text("utf-8"))
+    assert len(rows) == entry["rows"] - len({e["row"] for e in errors["errors"]})
+
+
+def test_story_seeds_each_screen(session: Session, demo: Tenant, ingestion: Ingestion) -> None:
+    out = seed_story(session, ingestion)
+    assert (out["client12_status"], out["client2_status"], out["client5_status"]) == (
+        FileStatus.MASKED, FileStatus.ISSUES_SENT, FileStatus.READY_FOR_SIGNOFF)  # fmt: skip
+    scope = TenantScope(demo.id)
+    codes = set(session.scalars(select(Client.code).where(Client.tenant_id == demo.id)))
+    assert "MDL" in codes and len(codes) == 11
+    assert (
+        session.scalar(
+            select(ClaimsFile).where(
+                ClaimsFile.tenant_id == demo.id, ClaimsFile.status == FileStatus.RECEIVED
+            )
+        )
+        is None
+    )
+    # the AI draft is pending and suspicious on client 2's file
+    draft = session.scalar(select(RuleDefinition).where(
+        RuleDefinition.tenant_id == demo.id, RuleDefinition.status == "draft"))  # fmt: skip
+    assert draft is not None and draft.target_field == "paid_date" and draft.kind == "ai"
+    by_name = {
+        u.username: u for u in session.scalars(select(User).where(User.tenant_id == demo.id))
+    }
+    preview = rules.preview(session, scope, uuid.UUID(out["client2"]),
+                            ingestion.file_keys, field="paid_date", type_="not_after",
+                            params={"field": "service_date"}, severity="warning")  # fmt: skip
+    assert preview["suspicious"] is True
+    # client 5: the analyst who approved the mappings can't sign off; demo-admin can
+    f5 = uuid.UUID(out["client5"])
+    with pytest.raises(PermissionDenied):
+        service.sign_off(session, scope, by_name["demo-analyst"], f5, approve=True)
+    service.sign_off(session, scope, by_name["demo-admin"], f5, approve=True)
+    assert service.get_file(session, scope, f5).status == FileStatus.LIVE
+    # idempotent unless reset
+    assert "already seeded" in seed_story(session, ingestion)["story"]
+    again = seed_story(session, ingestion, reset=True)
+    assert again["client5_status"] == FileStatus.READY_FOR_SIGNOFF
+
+
+@pytest.fixture
+def http(ingestion: Ingestion, session_factory: sessionmaker[Session], session: Session,
+         demo: Tenant, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:  # fmt: skip
+    from ai_platform_gateway import hooks, set_gateway, set_guard
+    from ai_platform_observability.recorder import unregister_recorders
+    from ai_platform_observability.redaction import set_content_redactor
+
+    monkeypatch.setenv("JWT_SECRET", JWT_SECRET)
+    seed_story(session, ingestion)
+    session.commit()
+    saved = list(hooks.on_call_complete)
+    with TestClient(create_app(session_factory, ingestion=ingestion)) as c:
+        yield c
+    unregister_recorders()
+    hooks.on_call_complete[:] = saved
+    set_guard(None)
+    set_gateway(None)
+    set_content_redactor(None)
+
+
+def _login(c: TestClient, username: str) -> dict[str, str]:
+    r = c.post("/auth/login", data={"username": f"demo/{username}", "password": PASSWORD})
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+def test_walkthrough_endpoints(http: TestClient) -> None:
+    h = _login(http, "demo-analyst")
+    files = http.get("/files", headers=h).json()
+    assert sorted(f["status"] for f in files) == ["issues_sent", "masked", "ready_for_signoff"]
+    ready = next(f for f in files if f["status"] == "ready_for_signoff")
+    one = http.get("/files", params={"client_id": ready["client_id"]}, headers=h).json()
+    assert [f["id"] for f in one] == [ready["id"]]
+    assert http.get(f"/files/{ready['id']}", headers=h).json()["mapping_approvers"] == [
+        "demo-analyst"]  # fmt: skip
+    # the AI draft, annotated against client 2's file
+    issues = next(f for f in files if f["status"] == "issues_sent")
+    drafts = http.get("/rules", params={"status": "draft", "file_id": issues["id"]},
+                      headers=h).json()  # fmt: skip
+    assert len(drafts) == 1 and drafts[0]["suspicious"] is True
+    assert drafts[0]["flagged"] > 0.2 * drafts[0]["rows"]
+    plain = http.get("/rules", params={"status": "draft"}, headers=h).json()
+    assert plain[0]["suspicious"] is None
+    # home-screen numbers: a live count plus the committed results
+    s = http.get("/summary", headers=h).json()
+    assert s["files_processed"] == 3
+    assert s["mapping"]["heldout_wrong_confident"] == 0
+    assert s["rules_agreement"]["matched"] == s["rules_agreement"]["keyed_errors"] == 681
+    assert s["privacy"]["pii_columns_unmasked"] == 0
+    # sign-off: the analyst is refused; demo-admin (who approved nothing) can
+    r = http.post(f"/files/{ready['id']}/signoff", json={"approve": True}, headers=h)
+    assert r.status_code == 403
+    r = http.post(f"/files/{ready['id']}/signoff", json={"approve": True},
+                  headers=_login(http, "demo-admin"))  # fmt: skip
+    assert r.status_code == 201, r.text
+
+
+def test_results_numbers_without_docs(tmp_path: Path) -> None:
+    assert results_numbers(tmp_path) == {"mapping": None, "rules_agreement": None,
+                                         "privacy": None}  # fmt: skip
+
+
+def test_every_screen_and_its_assets(http: TestClient) -> None:
+    from claims_onboarding.ui import PAGES
+
+    for path in PAGES:
+        r = http.get(path)
+        assert r.status_code == 200, path
+        assert "script-src 'self'" in r.headers["content-security-policy"]
+        assert '<header class="app">' in r.text and "/ui/static/app.js" in r.text
+        assert "JSON.stringify(e.values" not in r.text  # no raw JSON on screen
+    css, js = http.get("/ui/static/app.css"), http.get("/ui/static/app.js")
+    assert css.headers["content-type"].startswith("text/css") and "badge" in css.text
+    assert js.headers["content-type"].startswith("text/javascript") and "sessionStorage" in js.text
+    assert http.get("/ui/static/nope.js").status_code == 404
+
+
+def test_home_labels_the_numbers_honestly(http: TestClient) -> None:
+    page = http.get("/ui").text
+    assert page.index("Wrong-confident suggestions") < page.index("Mapping accuracy")
+    assert "Mapping accuracy (synthetic held-out clients)" in page
+    assert "Synthetic data; see results docs for method and caveats." in page

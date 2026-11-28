@@ -511,14 +511,17 @@ def preview(
     severity: str = "blocker",
 ) -> dict[str, Any]:
     """What a rule would flag on a file, without saving anything: counts and masked rows."""
+    from claims_onboarding.rules.suggest import is_suspicious
+
     rule = _checked(field, type_, params, severity)
     file = service.get_file(session, scope, file_id)
     originals, masked = _columns(session, scope, file, file_keys)
     (outcome,) = evaluate(originals, [rule], _context(session, scope, file), load_dictionary())
     return {
         "text": rule.text(),
-        "rows": len(next(iter(originals.values()), [])),
+        "rows": (rows := len(next(iter(originals.values()), []))),
         "flagged": len(outcome.rows),
+        "suspicious": is_suspicious(len(outcome.rows), rows),
         "skipped": outcome.skipped,
         "examples": _examples(outcome, masked),
     }

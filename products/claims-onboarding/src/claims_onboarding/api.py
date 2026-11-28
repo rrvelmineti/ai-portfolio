@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from claims_onboarding import service
+from claims_onboarding import summary as home_summary
 from claims_onboarding.ingestion import pipeline
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.ingestion.sources import UploadSource
@@ -168,6 +169,10 @@ class RuleOut(BaseModel):
     status: str
     created_by: uuid.UUID | None
     decided_by: uuid.UUID | None
+    # with ``GET /rules?file_id=``: what each draft would flag on that file
+    flagged: int | None = None
+    rows: int | None = None
+    suspicious: bool | None = None
     decided_at: datetime | None
     rejected_reason: str | None
     model: str | None
@@ -229,6 +234,7 @@ class FileOut(BaseModel):
 class FileDetail(FileOut):
     columns: list[ColumnOut]
     mappings: list[MappingOut]
+    mapping_approvers: list[str] = []  # usernames; they can't decide this file's sign-off
 
 
 class TransitionIn(BaseModel):
@@ -285,6 +291,7 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
                      for c in service.file_columns(session, scope, file.id)],
             mappings=[MappingOut.model_validate(m)
                       for m in service.file_mappings(session, scope, file.id)],
+            mapping_approvers=service.mapping_approvers(session, scope, file.id),
         )  # fmt: skip
 
     @router.post("/clients", response_model=ClientOut, status_code=status.HTTP_201_CREATED)
@@ -447,10 +454,21 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
     @router.get("/rules", response_model=list[RuleOut])
     def list_rules(_user: Viewer, scope: ScopeDep, session: SessionDep,
                    status_: Annotated[str | None, Query(alias="status")] = None,
-                   ) -> list[RuleOut]:  # fmt: skip
+                   file_id: uuid.UUID | None = None) -> list[RuleOut]:  # fmt: skip
+        """Every rule version. With ``file_id``, each draft also says how many of that
+        file's rows it would flag, and whether that's suspicious (more than 20%)."""
         rules.ensure_builtin(session, scope)
         session.commit()
-        return [RuleOut.model_validate(d) for d in rules.list_rules(session, scope, status=status_)]
+        out = [RuleOut.model_validate(d) for d in rules.list_rules(session, scope, status=status_)]
+        if file_id is not None:
+            keys = need_ingestion().file_keys
+            for r in out:
+                if r.status == "draft" and r.rule_type:
+                    p = rules.preview(session, scope, file_id, keys, field=r.target_field,
+                                      type_=r.rule_type, params=r.params,
+                                      severity=r.severity)  # fmt: skip
+                    r.flagged, r.rows, r.suspicious = p["flagged"], p["rows"], p["suspicious"]
+        return out
 
     @router.post("/rules", response_model=RuleOut, status_code=status.HTTP_201_CREATED)
     def draft_rule(body: DraftIn, user: Analyst, scope: ScopeDep,
@@ -499,6 +517,18 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
                               amount_style=body.amount_style)  # fmt: skip
         session.commit()
         return ClientOut.model_validate(c)
+
+    @router.get("/files", response_model=list[FileOut])
+    def list_files(_user: Viewer, scope: ScopeDep, session: SessionDep,
+                   client_id: uuid.UUID | None = None) -> list[FileOut]:  # fmt: skip
+        """The tenant's files (or one client's), newest first."""
+        return [FileOut.model_validate(f)
+                for f in service.list_files(session, scope, client_id)]  # fmt: skip
+
+    @router.get("/summary")
+    def get_summary(_user: Viewer, scope: ScopeDep, session: SessionDep) -> dict[str, Any]:
+        """The home screen's numbers: files processed here, plus the committed results."""
+        return home_summary.summary(session, scope)
 
     @router.get("/files/{file_id}", response_model=FileDetail)
     def get_file(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,

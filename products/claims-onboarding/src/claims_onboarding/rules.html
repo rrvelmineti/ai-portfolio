@@ -1,53 +1,29 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>Claims rules</title>
-<style>
-:root { color-scheme: light dark; --fg:#1d232a; --bg:#fbfbfa; --muted:#5b6570; --line:#d9dde1;
-  --accent:#1f6feb; --bad:#b42318; --ok:#067647; --warn:#b54708; }
-@media (prefers-color-scheme: dark) { :root { --fg:#e6e8ea; --bg:#15181b; --muted:#9aa4ae;
-  --line:#2c3238; --accent:#6ea8fe; --bad:#f97066; --ok:#47cd89; --warn:#fdb022; } }
-body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
-main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
-h1 { font-size:1.4rem; } h2 { font-size:1.05rem; margin-top:1.6rem; }
-fieldset { border:1px solid var(--line); border-radius:8px; padding:12px; margin:0 0 12px; }
-label { display:inline-block; margin:4px 12px 4px 0; }
-input, select, button, textarea { font:inherit; padding:6px 8px; border-radius:6px;
-  border:1px solid var(--line); background:transparent; color:inherit; }
-button { background:var(--accent); color:#fff; border:0; cursor:pointer; }
-button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
-table { border-collapse:collapse; width:100%; font-size:.9rem; }
-td, th { border-bottom:1px solid var(--line); padding:6px; text-align:left; vertical-align:top; }
-.muted { color:var(--muted); } .bad { color:var(--bad); } .ok { color:var(--ok); } .warn { color:var(--warn); }
-.scroll { overflow-x:auto; } code { overflow-wrap:anywhere; }
-</style></head><body><main>
-<h1>Claims rules</h1>
-<p class="muted">Rules run on the original values on the server; this screen only ever shows
-counts and <strong>masked</strong> example values. New or changed rules are drafts until a
-second person approves them. Synthetic data only.</p>
-<fieldset><legend>Sign in (analyst or manager)</legend>
-<label>Tenant/user <input id="user" placeholder="demo/demo-analyst" autocomplete="username"></label>
-<label>Password <input id="pw" type="password" autocomplete="current-password"></label>
-<button id="login">Sign in</button> <span id="who" class="muted"></span></fieldset>
-<fieldset><legend>File</legend>
-<label>File id <input id="fid" size="38"></label>
-<button id="run">Run rules</button> <button id="load" class="secondary">Load results</button>
-<button id="suggest" class="secondary">Suggest rules (AI)</button></fieldset>
+<meta name="robots" content="noindex, nofollow"><title>Rules · Claims onboarding</title>
+<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main>
+<h1>Data-quality rules</h1>
+<p class="lead">Rules run on the original values on the server; this screen only shows
+counts and <strong>masked</strong> example values. A blocker failure sends the file back to
+the client. New or AI-suggested rules are drafts until a second person approves them.</p>
+<div class="card row"><label>File <select id="pick"></select></label>
+<button id="run">Run rules</button> <button id="suggest" class="secondary">Suggest rules (AI)</button></div>
 <div id="out" aria-live="polite"></div>
-<h2>Rule builder</h2>
-<fieldset><legend>New rule or new version</legend>
+<h2>Waiting for approval</h2>
+<div id="drafts"><p class="muted">Loading…</p></div>
+<details class="card" style="margin-top:24px"><summary>Rule builder</summary>
+<div class="row" style="margin-top:10px">
 <label>Field <select id="b_field"></select></label>
 <label>Type <select id="b_type"></select></label>
-<label>Parameters (JSON) <input id="b_params" size="34" value="{}"></label>
+<label>Parameters <input id="b_params" size="34" value="{}"></label>
 <label>Severity <select id="b_sev"><option>blocker</option><option>warning</option></select></label>
-<label>Rule key (to change one) <input id="b_key" size="28"></label>
-<button id="preview" class="secondary">Preview on file</button> <button id="save">Save as draft</button>
-<div id="bout" aria-live="polite"></div></fieldset>
-<h2>Waiting for approval</h2>
-<div id="drafts"><p class="muted">Sign in to see drafts.</p></div>
-</main><script>
-(function () {
-  var token = null, $ = function (id) { return document.getElementById(id); };
+<label>Rule key (to change one) <input id="b_key" size="24"></label></div>
+<p class="row"><button id="preview" class="secondary">Preview on this file</button> <button id="save">Save as draft</button></p>
+<div id="bout" aria-live="polite"></div></details>
+</main><script src="/ui/static/app.js"></script><script>
+App.ready(function (me) {
+  var fileId = null, fileStatus = null, esc = App.esc, $ = function (id) { return document.getElementById(id); };
   var FIELDS = ["claim_id","member_id","member_dob","provider_npi","service_date","paid_date","diagnosis_code",
     "procedure_code","place_of_service","billed_amount","allowed_amount","paid_amount","claim_status"];
   var TYPES = {required:"{}", unique:"{}", number:"{}", not_negative:"{}", date:'{"format": "client"}',
@@ -55,90 +31,99 @@ second person approves them. Synthetic data only.</p>
     not_greater_than:'{"field": "billed_amount"}', icd10:"{}", one_of:'{"values": ["paid", "denied"]}',
     length:'{"chars": 5}', between:'{"min": "0", "max": "50000"}'};
   FIELDS.forEach(function (f) { $("b_field").add(new Option(f, f)); });
-  Object.keys(TYPES).forEach(function (t) { $("b_type").add(new Option(t, t)); });
+  Object.keys(TYPES).forEach(function (t) { $("b_type").add(new Option(t.replace(/_/g, " "), t)); });
   $("b_type").onchange = function () { $("b_params").value = TYPES[$("b_type").value]; };
-  function esc(s) { var d = document.createElement("div"); d.textContent = String(s == null ? "" : s); return d.innerHTML; }
-  async function api(path, opts) {
-    opts = opts || {}; opts.headers = Object.assign({Authorization: "Bearer " + token, "Content-Type": "application/json"}, opts.headers || {});
-    var r = await fetch(path, opts); var b = await r.json().catch(function () { return {}; });
-    return {ok: r.ok, status: r.status, body: b};
+  function sev(s) { return s === "blocker" ? "<span class='badge bad'>Blocker</span>" : "<span class='badge warn'>Warning</span>"; }
+  function pct(a, b) { return b ? Math.round(a * 1000 / b) / 10 + "%" : "–"; }
+  function examples(ex) {
+    return (ex || []).map(function (e) {
+      return "row " + e.row + ": " + Object.keys(e.values || {}).map(function (k) { return esc(k) + " <code>" + esc(e.values[k] === "" ? "(blank)" : e.values[k]) + "</code>"; }).join(", ");
+    }).join("<br>");
   }
-  function err(el, res) { el.innerHTML = "<p class='bad'>" + esc(typeof res.body.detail === "string" ? res.body.detail : ("Error " + res.status)) + "</p>"; }
-  function examples(ex) { return (ex || []).map(function (e) { return "row " + e.row + ": " + esc(JSON.stringify(e.values)); }).join("<br>"); }
-  function fid() { return encodeURIComponent($("fid").value.trim()); }
   function rule() {
     var p; try { p = JSON.parse($("b_params").value || "{}"); } catch (e) { p = null; }
     return p && {field: $("b_field").value, type: $("b_type").value, params: p, severity: $("b_sev").value};
   }
-  async function load() {
-    var res = await api("/files/" + fid() + "/rule-results"); if (!res.ok) return err($("out"), res);
-    var h = "<h2>Results by rule</h2><div class='scroll'><table><tr><th>Field</th><th>Rule</th><th>Severity</th><th>Failed rows</th><th>Masked examples</th></tr>";
-    res.body.by_rule.forEach(function (r) {
+  async function load(id) {
+    if (id) { fileId = id; }
+    var f = await App.api("/files/" + encodeURIComponent(fileId)); fileStatus = f.ok ? f.body.status : null;
+    $("run").disabled = ["under_review", "rules_run"].indexOf(fileStatus) < 0;
+    $("run").title = $("run").disabled ? "Rules run on a file that is under review" : "";
+    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/rule-results"); if (!res.ok) return App.err($("out"), res);
+    var rows = res.body.by_rule.slice().sort(function (a, b) { return (b.failed_rows > 0) - (a.failed_rows > 0) || (a.severity > b.severity ? 1 : -1); });
+    if (!rows.length) { $("out").innerHTML = "<div class='note info'>Rules haven't run on this file yet.</div>"; drafts(); return; }
+    var failing = rows.filter(function (r) { return r.failed_rows; }), blockers = failing.filter(function (r) { return r.severity === "blocker"; });
+    var h = "<div class='grid'><div class='metric'><div class='v'>" + App.badge(fileStatus) + "</div><div class='k'>file status</div></div>" +
+      "<div class='metric'><div class='v'>" + rows.length + "</div><div class='k'>rules run (as of " + esc(rows[0].as_of) + ")</div></div>" +
+      "<div class='metric'><div class='v " + (blockers.length ? "bad" : "ok") + "'>" + blockers.length + "</div><div class='k'>blocker rules failed</div></div>" +
+      "<div class='metric'><div class='v " + (failing.length - blockers.length ? "warn" : "ok") + "'>" + (failing.length - blockers.length) + "</div><div class='k'>warnings</div></div></div>";
+    var passed = rows.filter(function (r) { return !r.failed_rows; });
+    h += "<h2>Failing rules</h2>" + (failing.length ? "" : "<p class='ok'>No rule failed.</p>") + "<div class='scroll'" + (failing.length ? "" : " hidden") + "><table><thead><tr><th>Field</th><th>Rule</th><th>Severity</th><th>Failed rows</th><th>Masked examples</th></tr></thead><tbody>";
+    failing.forEach(function (r) {
       var cls = r.failed_rows ? (r.severity === "blocker" ? "bad" : "warn") : "ok";
-      h += "<tr><td>" + esc(r.field) + "</td><td>" + esc(r.text) + " <span class='muted'>v" + r.version + "</span>" + (r.note ? "<br><span class='bad'>" + esc(r.note) + "</span>" : "") +
-        "</td><td>" + esc(r.severity) + "</td><td class='" + cls + "'>" + r.failed_rows + "</td><td>" + examples(r.examples) + "</td></tr>";
+      h += "<tr><td><code>" + esc(r.field) + "</code></td><td>" + esc(r.text) + " <span class='muted'>v" + r.version + "</span>" + (r.note ? "<br><span class='bad'>" + esc(r.note) + "</span>" : "") +
+        "</td><td>" + sev(r.severity) + "</td><td class='" + cls + "'><strong>" + r.failed_rows + "</strong></td><td class='muted'>" + examples(r.examples) + "</td></tr>";
     });
-    h += "</table></div><h2>By column</h2><ul>";
-    Object.keys(res.body.by_field).forEach(function (f) { var c = res.body.by_field[f];
-      h += "<li>" + esc(f) + ": " + c.failed_rows + " failed rows over " + c.rules + " rules" + (c.blockers ? " <span class='bad'>(" + c.blockers + " blocker)</span>" : "") + "</li>"; });
-    $("out").innerHTML = h + "</ul>";
+    h += "</tbody></table></div>";
+    if (passed.length) h += "<details class='card' style='margin-top:12px'><summary>" + passed.length + " rules passed</summary><p>" +
+      passed.map(function (r) { return "<code>" + esc(r.field) + "</code> " + esc(r.text); }).join(" · ") + "</p></details>";
+    $("out").innerHTML = h;
+    drafts();
   }
   async function drafts() {
-    var res = await api("/rules?status=draft"); if (!res.ok) return err($("drafts"), res);
-    if (!res.body.length) { $("drafts").innerHTML = "<p class='muted'>No drafts.</p>"; return; }
-    var h = "<table><tr><th>Rule</th><th>Kind</th><th>Version</th><th></th></tr>";
+    var res = await App.api("/rules?status=draft&file_id=" + encodeURIComponent(fileId)); if (!res.ok) return App.err($("drafts"), res);
+    if (!res.body.length) { $("drafts").innerHTML = "<p class='muted'>No drafts waiting.</p>"; return; }
+    var h = "<div class='scroll'><table><thead><tr><th>Rule</th><th>Source</th><th>On this file</th><th>Decide</th></tr></thead><tbody>";
     res.body.forEach(function (d) {
-      h += "<tr><td>" + esc(d.target_field) + ": " + esc(d.rule_text) + " (" + esc(d.severity) + ")</td><td>" + esc(d.kind) + "</td><td>" + d.version +
-        "</td><td><button data-id='" + d.id + "' data-ok='1'>Approve</button> <button class='secondary' data-id='" + d.id + "' data-ok='0'>Reject</button></td></tr>";
+      var mine = d.created_by === me.id;
+      h += "<tr><td><code>" + esc(d.target_field) + "</code> " + esc(d.rule_text) + " " + sev(d.severity) + " <span class='muted'>v" + d.version + "</span>" +
+        (d.suspicious ? "<div class='note bad' style='margin:8px 0 0'><strong>Suspicious: review carefully.</strong> It would flag more than 20% of rows.</div>" : "") +
+        "</td><td>" + (d.kind === "ai" ? "<span class='badge info'>AI suggestion</span>" : "<span class='badge'>" + esc(d.kind) + "</span>") +
+        "</td><td class='" + (d.suspicious ? "bad" : "") + "'>" + (d.flagged == null ? "–" : "would flag <strong>" + d.flagged.toLocaleString() + "</strong> of " + d.rows.toLocaleString() + " rows (" + pct(d.flagged, d.rows) + ")") +
+        "</td><td><div class='row'><button data-id='" + d.id + "' data-ok='1'" + (mine ? " disabled title='You wrote this draft; someone else must approve it'" : "") + ">Approve</button>" +
+        "<input data-reason='" + d.id + "' placeholder='reason to reject' size='18'><button class='secondary' data-id='" + d.id + "' data-ok='0'>Reject</button></div><div data-msg='" + d.id + "'></div></td></tr>";
     });
-    $("drafts").innerHTML = h + "</table>";
-    $("drafts").querySelectorAll("button").forEach(function (b) { b.onclick = async function () {
-      var ok = b.dataset.ok === "1", reason = ok ? null : prompt("Why reject?");
-      var r = await api("/rules/" + b.dataset.id + "/decision", {method: "POST", body: JSON.stringify({approve: ok, reason: reason})});
-      if (!r.ok) return err($("drafts"), r); drafts(); }; });
+    $("drafts").innerHTML = h + "</tbody></table></div>";
+    $("drafts").querySelectorAll("button[data-id]").forEach(function (b) { b.onclick = async function () {
+      var ok = b.dataset.ok === "1", reason = ok ? null : document.querySelector("[data-reason='" + b.dataset.id + "']").value;
+      var r = await App.api("/rules/" + b.dataset.id + "/decision", {method: "POST", body: JSON.stringify({approve: ok, reason: reason})});
+      if (!r.ok) return App.err(document.querySelector("[data-msg='" + b.dataset.id + "']"), r); drafts(); }; });
   }
-  $("login").onclick = async function () {
-    var r = await fetch("/auth/login", {method: "POST", body: new URLSearchParams({username: $("user").value, password: $("pw").value})});
-    var b = await r.json().catch(function () { return {}; });
-    if (!r.ok) { $("who").textContent = "Sign-in failed"; return; }
-    token = b.access_token; $("who").textContent = "Signed in"; drafts();
-  };
-  $("load").onclick = load;
   $("run").onclick = async function () {
-    var res = await api("/files/" + fid() + "/rules/run", {method: "POST"}); if (!res.ok) return err($("out"), res);
-    await load(); $("out").insertAdjacentHTML("afterbegin", "<p>Next status: <strong>" + esc(res.body.recommended_status) + "</strong> (" +
-      res.body.failing_blockers + " failing blocker rules, as of " + esc(res.body.as_of) + ")</p>");
+    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/rules/run", {method: "POST"}); if (!res.ok) return App.err($("out"), res);
+    await load();
+    $("out").insertAdjacentHTML("afterbegin", "<div class='note info'>Rules run. Next status: " + App.badge(res.body.recommended_status) + " (" + res.body.failing_blockers + " failing blocker rules).</div>");
   };
   $("preview").onclick = async function () {
-    var r = rule(); if (!r) { $("bout").innerHTML = "<p class='bad'>Parameters must be JSON.</p>"; return; }
-    var res = await api("/files/" + fid() + "/rules/preview", {method: "POST", body: JSON.stringify(r)}); if (!res.ok) return err($("bout"), res);
+    var r = rule(); if (!r) { $("bout").innerHTML = "<div class='note bad'>Parameters must be like {\"field\": \"service_date\"}.</div>"; return; }
+    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/rules/preview", {method: "POST", body: JSON.stringify(r)}); if (!res.ok) return App.err($("bout"), res);
     $("bout").innerHTML = "<p><strong>" + esc(res.body.text) + "</strong> would flag " + res.body.flagged + " of " + res.body.rows + " rows" +
-      (res.body.skipped ? " (" + esc(res.body.skipped) + ")" : "") + ".</p><p class='muted'>" + examples(res.body.examples) + "</p>";
+      (res.body.skipped ? " (" + esc(res.body.skipped) + ")" : "") + ".</p>" + (res.body.suspicious ? "<div class='note bad'>Suspicious: review carefully.</div>" : "") + "<p class='muted'>" + examples(res.body.examples) + "</p>";
   };
   $("save").onclick = async function () {
     var r = rule(); if (!r) return; if ($("b_key").value.trim()) r.rule_key = $("b_key").value.trim();
-    var res = await api("/rules", {method: "POST", body: JSON.stringify(r)}); if (!res.ok) return err($("bout"), res);
-    $("bout").innerHTML = "<p class='ok'>Saved as draft v" + res.body.version + ". Someone else must approve it.</p>"; drafts();
+    var res = await App.api("/rules", {method: "POST", body: JSON.stringify(r)}); if (!res.ok) return App.err($("bout"), res);
+    $("bout").innerHTML = "<div class='note ok'>Saved as draft v" + res.body.version + ". Someone else must approve it.</div>"; drafts();
   };
   $("suggest").onclick = async function () {
-    $("out").innerHTML = "<p class='muted'>Asking the model (free tiers can take a while)…</p>";
-    var res = await api("/files/" + fid() + "/rule-suggestions", {method: "POST", body: "{}"}); if (!res.ok) return err($("out"), res);
-    var h = "<h2>Suggested rules</h2>" + (res.body.error ? "<p class='warn'>" + esc(res.body.error) + "</p>" : "") +
+    $("out").innerHTML = "<div class='note info'>Asking the model about this file's masked profile (free tiers can take a while)…</div>";
+    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/rule-suggestions", {method: "POST", body: "{}"}); if (!res.ok) return App.err($("out"), res);
+    var h = "<h2>Suggested rules</h2>" + (res.body.error ? "<div class='note warn'>" + esc(res.body.error) + "</div>" : "") +
       (res.body.hidden_duplicates ? "<p class='muted'>" + res.body.hidden_duplicates + " exact duplicate(s) of existing rules hidden.</p>" : "") +
-      "<table><tr><th>Rule</th><th>Would flag</th><th>Why</th><th></th></tr>";
+      "<div class='scroll'><table><thead><tr><th>Rule</th><th>Would flag</th><th>Why</th><th></th></tr></thead><tbody>";
     res.body.suggestions.forEach(function (s, i) {
-      h += "<tr><td>" + esc(s.field) + ": " + esc(s.text) + " (" + esc(s.severity) + ")" +
+      h += "<tr><td><code>" + esc(s.field) + "</code> " + esc(s.text) + " " + sev(s.severity) +
         (s.variant ? " <span class='muted'>same check as an existing rule, different severity</span>" : "") +
-        (s.suspicious ? "<br><span class='bad'><strong>" + esc(s.warning) + "</strong>: flags more than 20% of rows</span>" : "") +
-        "</td><td class='" + (s.suspicious ? "bad" : "") + "'>" + s.flagged + " of " + s.rows + "</td><td>" + esc(s.reason) +
+        (s.suspicious ? "<div class='note bad' style='margin:8px 0 0'><strong>Suspicious: review carefully.</strong> It would flag more than 20% of rows.</div>" : "") +
+        "</td><td class='" + (s.suspicious ? "bad" : "") + "'>" + s.flagged + " of " + s.rows + "</td><td class='muted'>" + esc(s.reason) +
         "</td><td><button data-i='" + i + "'>Accept as draft</button></td></tr>";
     });
-    $("out").innerHTML = h + "</table>";
+    $("out").innerHTML = h + "</tbody></table></div>";
     $("out").querySelectorAll("button[data-i]").forEach(function (b) { b.onclick = async function () {
       var s = res.body.suggestions[+b.dataset.i];
-      var r = await api("/rules", {method: "POST", body: JSON.stringify({field: s.field, type: s.type, params: s.params, severity: s.severity, kind: "ai", model: res.body.model})});
-      b.outerHTML = r.ok ? "<span class='ok'>draft saved</span>" : "<span class='bad'>" + esc(r.body.detail || r.status) + "</span>"; drafts(); }; });
+      var r = await App.api("/rules", {method: "POST", body: JSON.stringify({field: s.field, type: s.type, params: s.params, severity: s.severity, kind: "ai", model: res.body.model})});
+      b.outerHTML = r.ok ? "<span class='badge ok'>Draft saved</span>" : "<span class='bad'>" + esc(App.message(r)) + "</span>"; drafts(); }; });
   };
-  var q = new URLSearchParams(location.search).get("file"); if (q) $("fid").value = q;
-})();
+  App.filePicker($("pick"), ["issues_sent", "rules_run", "under_review"], load);
+});
 </script></body></html>
