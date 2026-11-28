@@ -142,6 +142,7 @@ def suggestions(files: Sequence[FileData], aliases: Sequence[str], *, refresh: b
     report: dict[str, Any] = {}
     for alias in aliases:
         per_client: dict[int, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+        unverified_rules: dict[str, int] = defaultdict(int)
         for f in files:
             res = suggest(profile(f.masked), d, existing, alias=alias, gateway=gw, cache=cache,
                           source=f.path)  # fmt: skip
@@ -167,6 +168,9 @@ def suggestions(files: Sequence[FileData], aliases: Sequence[str], *, refresh: b
                         c["false_positives"] += 1
                     else:
                         c["unverified"] += 1
+                        unverified_rules[
+                            f"client {f.client}: {o.rule.field} {o.rule.text(f.ctx.date_format)}"
+                        ] += 1
             c["keyed_cells"] += len(keyed)
             c["keyed_cells_caught"] += len(caught)
         rows = {}
@@ -175,7 +179,11 @@ def suggestions(files: Sequence[FileData], aliases: Sequence[str], *, refresh: b
             rows[str(client)] = {**c, "precision": round(c["hits"] / judged, 4) if judged else None,
                                  "recall": round(c["keyed_cells_caught"] / c["keyed_cells"], 4)
                                  if c["keyed_cells"] else None}  # fmt: skip
-        report[alias] = rows
+        top = sorted(unverified_rules.items(), key=lambda kv: -kv[1])[:8]
+        report[alias] = {
+            "clients": rows,
+            "top_unverified": [{"rule": k, "cells": v} for k, v in top],
+        }
     return report
 
 
@@ -208,7 +216,8 @@ def render(report: dict[str, Any]) -> str:
            "cells.", ""]  # fmt: skip
     if report.get("pending"):
         out += [f"**Pending:** {'; '.join(report['pending'])}.", ""]
-    for alias, rows in report["suggestions"].items():
+    for alias, data in report["suggestions"].items():
+        rows = data["clients"]
         out += [f"### {alias}", "",
                 "| Client | Proposed | Invalid | Duplicates | New rules | Hits | False positives "
                 "| Unverified | Precision | Recall | Model errors |",
@@ -219,6 +228,14 @@ def render(report: dict[str, Any]) -> str:
                        f"{c.get('false_positives', 0)} | {c.get('unverified', 0)} | "
                        f"{_pct(c['precision'])} | {_pct(c['recall'])} | "
                        f"{c.get('model_errors', 0)} |")  # fmt: skip
+        if data["top_unverified"]:
+            out += [
+                "",
+                "Largest *unverified* flags (a new rule the keys can't judge; an analyst "
+                "must: a rule that flags almost every row is usually wrong):",
+                "",
+            ]
+            out += [f"- {u['rule']}: {u['cells']} cells" for u in data["top_unverified"]]
         out.append("")
     return "\n".join(out)
 
@@ -228,11 +245,17 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - CLI over t
     parser.add_argument("--alias", action="append", default=None)
     parser.add_argument("--refresh", action="store_true")
     parser.add_argument("--pending", action="append")
+    parser.add_argument(
+        "--no-wait",
+        action="store_true",
+        help="don't wait out rate limits (e.g. a used-up daily quota)",
+    )
     args = parser.parse_args(argv)
     files = load_files()
+    gateway = PacedGateway(waits=()) if args.no_wait else None
     report = {"agreement": agreement(files), "performance": performance(files),
               "suggestions": suggestions(files, args.alias or ["groq-oss", "gemini-35-flash-lite"],
-                                         refresh=args.refresh),
+                                         refresh=args.refresh, gateway=gateway),
               "pending": args.pending or []}  # fmt: skip
     RESULTS_JSON.write_text(json.dumps(report, indent=1, default=str) + "\n", "utf-8")
     RESULTS_MD.write_text(render(report), "utf-8")

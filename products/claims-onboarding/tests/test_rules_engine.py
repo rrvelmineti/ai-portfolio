@@ -274,7 +274,8 @@ def test_suggestion_scoring_splits_hits_false_positives_and_unverified(
 ) -> None:
     monkeypatch.setattr(rules_eval, "CACHE_PATH", tmp_path / "cache.json")
     report = rules_eval.suggestions(files[:2], ["fake"], gateway=FakeModel(PROPOSALS))
-    c = report["fake"]["1"]
+    c = report["fake"]["clients"]["1"]
+    assert all("cells" in u for u in report["fake"]["top_unverified"])
     assert c["files"] == 2 and c["invalid"] == 2 and c["duplicates"] == 4
     assert c["new_rules"] == 4  # two new rules per file (the length rule repeats a built-in)
     assert c["hits"] + c["false_positives"] + c["unverified"] > 0
