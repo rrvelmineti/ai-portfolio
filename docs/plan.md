@@ -93,7 +93,7 @@ on the shared platform. Synthetic claims data only.
        approvals feed retrieval (ADRs 0013, 0014; results in
        `products/claims-onboarding/docs/mapping-results.md`)
   6. **Rules:** built-in claims rule library (ported from the old engine and its 52-error
-     answer key) + no-code rule builder with AI-suggested rules — **In review** (PR open)
+     answer key) + no-code rule builder with AI-suggested rules — **Done**
      - Engine agrees with all 26 answer keys; as-of = received date; four-eyes builder;
        AI suggestions scored as hits / false positives / unverified (ADR 0015)
   7. **Integrations:** issue letters, Slack webhook, HubSpot free CRM sync, an automation

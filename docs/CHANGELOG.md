@@ -5,6 +5,23 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed — Phase 6 follow-ups
+- **AI rule suggestions:**
+  - exact duplicates of existing rules are hidden (counted); same-check,
+    different-severity proposals show as variants;
+  - a suggestion that would flag more than 20% of rows is marked **"suspicious: review
+    carefully"** in the API, `/ui/rules` and the results doc;
+  - the results doc lists tokens per file (Groq about 4.4k and Gemini Flash-Lite about
+    2.4k per rules call).
+- **Demo:**
+  - the `demo-free` alias is now **Gemini 3.5 Flash-Lite first, Groq `gpt-oss-120b`
+    fallback**;
+  - new **daily token budget per provider** (Gemini 500k, Groq 180k, env-overridable),
+    checked before each call, so visitors see "Demo limit reached" instead of a
+    provider's HTTP 429;
+  - a provider out of budget or failing falls back to the next.
+- `docs/plan.md`: Phase 6 Done.
+
 ### Added — Claims Onboarding, Spec 1 Phase 6: rules (ADR 0015)
 - **Rules engine** (`claims_onboarding.rules`):
   - structured rules with the old engine's plain-language phrases in both directions;
