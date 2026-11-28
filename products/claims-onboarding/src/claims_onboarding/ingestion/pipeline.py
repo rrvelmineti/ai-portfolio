@@ -27,7 +27,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from ai_platform_auth import Conflict, NotFound, TenantScope, User, audit
-from sqlalchemy import delete, insert, select
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.orm import Session
 
 from claims_onboarding import service
@@ -51,6 +51,7 @@ from claims_onboarding.models import (
     Intake,
     IntakeStatus,
 )
+from claims_onboarding.privacy import service as privacy
 
 
 @dataclass(frozen=True)
@@ -198,7 +199,11 @@ def ingest(
             previous_file_id=previous_file_id,
         )
         file.intake_id, file.storage_key, file.wrapped_key = intake.id, storage_key, wrapped
-        report = _store_rows(session, scope, file, parsed, data_key, ing.hash_keys)
+        masked, privacy_report = privacy.mask_rows(
+            scope, file.id, parsed.headers, parsed.rows, client.pii_overrides, ing.hash_keys
+        )
+        report = _store_rows(session, scope, file, parsed, data_key, ing.hash_keys, masked)
+        privacy.save_report(session, scope, actor, file, privacy_report)
         report.update(
             {
                 "status": "accepted",
@@ -235,15 +240,18 @@ def _store_rows(
     parsed: Parsed,
     data_key: DataKey,
     hash_keys: HashKeys,
+    masked: Sequence[Sequence[str]],
 ) -> dict[str, Any]:
-    """Encrypt and insert every row; return the report (no values, positions only)."""
+    """Encrypt and insert every row with its masked copy; return the report (no values,
+    positions only)."""
     hasher = hash_keys.current
     hashes = [hasher.row(scope.tenant_id, cells) for cells in parsed.rows]
     first_seen: dict[str, int] = {}
     duplicates: list[dict[str, int]] = []
     blank = set(parsed.blank_rows)
     records = []
-    for n, (cells, line, h) in enumerate(zip(parsed.rows, parsed.lines, hashes, strict=True), 1):
+    rows = zip(parsed.rows, parsed.lines, hashes, masked, strict=True)
+    for n, (cells, line, h, masked_cells) in enumerate(rows, 1):
         duplicate_of = first_seen.get(h) if n not in blank else None
         if duplicate_of is not None:
             duplicates.append({"row": n, "line": line, "duplicate_of": duplicate_of})
@@ -257,6 +265,7 @@ def _store_rows(
                 "row_number": n,
                 "line": line,
                 "data": data_key.encrypt_row(cells),
+                "masked": list(masked_cells),
                 "row_hash": h,
                 "hash_key": hasher.key_id,
                 "blank": n in blank,
@@ -379,6 +388,9 @@ def reparse(
         raise Conflict(
             "the file can't be parsed with these settings: " + "; ".join(exc.problems)
         ) from None
+    # the database's delete guard (migration 0003) checks this tenant setting and the
+    # file's status; SET LOCAL, so it ends with the transaction
+    session.execute(select(func.set_config("claims.tenant_id", str(scope.tenant_id), True)))
     session.execute(
         delete(FileRow).where(FileRow.tenant_id == scope.tenant_id, FileRow.file_id == file.id)
     )
@@ -394,7 +406,11 @@ def reparse(
         for i, h in enumerate(parsed.headers)
     )
     file.row_count = len(parsed.rows)
-    report = _store_rows(session, scope, file, parsed, data_key, ing.hash_keys)
+    masked, privacy_report = privacy.mask_rows(
+        scope, file.id, parsed.headers, parsed.rows, client.pii_overrides, ing.hash_keys
+    )
+    report = _store_rows(session, scope, file, parsed, data_key, ing.hash_keys, masked)
+    privacy.save_report(session, scope, actor, file, privacy_report)
     report.update(
         {
             "status": "accepted",

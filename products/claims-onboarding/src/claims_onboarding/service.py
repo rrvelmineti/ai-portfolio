@@ -32,6 +32,7 @@ from claims_onboarding.models import (
     FileStatus,
     GoLiveSignoff,
     MappingStatus,
+    PrivacyReport,
     RuleDefinition,
     RuleKind,
     RuleResult,
@@ -219,7 +220,13 @@ def _set_status(session: Session, scope: TenantScope, actor: User, file: ClaimsF
 
 def _check_guards(session: Session, scope: TenantScope, file: ClaimsFile,
                   target: FileStatus) -> None:  # fmt: skip
-    if target == FileStatus.RULES_RUN:
+    if target == FileStatus.MASKED:
+        report = session.scalar(scope.apply(select(PrivacyReport.id), PrivacyReport).where(
+            PrivacyReport.file_id == file.id))  # fmt: skip
+        if report is None:
+            raise GuardFailed("this file has no privacy report: it must be masked before it "
+                              "can move to masked")  # fmt: skip
+    elif target == FileStatus.RULES_RUN:
         rows = session.execute(
             select(ColumnMapping.status, func.count())
             .where(ColumnMapping.tenant_id == scope.tenant_id, ColumnMapping.file_id == file.id)

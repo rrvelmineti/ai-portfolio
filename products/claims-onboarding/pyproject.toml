@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "ai-platform-auth",
     "ai-platform-common",
+    "ai-platform-gateway",
     "ai-platform-guardrails",
     "ai-platform-observability",
     "alembic==1.20.1",
@@ -29,5 +30,6 @@ packages = ["src/claims_onboarding"]
 [tool.uv.sources]
 ai-platform-auth = { workspace = true }
 ai-platform-common = { workspace = true }
+ai-platform-gateway = { workspace = true }
 ai-platform-guardrails = { workspace = true }
 ai-platform-observability = { workspace = true }

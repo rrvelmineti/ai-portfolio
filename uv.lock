@@ -556,6 +556,7 @@ source = { editable = "products/claims-onboarding" }
 dependencies = [
     { name = "ai-platform-auth" },
     { name = "ai-platform-common" },
+    { name = "ai-platform-gateway" },
     { name = "ai-platform-guardrails" },
     { name = "ai-platform-observability" },
     { name = "alembic" },
@@ -573,6 +574,7 @@ dependencies = [
 requires-dist = [
     { name = "ai-platform-auth", editable = "core/auth" },
     { name = "ai-platform-common", editable = "core/common" },
+    { name = "ai-platform-gateway", editable = "core/gateway" },
     { name = "ai-platform-guardrails", editable = "core/guardrails" },
     { name = "ai-platform-observability", editable = "core/observability" },
     { name = "alembic", specifier = "==1.20.1" },

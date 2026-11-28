@@ -87,7 +87,10 @@ def test_accepted_file_is_stored_encrypted_with_encrypted_rows(
         ["C1", SENTINEL, "10.00"],
     ]
     assert [r.line for r in rows] == [2, 3, 4] and [r.duplicate_of for r in rows] == [None, None, 1]
-    assert all(r.masked is None for r in rows)  # Phase 4 fills it
+    masked = [r.masked or [] for r in rows]  # Phase 4: masked copies, names replaced
+    assert masked[0] == masked[2] and masked[0][1] != SENTINEL
+    assert len(masked[0][1]) == len(SENTINEL) and masked[0][2] == "10.00"
+    assert masked[1][1] != "Ana Ruiz"
     plain = hashlib.sha256(canonical_row(["C1", SENTINEL, "10.00"])).hexdigest()
     assert rows[0].row_hash != plain and rows[0].hash_key == ingestion.hash_keys.current.key_id
     headers = session.scalars(
@@ -104,7 +107,11 @@ def test_accepted_file_is_stored_encrypted_with_encrypted_rows(
         "row_count": 3,
         "totals": [{"column": "Billed", "footer": "20.00", "computed": "20.00", "matches": True}],
     }
-    assert _actions(session, org_a)[-2:] == ["claims.file.registered", "claims.intake.accepted"]
+    assert _actions(session, org_a)[-3:] == [
+        "claims.file.registered",
+        "claims.privacy.masked",
+        "claims.intake.accepted",
+    ]
 
 
 def test_raw_values_never_reach_text_columns_audit_or_logs(
