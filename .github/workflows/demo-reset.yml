@@ -1,6 +1,7 @@
 # Nightly reset of the public demo (ADR 0008): removes visitors' changes, restores the
 # seeded guests, prunes demo-tenant audit rows older than 7 days (owner-only retention)
-# and writes a demo.reset audit row. Today's and the month's AI-usage counters are kept.
+# and writes a demo.reset audit row, then rebuilds the claims walkthrough story. Today's
+# and the month's AI-usage counters are kept.
 #
 # DISABLED until a host is chosen: runs only when the repository variable
 # DEMO_RESET_ENABLED is "true".
@@ -42,6 +43,18 @@ jobs:
           DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
           DEMO_REVIEWER_PASSWORD: ${{ secrets.DEMO_REVIEWER_PASSWORD }}
         run: uv run --no-dev python scripts/reset_demo.py
+
+      # The hosted claims app's walkthrough story (render.yaml): reset_demo reseeds the
+      # claims tenant with metadata-only files; this clears that and seeds the story again.
+      - name: Rebuild the claims walkthrough story (owner role)
+        env:
+          DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+          CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
+          CLAIMS_HASH_KEYS: ${{ secrets.CLAIMS_HASH_KEYS }}
+          CLAIMS_STORAGE: local
+          CLAIMS_STORAGE_DIR: ${{ runner.temp }}/claims-store
+          CLAIMS_FREE_TEXT: mask
+        run: uv run --no-dev python scripts/seed_walkthrough.py --reset
 
       # Raw-file retention (ADR 0011). Only once a hosted object store is configured:
       # without one there is nothing to purge, and a runner's disk isn't the store.

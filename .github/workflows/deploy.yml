@@ -3,13 +3,15 @@
 # DISABLED until a host is chosen: runs only when the repository variable
 # DEPLOY_ENABLED is "true". Pull requests never deploy (this only follows CI on main).
 #
-# Steps: migrate + bootstrap the app role + seed guests (OWNER credentials, which exist
-# only as Actions secrets) -> move the `deploy` branch to the tested commit (the host
-# builds from that branch) -> smoke-check /readyz, a guest login and one guarded AI call
-# -> on failure, move `deploy` back to the previous commit.
+# The host is Render (render.yaml): it builds the claims onboarding app, light profile,
+# from the `deploy` branch. Steps: migrate + bootstrap the app role + seed guests and the
+# walkthrough story (OWNER credentials, which exist only as Actions secrets; Render's free
+# plan has no pre-deploy step) -> move the `deploy` branch to the tested commit -> smoke-
+# check /readyz, a guest login and the light /summary -> on failure, move `deploy` back.
 #
 # Secrets: NEON_OWNER_DATABASE_URL, APP_DB_PASSWORD, DEMO_ADMIN_PASSWORD,
-#          DEMO_ANALYST_PASSWORD, DEMO_VIEWER_PASSWORD, DEMO_REVIEWER_PASSWORD
+#          DEMO_ANALYST_PASSWORD, DEMO_VIEWER_PASSWORD, DEMO_REVIEWER_PASSWORD,
+#          CLAIMS_FILE_KEYS, CLAIMS_HASH_KEYS (the same values as on Render)
 # Variables: DEPLOY_ENABLED, DEMO_BASE_URL
 name: Deploy demo
 
@@ -61,10 +63,17 @@ jobs:
           DEMO_ANALYST_PASSWORD: ${{ secrets.DEMO_ANALYST_PASSWORD }}
           DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
           DEMO_REVIEWER_PASSWORD: ${{ secrets.DEMO_REVIEWER_PASSWORD }}
+          CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
+          CLAIMS_HASH_KEYS: ${{ secrets.CLAIMS_HASH_KEYS }}
+          # the story's raw files land on the runner and are discarded; their parsed rows
+          # stay encrypted in Neon (the hosted raw store is still open, ADR 0011)
+          CLAIMS_STORAGE: local
+          CLAIMS_STORAGE_DIR: ${{ runner.temp }}/claims-store
+          CLAIMS_FREE_TEXT: mask
         run: |
           uv run --no-dev python scripts/migrate_and_bootstrap.py
           uv run --no-dev python scripts/seed_demo.py --reset-passwords
-          uv run --no-dev python -m claims_onboarding.synthetic seed
+          uv run --no-dev python scripts/seed_walkthrough.py
 
       - name: Move the deploy branch to this commit
         id: move
@@ -78,9 +87,10 @@ jobs:
         env:
           DEMO_BASE_URL: ${{ vars.DEMO_BASE_URL }}
           DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
-        run: |
-          sleep 90   # let the host pick up the new commit before polling /readyz
-          uv run --no-dev python scripts/smoke_check.py
+          SMOKE_APP: claims
+          EXPECTED_COMMIT: ${{ env.SHA }}   # Render reports RENDER_GIT_COMMIT via /summary
+          SMOKE_TIMEOUT_S: "1200"           # a Docker build on the free plan takes minutes
+        run: uv run --no-dev python scripts/smoke_check.py
 
       - name: Roll back on failure
         if: failure() && steps.move.outputs.prev != ''

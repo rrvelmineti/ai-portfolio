@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Light vs full · Claims onboarding</title>
+<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main>
+<h1>Light vs full profile</h1>
+<p class="lead">The hosted demo runs the <strong>light</strong> profile so it fits a free 512 MB
+host: local models are replaced by API calls and a smaller NLP model. The same code runs both.
+Synthetic data; measured 2026-11-28/29. Method and caveats:
+<code>docs/deploy-profiles.md</code> in the repository.</p>
+<div class="scroll"><table>
+<thead><tr><th>What</th><th>Full (local)</th><th>Light (this demo)</th></tr></thead>
+<tbody>
+<tr><td>Peak memory, whole demo click path (512 MB limit)</td><td>out of memory (1.89 GB unlimited)</td><td>349 MB</td></tr>
+<tr><td>Mapping, held-out clients: accuracy on suggested</td><td>100%</td><td>100%</td></tr>
+<tr><td>Mapping, held-out clients: wrong-confident</td><td>0</td><td>0</td></tr>
+<tr><td>Mapping, held-out clients: abstained</td><td>3.1%</td><td>1.0%</td></tr>
+<tr><td>Prompt injection detected, unseen held-out set</td><td>29/40</td><td><strong>22/40</strong></td></tr>
+<tr><td>Prompt injection detected, public deepset test set</td><td>24/60</td><td>26/60</td></tr>
+<tr><td>Harmless messages blocked, unseen held-out set</td><td>2/40</td><td><strong>5/40</strong></td></tr>
+<tr><td>Names found by PII masking (PERSON recall), unseen held-out set</td><td>78.9%</td><td><strong>73.7%</strong></td></tr>
+<tr><td>Names found, development set (target 95%)</td><td>97.8%</td><td>95.6%</td></tr>
+<tr><td>Free-text columns in claims files</td><td>scanned, identifiers replaced</td><td>masked entirely</td></tr>
+</tbody></table></div>
+<p class="muted">Mapping uses local e5-small embeddings in full and Gemini embeddings in light; the
+confidence calibration was fitted on e5 and not refit. Injection's second layer is a local
+classifier in full and an LLM classifier on every chat message in light; those extra calls count
+against the demo's daily limits.</p>
+<p><a href="/ui">← Home</a></p>
+</main><script src="/ui/static/app.js"></script><script>App.publicPage();</script></body></html>

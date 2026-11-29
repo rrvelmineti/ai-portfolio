@@ -192,7 +192,9 @@ def suggest(context: dict[str, Any], dictionary: Dictionary, *, alias: str = DEF
     try:
         out = (gateway or get_gateway()).complete(
             prompt, alias, system=system, response_schema=MappingAnswer, max_tokens=4096,
-            temperature=0.0, timeout_s=90, metadata={"purpose": "claims_mapping"},
+            temperature=0.0, timeout_s=90,
+            # the line outside the fence is our own fixed instruction (ADR 0008, light)
+            metadata={"purpose": "claims_mapping", "trusted_instructions": True},
         )  # fmt: skip
     except GatewayError as exc:
         result.error = f"{type(exc).__name__}: {str(exc)[:200]}"

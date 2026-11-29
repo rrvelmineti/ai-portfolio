@@ -25,10 +25,10 @@ from sqlalchemy.orm import Session
 
 from claims_onboarding import service
 from claims_onboarding.mapping import llm as llm_module
-from claims_onboarding.mapping.embed import Embedder, get_embedder
+from claims_onboarding.mapping.embed import Embedder, GatewayEmbedder, get_embedder
 from claims_onboarding.mapping.pipeline import ALL_SIGNALS, PipelineResult
 from claims_onboarding.mapping.pipeline import run as run_pipeline
-from claims_onboarding.mapping.retrieval import UNMAPPED, Hit, field_examples
+from claims_onboarding.mapping.retrieval import UNMAPPED, Example, Hit, field_examples
 from claims_onboarding.models import (
     ClaimsFile,
     ColumnMapping,
@@ -40,14 +40,31 @@ from claims_onboarding.models import (
 from claims_onboarding.privacy.service import build_model_context
 from claims_onboarding.synthetic.dictionary import Dictionary, load_dictionary
 
+_FIELD_CACHE: dict[tuple[str, int], list[Example]] = {}
+
 
 class PgIndex:
     """Dictionary fields in memory; this tenant's approved examples in pgvector."""
 
     def __init__(self, session: Session, scope: TenantScope, dictionary: Dictionary,
                  embedder: Embedder) -> None:  # fmt: skip
-        self.session, self.scope = session, scope
-        self.fields = field_examples(dictionary, embedder)
+        self.session, self.scope, self.embedder = session, scope, embedder
+        self.dictionary = dictionary
+        self._fields: list[Example] | None = None
+
+    @property
+    def fields(self) -> list[Example]:
+        """Dictionary fields, embedded on first search (inside the pipeline's guarded
+        retrieval step). With the gateway embedder they're embedded once per process."""
+        if self._fields is None:
+            if not isinstance(self.embedder, GatewayEmbedder):
+                self._fields = field_examples(self.dictionary, self.embedder)
+            else:
+                key = (self.embedder.name, self.dictionary.version)
+                if key not in _FIELD_CACHE:
+                    _FIELD_CACHE[key] = field_examples(self.dictionary, self.embedder)
+                self._fields = _FIELD_CACHE[key]
+        return self._fields
 
     def search(self, vector: Sequence[float], kind: str, k: int) -> list[Hit]:
         if kind == "field":
@@ -57,9 +74,9 @@ class PgIndex:
         literal = "[" + ",".join(f"{x:.7g}" for x in vector) + "]"
         rows = self.session.execute(
             text("SELECT target, text, 1 - (embedding <=> CAST(:v AS vector)) AS similarity "
-                 "FROM claims.mapping_examples WHERE tenant_id = :t "
+                 "FROM claims.mapping_examples WHERE tenant_id = :t AND embedder = :e "
                  "ORDER BY embedding <=> CAST(:v AS vector) LIMIT :k"),
-            {"v": literal, "t": self.scope.tenant_id, "k": k},
+            {"v": literal, "t": self.scope.tenant_id, "e": self.embedder.name[:100], "k": k},
         ).all()  # fmt: skip
         return [Hit("approved", r.target, r.text, float(r.similarity)) for r in rows]
 

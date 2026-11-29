@@ -112,6 +112,17 @@ against development clients 1–10, and the held-out set was then re-measured.
   - **suggest** when P ≥ 0.5 and the runner-up is at least 0.15 behind;
   - otherwise **abstain** or **ambiguous**: candidates are shown but nothing is suggested.
 - **Reason:** each signal contributes a short reason. It never contains values.
+- **The light deployment profile (added 2026-11-29, ADR 0008):** retrieval there uses
+  Gemini embeddings (`gemini-embedding-2` at 384 dims) instead of e5-small.
+  - **The calibration was not refit:** the hosted demo uses the weights fitted on e5
+    similarities, which are distributed differently.
+  - **The re-run (light):** clients 1–13 with the same cached model answers.
+    - Held out: accuracy on suggested columns 100%, **0 wrong-confident**, abstentions 1.0%
+      (e5: 3.1%), fields found 98.7% (e5: 96.2%).
+    - Development: identical.
+  - **A refit** on clients 1–10 with Gemini similarities is the right step before relying
+    on the light profile's confidences beyond the demo.
+  - Results: `products/claims-onboarding/docs/mapping-results-light.md`.
 
 ### Prompt injection in headers
 

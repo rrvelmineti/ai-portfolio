@@ -13,6 +13,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from ai_platform_gateway.errors import GatewayError
+
 from claims_onboarding.mapping import heuristics
 from claims_onboarding.mapping import llm as llm_module
 from claims_onboarding.mapping.combine import (
@@ -60,6 +62,7 @@ class Collected:
     llm: LlmResult | None
     texts: list[str]
     timings_ms: dict[str, float]
+    retrieval_error: str | None = None
 
 
 def collect(
@@ -87,12 +90,20 @@ def collect(
     timings["heuristics"] = _ms(t0)
 
     retrievals: list[Any] = [None] * len(headers)
+    retrieval_error: str | None = None
     if "retrieval" in signals:
         if index is None or embedder is None:
             raise ValueError("retrieval needs an index and an embedder")
         t0 = time.perf_counter()
-        vectors = embedder.embed(texts, "query")
-        retrievals = [retrieve(index, v, targets) for v in vectors]
+        try:
+            vectors = embedder.embed(texts, "query")
+            retrievals = [retrieve(index, v, targets) for v in vectors]
+        except GatewayError as exc:
+            # A remote embedder (the light profile's Gemini) is down or rate-limited: like a
+            # failed model call, decide with the other signals. A local model that's
+            # missing or tampered with still fails closed (ModelUnavailable isn't caught).
+            retrieval_error = type(exc).__name__
+            retrievals = [None] * len(headers)
         timings["retrieval"] = _ms(t0)
 
     result = llm_result
@@ -106,8 +117,11 @@ def collect(
     active = list(signals)
     if "llm" in active and (result is None or result.error):
         active.remove("llm")  # the call failed: decide with the other signals
+    if retrieval_error is not None:
+        active.remove("retrieval")
     sigs = [ColumnSignals(heur[i], retrievals[i], votes.get(i)) for i in range(len(headers))]
-    return Collected(headers, targets, sigs, active, withheld, result, texts, timings)
+    return Collected(headers, targets, sigs, active, withheld, result, texts, timings,
+                     retrieval_error)  # fmt: skip
 
 
 def decide(c: Collected, alias: str, weights: dict[str, float] | None = None) -> PipelineResult:
@@ -121,6 +135,8 @@ def decide(c: Collected, alias: str, weights: dict[str, float] | None = None) ->
             s.reason = explain(s, sig.heuristic, sig.vote, sig.retrieval)
     if c.llm is not None and c.llm.error:
         config += " (model call failed)"
+    if c.retrieval_error:
+        config += " (retrieval unavailable)"
     return PipelineResult(config, suggestions, c.llm, c.timings_ms, c.texts)
 
 

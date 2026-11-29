@@ -66,6 +66,16 @@
     var content = Array.prototype.slice.call(main.children);
     content.forEach(function (c) { if (!c.classList.contains("keep")) c.hidden = true; });
     main.appendChild(box);
+    fetch("/ui/guests").then(function (r) { return r.ok ? r.json() : []; }).then(function (gs) {
+      if (!gs.length) return;
+      var h = "<p class='muted'>Guest logins on this demo (reset nightly; the manager account isn't public):</p><table>";
+      gs.forEach(function (g, i) {
+        h += "<tr><td><code>" + esc(g.username) + "</code></td><td>" + esc(g.role) + "</td><td><code>" + esc(g.password) +
+          "</code></td><td><button type='button' class='secondary' data-g='" + i + "'>Use</button></td></tr>"; });
+      var div = document.createElement("div"); div.innerHTML = h + "</table>"; box.appendChild(div);
+      div.querySelectorAll("button[data-g]").forEach(function (b) { b.onclick = function () {
+        var g = gs[+b.dataset.g]; $("app-user").value = g.username; $("app-pw").value = g.password; }; });
+    }).catch(function () { /* no guests: local demo */ });
     $("app-login").onsubmit = async function (ev) {
       ev.preventDefault();
       var r = await fetch("/auth/login", {method: "POST", body: new URLSearchParams({username: $("app-user").value.trim(), password: $("app-pw").value})});
@@ -113,6 +123,9 @@
     onchange(chosen);
   }
 
-  window.App = {api: api, esc: esc, err: err, message: message, badge: badge, ready: ready,
+  /* A page anyone may read (no sign-in): just the header. */
+  async function publicPage() { await whoami(); header(); }
+
+  window.App = {api: api, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
     filePicker: filePicker, clientMap: clientMap, me: function () { return me; }};
 })();

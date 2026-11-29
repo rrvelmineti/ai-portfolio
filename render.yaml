@@ -1,0 +1,79 @@
+# Render Blueprint: the hosted claims onboarding demo (ADR 0008).
+#
+# - Free plan (512 MB, sleeps after 15 minutes without traffic, about a minute to wake).
+#   Nothing here can bill: there's no card on the account.
+# - Built from this repository's Dockerfile in the **light** profile: RUNTIME_PROFILE below
+#   is passed to the build as a Docker build arg. No local models; Gemini embeddings and
+#   the LLM injection classifier run through the gateway; spaCy en_core_web_sm. What that
+#   changes, measured: docs/deploy-profiles.md.
+# - Builds from the `deploy` branch, which .github/workflows/deploy.yml moves to a commit
+#   only after CI passed, the database was migrated and seeded (owner role, from Actions:
+#   Render's free plan has no pre-deploy step), and then smoke-checks it (rollback on
+#   failure).
+# - Database: Neon (free), connected as the restricted app role. No Render Postgres.
+# - Secrets are `sync: false`: Render asks for them once, in the dashboard, when the
+#   Blueprint is created. Never put a value here.
+services:
+  - type: web
+    name: claims-onboarding-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: deploy
+    autoDeployTrigger: commit
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: >-
+      sh -c 'exec uvicorn --factory claims_onboarding.app:create_app
+      --host 0.0.0.0 --port "$PORT" --log-level warning --no-access-log'
+    healthCheckPath: /healthz
+    envVars:
+      # ---- the light profile (plain settings, not secrets)
+      - key: RUNTIME_PROFILE      # Docker build arg: en_core_web_sm, no local models
+        value: light
+      - key: DEPLOY_PROFILE       # the home screen says "light" and shows light results
+        value: light
+      - key: MAPPING_EMBEDDER
+        value: gemini
+      - key: GUARD_ML_CLASSIFIER
+        value: "false"
+      - key: GUARD_LLM_CLASSIFIER
+        value: "true"
+      - key: GUARD_LLM_CLASSIFIER_SCOPE
+        value: all
+      - key: GUARD_LLM_CLASSIFIER_MODEL
+        value: demo-free
+      - key: GUARDRAILS_SPACY_MODEL
+        value: en_core_web_sm
+      - key: CLAIMS_FREE_TEXT
+        value: mask
+      # ---- the public demo: every AI call capped (calls and tokens per day)
+      - key: APP_ENV
+        value: demo
+      - key: DEMO_AI_CAPS
+        value: "true"
+      # ---- raw uploads: the free plan has no disk, so /tmp (lost on restart; parsed rows
+      #      stay, encrypted, in Neon). The hosted raw-file store is still open (ADR 0011).
+      - key: CLAIMS_STORAGE
+        value: local
+      - key: CLAIMS_STORAGE_DIR
+        value: /tmp/claims-store
+      # ---- secrets: entered in the Render dashboard (see docs/deploy-render.md)
+      - key: DATABASE_URL         # Neon, as ai_portfolio_app (NOT the owner)
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLAIMS_FILE_KEYS     # the same values as the GitHub Actions secrets
+        sync: false
+      - key: CLAIMS_HASH_KEYS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DEMO_VIEWER_PASSWORD # guests only; shown on the sign-in card
+        sync: false
+      - key: DEMO_ANALYST_PASSWORD
+        sync: false
+      - key: DEMO_REVIEWER_PASSWORD
+        sync: false

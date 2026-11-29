@@ -154,7 +154,8 @@ def suggest(profiles: Mapping[str, Any], dictionary: Dictionary, existing: Seque
             out = (gateway or get_gateway()).complete(
                 "Profiles of the mapped fields:\n" + wrap_untrusted(payload, f"file:{source}"),
                 alias, system=system, response_schema=Proposals, max_tokens=4096,
-                temperature=0.0, timeout_s=90, metadata={"purpose": "claims_rule_suggestions"},
+                temperature=0.0, timeout_s=90,
+                metadata={"purpose": "claims_rule_suggestions", "trusted_instructions": True},
             )  # fmt: skip
         except GatewayError as exc:
             result.error = f"{type(exc).__name__}: {str(exc)[:200]}"

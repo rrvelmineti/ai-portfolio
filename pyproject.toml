@@ -17,6 +17,8 @@ dependencies = [
 [dependency-groups]
 # Presidio NLP model (~400 MB). Installed by default (CI enforces accuracy targets on it).
 nlp-models = ["en-core-web-lg"]
+# The light deployment profile (ADR 0008): the small model (~13 MB) instead of lg.
+nlp-models-light = ["en-core-web-sm"]
 # Runtime server for deployed images (scripts/build_runtime.sh installs this, not dev).
 serve = ["uvicorn==0.54.0"]
 dev = [
@@ -57,6 +59,7 @@ ai-platform-demo = { workspace = true }
 claims-onboarding = { workspace = true }
 # spaCy model for Presidio: not on PyPI, pinned by URL (hash recorded in uv.lock)
 en-core-web-lg = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl" }
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
 
 # ---------------------------------------------------------------- Ruff
 [tool.ruff]

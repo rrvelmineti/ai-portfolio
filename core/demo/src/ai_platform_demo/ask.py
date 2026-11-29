@@ -133,7 +133,9 @@ def _complete(gateway: Gateway, question: str, chain: list[tuple[str, str]]) -> 
         try:
             return gateway.complete(question, alias, system=SYSTEM_PROMPT,
                                     max_tokens=MAX_OUTPUT_TOKENS,
-                                    metadata={"product": "demo", "feature": "ask"})  # fmt: skip
+                                    metadata={"product": "demo", "feature": "ask",
+                                              # already counted by reserve_ai_call above
+                                              "demo_reserved": True})  # fmt: skip
         except (GuardrailBlocked, PolicyViolation):
             raise
         except GatewayError as exc:

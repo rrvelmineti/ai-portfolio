@@ -5,6 +5,7 @@ screen shows exactly what the results docs say and nothing is recomputed on requ
 from __future__ import annotations
 
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -20,11 +21,21 @@ from claims_onboarding.synthetic.dictionary import DOCS_DIR
 HEADLINE_CONFIG = "heuristics+retrieval+llm:gemini-35-flash-lite"
 
 
+def deploy_profile() -> str:
+    """``DEPLOY_PROFILE``: ``full`` (default) or ``light`` (the 512 MB host, ADR 0008)."""
+    profile = (os.environ.get("DEPLOY_PROFILE") or "full").strip().lower()
+    if profile not in ("full", "light"):
+        raise ValueError("DEPLOY_PROFILE must be 'full' or 'light'")
+    return profile
+
+
 @lru_cache(maxsize=4)
-def results_numbers(docs_dir: Path = DOCS_DIR) -> dict[str, Any]:
-    """Headline numbers from the committed results; ``None`` where a doc is missing."""
+def results_numbers(docs_dir: Path = DOCS_DIR, profile: str = "full") -> dict[str, Any]:
+    """Headline numbers from the committed results; ``None`` where a doc is missing. The
+    light profile reports its own mapping results (Gemini embeddings), never the full one's."""
     out: dict[str, Any] = {"mapping": None, "rules_agreement": None, "privacy": None}
-    mapping_path, rules_path = docs_dir / "mapping-results.json", docs_dir / "rules-results.json"
+    mapping_name = "mapping-results-light.json" if profile == "light" else "mapping-results.json"
+    mapping_path, rules_path = docs_dir / mapping_name, docs_dir / "rules-results.json"
     if mapping_path.is_file():
         report = json.loads(mapping_path.read_text("utf-8"))
         heldout = report["configs"][HEADLINE_CONFIG]["heldout"]
@@ -56,4 +67,8 @@ def summary(session: Session, scope: TenantScope) -> dict[str, Any]:
         scope.apply(select(func.count()).select_from(ClaimsFile), ClaimsFile).where(
             ClaimsFile.status != FileStatus.RECEIVED)
     )  # fmt: skip
-    return {"files_processed": int(processed or 0), **results_numbers()}
+    profile = deploy_profile()
+    return {"files_processed": int(processed or 0), "profile": profile,
+            # the deployed commit when the host says (Render), so a deploy can be verified
+            "commit": os.environ.get("RENDER_GIT_COMMIT") or None,
+            **results_numbers(DOCS_DIR, profile)}  # fmt: skip

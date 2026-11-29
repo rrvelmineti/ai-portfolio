@@ -263,3 +263,68 @@ def test_record_event_without_db_and_fingerprint() -> None:
     assert payload_fingerprint(None) == {}
     fp = payload_fingerprint("abc")
     assert fp["payload_len"] == 3 and len(fp["payload_sha256"]) == 16
+
+
+def test_scope_all_asks_the_llm_about_every_chat_input(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The light profile (ADR 0008): no local ML layer, so the LLM classifier sees every chat
+    input the rules don't block, not only the borderline band."""
+    clean = "Please summarise the attached claim history for the manager."
+    assert scan(clean).score < 0.4
+    seen: list[str] = []
+
+    def says(injection: bool) -> object:
+        def verdict(text: str) -> InjectionVerdict:
+            seen.append(text)
+            return InjectionVerdict(injection=injection, confidence=0.9)
+
+        return verdict
+
+    gw, p = guarded(use_classifier=True, classifier=says(False))
+    assert gw.complete(clean).guard_flags == [] and seen == []  # default scope: borderline
+    monkeypatch.setenv("GUARD_LLM_CLASSIFIER_SCOPE", "all")
+    gw, p = guarded(use_classifier=True, classifier=says(False))
+    assert gw.complete(clean).guard_flags == [] and seen == [clean] and len(p.requests) == 1
+    gw, p = guarded(use_classifier=True, classifier=says(True))
+    with pytest.raises(GuardrailBlocked) as info:
+        gw.complete(clean)
+    assert "llm_classifier" in info.value.reasons and p.requests == []
+    # a product's own fixed instruction line opts out; the rules still scan it
+    seen.clear()
+    gw, p = guarded(use_classifier=True, classifier=says(True))
+    gw.complete("Map every column below.\n" + wrap_untrusted("Member ID | DOB", "file:x"),
+                metadata={"trusted_instructions": True})  # fmt: skip
+    assert seen == [] and len(p.requests) == 1
+    with pytest.raises(GuardrailBlocked):  # trusted or not, a rules block still blocks
+        guarded(use_classifier=True, classifier=says(False))[0].complete(
+            ATTACK, metadata={"trusted_instructions": True})  # fmt: skip
+    monkeypatch.setenv("GUARD_LLM_CLASSIFIER_SCOPE", "everything")
+    with pytest.raises(ValueError, match="borderline"):
+        classifier_mod.classifier_scope()
+
+
+def test_a_refused_classifier_call_is_reported_as_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A usage cap refusing the classifier's own call isn't a guard failure."""
+    from ai_platform_gateway import CallRefused
+
+    monkeypatch.setenv("GUARD_LLM_CLASSIFIER_SCOPE", "all")
+
+    def capped(_t: str) -> InjectionVerdict:
+        raise CallRefused("Demo limit reached.")
+
+    gw, p = guarded(use_classifier=True, classifier=capped)
+    with pytest.raises(CallRefused, match="Demo limit"):
+        gw.complete("What does a deductible mean?")
+    assert p.requests == []
+
+
+def test_classifier_model_and_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert classifier_mod.classifier_model() == "fast"
+    assert classifier_mod.MAX_TOKENS >= 600  # room for reasoning models (gpt-oss-20b)
+    monkeypatch.setenv("GUARD_LLM_CLASSIFIER_MODEL", "demo-free")
+    gem = FakeProvider("gemini", [completion('{"injection": false, "confidence": 0.7}')])
+    set_gateway(fake_gateway({"gemini": gem}))
+    try:
+        assert classify("hello").injection is False
+    finally:
+        set_gateway(None)
+    assert gem.requests[0].max_tokens == classifier_mod.MAX_TOKENS

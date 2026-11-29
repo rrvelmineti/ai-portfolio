@@ -5,6 +5,51 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — hosting on Render free, light profile (ADR 0008)
+- **The light deployment profile.** Same code; environment variables choose it.
+  - Gemini embeddings through the gateway (`MAPPING_EMBEDDER=gemini`, 384 dims) instead
+    of local e5-small.
+  - Every chat input the rules don't block goes to the LLM injection classifier
+    (`GUARD_LLM_CLASSIFIER_SCOPE=all`, `demo-free`) instead of the local ML classifier.
+  - spaCy `en_core_web_sm` instead of `lg`.
+  - Free-text claim columns masked entirely (`CLAIMS_FREE_TEXT=mask`).
+  - `RUNTIME_PROFILE=light` builds an image without local models: 267 MB vs 986 MB.
+- **Measured:**
+  - under a hard 512 MB limit, light peaks at 349 MB; the full profile is out of memory;
+  - mapping on held-out clients: 100% accuracy and 0 wrong-confident in both profiles;
+  - injection and PERSON recall are lower in light.
+
+  Everything is in `docs/deploy-profiles.md`, shown on the site at `/ui/profiles` and
+  linked from the home footnote. The home screen shows the light run's own mapping
+  results.
+- **Caps on every AI call:** a gateway `before_call` hook (`CallRefused`) and
+  `ai_platform_demo.metering` count every completion against the demo's daily call and
+  token caps, including the injection classifier's calls.
+  - Claims app: `DEMO_AI_CAPS=true`. A cap answers 429 "Demo limit reached".
+  - Platform demo: classifier calls are now counted too.
+- **Render:**
+  - `render.yaml`: free plan, Docker, `/healthz`, builds from the `deploy` branch.
+  - Neon stays the database.
+  - The deploy workflow seeds the walkthrough story and smoke-checks the claims app. It
+    waits until `/summary` reports the new commit (`RENDER_GIT_COMMIT`) and the `light`
+    profile.
+  - The nightly reset rebuilds the story.
+  - Setup steps: `docs/deploy-render.md`.
+- **Guest logins** on the claims sign-in card (`/ui/guests`): guests only, never the admin.
+- `scripts/injection_profiles.py` scores injection the way the live guard runs, LLM
+  classifier included.
+- ADR 0013 notes that the mapping calibration was fitted on e5 and not refit for Gemini
+  embeddings; the light run still had 0 wrong-confident.
+
+### Fixed
+- **LLM injection classifier:** it had a 100-token budget. Groq `gpt-oss-20b` (behind
+  `fast`) spent it reasoning and returned no JSON, so the guard failed closed and blocked.
+  It now has 600 tokens and a configurable alias (`GUARD_LLM_CLASSIFIER_MODEL`).
+- **Mapping with a remote embedder:** an embedding outage or rate limit returned HTTP 500.
+  Retrieval now steps aside, like a failed model call, and the run says "retrieval
+  unavailable".
+- **Mapping retrieval:** it now compares only vectors from the same embedder.
+
 ### Added — local demo walkthrough (claims onboarding)
 - **One command:** `scripts/demo_up.sh` / `scripts/demo_up.ps1` generate any missing
   secret into `.env` (never printed), start the compose demo profile, wait, and open

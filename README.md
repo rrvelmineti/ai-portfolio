@@ -10,8 +10,10 @@ Production-grade AI portfolio monorepo: one shared platform and four products
 
 ## Live demo
 
-**URL: coming soon.** The free host is still being chosen (ADR 0008). Until then, run the
-same demo locally:
+**URL: coming soon.** The claims onboarding demo is set up for Render's free plan in the
+**light** profile (ADR 0008; setup: [docs/deploy-render.md](docs/deploy-render.md); what
+the light profile changes: [docs/deploy-profiles.md](docs/deploy-profiles.md)). Until it's
+live, run the platform demo locally:
 
 ```bash
 docker compose --profile demo up --build   # then open http://127.0.0.1:8080/

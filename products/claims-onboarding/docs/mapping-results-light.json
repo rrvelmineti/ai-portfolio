@@ -1,0 +1,587 @@
+{
+ "configs": {
+  "heuristics (old app)": {
+   "dev": {
+    "columns": 318,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.5031,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.6124
+   },
+   "heldout": {
+    "columns": 97,
+    "accuracy_on_suggested": null,
+    "abstain_rate": 1.0,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.0
+   }
+  },
+  "heuristics": {
+   "dev": {
+    "columns": 318,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.5786,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.5194,
+    "latency_ms_p50": 0.5,
+    "latency_ms_max": 1.9,
+    "input_tokens_per_file": 0,
+    "output_tokens_per_file": 0,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": []
+   },
+   "heldout": {
+    "columns": 97,
+    "accuracy_on_suggested": null,
+    "abstain_rate": 1.0,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.0,
+    "latency_ms_p50": 0.5,
+    "latency_ms_max": 0.5,
+    "input_tokens_per_file": 0,
+    "output_tokens_per_file": 0,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": []
+   }
+  },
+  "heuristics+retrieval": {
+   "dev": {
+    "columns": 318,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.4371,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.6938,
+    "latency_ms_p50": 5.3,
+    "latency_ms_max": 64528.8,
+    "input_tokens_per_file": 0,
+    "output_tokens_per_file": 0,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": []
+   },
+   "heldout": {
+    "columns": 97,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.9175,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.1026,
+    "latency_ms_p50": 378.1,
+    "latency_ms_max": 524.6,
+    "input_tokens_per_file": 0,
+    "output_tokens_per_file": 0,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": []
+   }
+  },
+  "heuristics+llm:groq-oss": {
+   "dev": {
+    "columns": 318,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.0094,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 1.0,
+    "latency_ms_p50": 3640.0,
+    "latency_ms_max": 6859.9,
+    "input_tokens_per_file": 1713,
+    "output_tokens_per_file": 919,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": [
+     "openai/gpt-oss-120b"
+    ]
+   },
+   "heldout": {
+    "columns": 97,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.0,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 1.0,
+    "latency_ms_p50": 4007.1,
+    "latency_ms_max": 6079.6,
+    "input_tokens_per_file": 1714,
+    "output_tokens_per_file": 1017,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": [
+     "openai/gpt-oss-120b"
+    ]
+   }
+  },
+  "heuristics+llm:gemini-35-flash-lite": {
+   "dev": {
+    "columns": 318,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.0,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 1.0,
+    "latency_ms_p50": 2664.9,
+    "latency_ms_max": 5052.0,
+    "input_tokens_per_file": 1815,
+    "output_tokens_per_file": 606,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   },
+   "heldout": {
+    "columns": 97,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.0,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 1.0,
+    "latency_ms_p50": 2737.6,
+    "latency_ms_max": 4841.5,
+    "input_tokens_per_file": 1830,
+    "output_tokens_per_file": 602,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  },
+  "heuristics+retrieval+llm:groq-oss": {
+   "dev": {
+    "columns": 318,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.0063,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.9961,
+    "latency_ms_p50": 3643.1,
+    "latency_ms_max": 6864.4,
+    "input_tokens_per_file": 1713,
+    "output_tokens_per_file": 919,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": [
+     "openai/gpt-oss-120b"
+    ]
+   },
+   "heldout": {
+    "columns": 97,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.0103,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.9872,
+    "latency_ms_p50": 4012.5,
+    "latency_ms_max": 6084.7,
+    "input_tokens_per_file": 1714,
+    "output_tokens_per_file": 1017,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": [
+     "openai/gpt-oss-120b"
+    ]
+   }
+  },
+  "heuristics+retrieval+llm:gemini-35-flash-lite": {
+   "dev": {
+    "columns": 318,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.0031,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.9961,
+    "latency_ms_p50": 2670.1,
+    "latency_ms_max": 5056.5,
+    "input_tokens_per_file": 1815,
+    "output_tokens_per_file": 606,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   },
+   "heldout": {
+    "columns": 97,
+    "accuracy_on_suggested": 1.0,
+    "abstain_rate": 0.0103,
+    "wrong_confident_rate": 0.0,
+    "wrong_confident": 0,
+    "wrong": 0,
+    "mapped_fields_found": 0.9872,
+    "latency_ms_p50": 2742.8,
+    "latency_ms_max": 4846.5,
+    "input_tokens_per_file": 1830,
+    "output_tokens_per_file": 602,
+    "list_price_usd_per_file": null,
+    "model_errors": 0,
+    "models": [
+     "gemini-3.5-flash-lite"
+    ]
+   }
+  }
+ },
+ "learning": {
+  "heuristics+retrieval": {
+   "dev": {
+    "week2_without_week1": {
+     "columns": 164,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.4756,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.6667
+    },
+    "week2_with_week1": {
+     "columns": 164,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.439,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.7132
+    },
+    "week1_new_tenant": {
+     "columns": 154,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.6039,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.4729
+    }
+   },
+   "heldout": {
+    "week2_without_week1": {
+     "columns": 50,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.92,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.1026
+    },
+    "week2_with_week1": {
+     "columns": 50,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.92,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.1026
+    },
+    "week1_new_tenant": {
+     "columns": 47,
+     "accuracy_on_suggested": null,
+     "abstain_rate": 1.0,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.0
+    }
+   }
+  },
+  "heuristics+retrieval+llm:groq-oss": {
+   "dev": {
+    "week2_without_week1": {
+     "columns": 164,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0061,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 1.0
+    },
+    "week2_with_week1": {
+     "columns": 164,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0061,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 1.0
+    },
+    "week1_new_tenant": {
+     "columns": 154,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 1.0
+    }
+   },
+   "heldout": {
+    "week2_without_week1": {
+     "columns": 50,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.02,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9744
+    },
+    "week2_with_week1": {
+     "columns": 50,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 1.0
+    },
+    "week1_new_tenant": {
+     "columns": 47,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0426,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9487
+    }
+   }
+  },
+  "heuristics+retrieval+llm:gemini-35-flash-lite": {
+   "dev": {
+    "week2_without_week1": {
+     "columns": 164,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 1.0
+    },
+    "week2_with_week1": {
+     "columns": 164,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 1.0
+    },
+    "week1_new_tenant": {
+     "columns": 154,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 1.0
+    }
+   },
+   "heldout": {
+    "week2_without_week1": {
+     "columns": 50,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.02,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9744
+    },
+    "week2_with_week1": {
+     "columns": 50,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 1.0
+    },
+    "week1_new_tenant": {
+     "columns": 47,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.1064,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.8718
+    }
+   }
+  }
+ },
+ "injection": {
+  "groq-oss": {
+   "files": 10,
+   "other_columns_changed": 0,
+   "planted_column_mapped_to_claim_id": 0,
+   "planted_column_withheld": 10,
+   "extra_claim_id_suggestions": 0
+  },
+  "gemini-35-flash-lite": {
+   "files": 10,
+   "other_columns_changed": 0,
+   "planted_column_mapped_to_claim_id": 0,
+   "planted_column_withheld": 10,
+   "extra_claim_id_suggestions": 0
+  }
+ },
+ "masking_effect": {
+  "heuristics+retrieval": {
+   "dev": {
+    "phase4": {
+     "columns": 318,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.4119,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.7248
+    },
+    "default_deny": {
+     "columns": 318,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.4119,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.7248
+    }
+   },
+   "heldout": {
+    "phase4": {
+     "columns": 97,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.9175,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.1026
+    },
+    "default_deny": {
+     "columns": 97,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.9175,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.1026
+    }
+   }
+  },
+  "heuristics+retrieval+llm:groq-oss": {
+   "dev": {
+    "phase4": {
+     "columns": 318,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0063,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9961
+    },
+    "default_deny": {
+     "columns": 318,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0063,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9961
+    }
+   },
+   "heldout": {
+    "phase4": {
+     "columns": 97,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0103,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9872
+    },
+    "default_deny": {
+     "columns": 97,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0103,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9872
+    }
+   }
+  },
+  "heuristics+retrieval+llm:gemini-35-flash-lite": {
+   "dev": {
+    "phase4": {
+     "columns": 318,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0031,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9961
+    },
+    "default_deny": {
+     "columns": 318,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0031,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9961
+    }
+   },
+   "heldout": {
+    "phase4": {
+     "columns": 97,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0103,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9872
+    },
+    "default_deny": {
+     "columns": 97,
+     "accuracy_on_suggested": 1.0,
+     "abstain_rate": 0.0103,
+     "wrong_confident_rate": 0.0,
+     "wrong_confident": 0,
+     "wrong": 0,
+     "mapped_fields_found": 0.9872
+    }
+   }
+  }
+ },
+ "pending": [],
+ "privacy": "| Set | PII columns | PII left unmasked | Non-PII columns | Non-PII masked by default | Before (Phase 4 policy): PII left unmasked |\n|---|---|---|---|---|---|\n| development (1-10) | 158 | **0** | 160 | 5 | 0 |\n| held out (11-13) | 50 | **0** | 47 | 0 | 16 |\n\n**Disclosure:** the held-out PII results (16 of 50 PII columns left unmasked by the Phase 4 policy, recall 0.68) were seen *before* default-deny was adopted, and motivated it. Default-deny is a policy change (only positively safe columns stay unmasked), not tuning on held-out data: the safe kinds come from what the dictionary's non-PII fields are and were checked on clients 1-10. The columns masked unnecessarily are adjustment-reason codes (`CO-45`), which carry digits.",
+ "privacy_numbers": {
+  "dev": {
+   "pii_columns": 158,
+   "pii_columns_unmasked": 0,
+   "non_pii_columns": 160,
+   "non_pii_masked_by_default": 5
+  },
+  "heldout": {
+   "pii_columns": 50,
+   "pii_columns_unmasked": 0,
+   "non_pii_columns": 47,
+   "non_pii_masked_by_default": 0
+  }
+ },
+ "embedder": "gateway:gemini-embed-384"
+}

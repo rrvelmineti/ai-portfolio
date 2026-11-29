@@ -136,8 +136,14 @@ class Gateway:
             if not messages:
                 raise InvalidRequest("prompt must not be empty")
             _check_pii_reason(pii, pii_reason, guard_log)
-            guard = self.guard or get_guard()
             meta = dict(metadata or {})
+            if hooks.before_call:
+                pre = hooks.PreCall(model, max_tokens,
+                                    sum(len(m.text()) for m in messages) + len(system or ""),
+                                    meta)  # fmt: skip
+                for check in list(hooks.before_call):
+                    check(pre)  # may raise hooks.CallRefused: nothing is sent
+            guard = self.guard or get_guard()
             prepared = run_guarded(
                 "before_complete",
                 lambda: guard.before_complete(

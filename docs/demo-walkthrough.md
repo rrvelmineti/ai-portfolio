@@ -84,6 +84,15 @@ Screenshots of each step from an end-to-end run: [`docs/demo-screenshots/`](demo
 
 To record again, run `scripts/demo_reset.sh` (or `.ps1`) first.
 
+## On the hosted demo (Render)
+
+- **Profile:** the same story runs in the **light** profile. The home footnote says so and
+  links to `/ui/profiles`.
+- **Sign-in:** the card lists the guest logins.
+- **Sign-off:** step 9 (demo-admin) is only for the owner, because the manager login isn't
+  public.
+- **Reset:** the story is rebuilt every night.
+
 ## Notes
 
 - AI calls use your own free-tier keys. Free tiers may use inputs for training; the model
