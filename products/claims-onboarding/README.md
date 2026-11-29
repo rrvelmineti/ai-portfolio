@@ -68,7 +68,12 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
    flow via free n8n / GitHub Actions, and a chat assistant ("what's blocking client
    X?") on our own gateway. Power Automate / Copilot Studio / Azure OpenAI only if a
    free developer tenant is available; otherwise documented as the enterprise path
-   — Not started
+   — In progress (7a letters and notifications, 7b HubSpot sync and 7c the assistant are
+   **Done**; the n8n flow isn't)
+   - 7c. The "What's blocking client X?" assistant on the Clients screen
+     ([ADR 0019](../../docs/decisions/0019-claims-assistant.md),
+     [results](docs/assistant-results.md)): read-only; code reads the data, the model only
+     routes a question to one of five intents and words a checked answer.
 8. **Recurring feeds:** reapply approved mappings and rules to the next file, flag only
    changes — Not started
 9. **Showcase:** metrics dashboard, implementation kit, demo video, case study — Not started

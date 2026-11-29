@@ -96,6 +96,15 @@ Drafting and editing a letter is for demo-analyst; approving it is for a manager
 none of it (a letter can't be approved by its author). Notifications (Slack, signed
 webhooks, the GitHub follow-up) are off in the demo unless you set them in `.env`.
 
+**Optional: ask the assistant.** On **Clients**, **Ask about onboarding** answers in plain words
+from the facts on the other screens: try *What's blocking CVH?*, *Which clients are ready for
+sign-off?*, *Who has letters awaiting approval?* or *Which clients have watch-folder errors?*.
+Each line says which numbered facts it rests on (open **Facts used**) and links to the screen
+that fixes it. A request to change something (*Approve the letter for CVH*), a question about
+other organisations, or anything off-topic is refused with a pointer to the right screen. It
+is read-only and works for every role including the viewer. If the model is unavailable the
+answer is built from the facts alone and says so.
+
 Screenshots of each step from an end-to-end run: [`docs/demo-screenshots/`](demo-screenshots/).
 
 To record again, run `scripts/demo_reset.sh` (or `.ps1`) first.
