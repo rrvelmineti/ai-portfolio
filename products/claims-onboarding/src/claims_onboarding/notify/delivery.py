@@ -13,6 +13,7 @@ Pending events are picked up again when the app starts and by
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import threading
@@ -22,6 +23,7 @@ from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from ai_platform_auth import TenantScope
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -34,7 +36,7 @@ from claims_onboarding.models import (
 )
 from claims_onboarding.notify import sign
 from claims_onboarding.notify.config import NotifyConfig
-from claims_onboarding.notify.transport import HttpTransport, Transport, TransportError
+from claims_onboarding.notify.transport import HttpTransport, Requester, Transport, TransportError
 
 log = logging.getLogger("claims_onboarding.notify")
 
@@ -79,6 +81,7 @@ class Notifier:
         transport: Transport | None = None,
         sleep: Callable[[float], Any] = time.sleep,
         spawn: Callable[[Callable[[], None]], Any] | None = None,
+        crm_requester: Requester | None = None,
     ) -> None:
         self.factory = factory
         self.file_keys = file_keys
@@ -86,6 +89,9 @@ class Notifier:
         self.transport: Transport = transport or HttpTransport()
         self.sleep = sleep
         self._spawn = spawn if spawn is not None else self._thread
+        self.crm_requester: Requester = crm_requester or HttpTransport()
+        self._syncer: Any = None  # the HubSpot syncer (keeps the stage ids between deliveries)
+        self._syncer_key: str | None = None
 
     @property
     def config(self) -> NotifyConfig:
@@ -176,6 +182,8 @@ class Notifier:
 
     def _attempt(self, session: Session, row: OutboxEvent) -> tuple[str | None, int | None]:
         """One try. ``(None, status)`` on success, else ``(code, status or None)``."""
+        if row.destination == Destination.HUBSPOT:
+            return self._attempt_hubspot(session, row)
         try:
             url, body, headers, guard, proxy = self._request(session, row)
             status = self.transport.post(url, body, headers, guard=guard, proxy=proxy)
@@ -188,6 +196,37 @@ class Notifier:
         if 300 <= status < 400:
             return "redirect", status  # never followed
         return f"http_{status}", status
+
+    def _attempt_hubspot(self, session: Session, row: OutboxEvent) -> tuple[str | None, int | None]:
+        """Sync one client to HubSpot from the database's *current* state (so a retried or
+        out-of-order delivery can't push an old stage). Default-deny: only for the one tenant
+        named in ``HUBSPOT_TENANT``, checked again here."""
+        from claims_onboarding.crm import config as crm_config  # noqa: PLC0415 - optional part
+        from claims_onboarding.crm import snapshot
+        from claims_onboarding.crm.events import allowed
+        from claims_onboarding.crm.hubspot import HubSpotClient, HubSpotError
+        from claims_onboarding.crm.sync import Syncer
+
+        cfg = self.config
+        if cfg.hubspot_token is None or not allowed(session, row.tenant_id, cfg):
+            return "not_configured", None
+        try:
+            mapping = crm_config.load()
+            key = hashlib.sha256(cfg.hubspot_token.encode()).hexdigest()  # (not the token)
+            if self._syncer is None or self._syncer_key != key:
+                hub = HubSpotClient(cfg.hubspot_token, self.crm_requester, sleep=self.sleep)
+                self._syncer, self._syncer_key = Syncer(hub, mapping), key
+            scope = TenantScope(row.tenant_id)
+            snaps = snapshot.for_clients(session, scope, [uuid.UUID(row.payload["client_id"])],
+                                         mapping, cfg.base_url)  # fmt: skip
+            self._syncer.sync(snaps)
+        except crm_config.CrmConfigError:
+            return "not_configured", None
+        except HubSpotError as exc:
+            if exc.code == "setup_needed":
+                self._syncer = None  # look the stages up again next time
+            return exc.code, exc.status
+        return None, 200
 
     def _request(self, session: Session, row: OutboxEvent
                  ) -> tuple[str, bytes, dict[str, str], bool, bool]:  # fmt: skip
@@ -234,4 +273,5 @@ class _Unsendable(Exception):
 
 # a permanent condition: trying again won't change it
 _FINAL_CODES = frozenset({"not_configured", "subscription_gone", "credentials_unreadable",
-                          "bad_url", "host_refused", "redirect"})  # fmt: skip
+                          "bad_url", "host_refused", "redirect", "unauthorized", "forbidden",
+                          "invalid_request", "setup_needed"})  # fmt: skip

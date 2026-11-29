@@ -1,0 +1,43 @@
+# How onboarding progress appears in HubSpot (ADR 0018). Edit this file, not the code.
+# Override the location with HUBSPOT_CONFIG.
+
+pipeline:
+  label: Implementation
+  # HubSpot Free allows one deal pipeline. `crm setup` creates this pipeline if the account
+  # allows a second one; otherwise it renames the account's default pipeline to this label
+  # and adds the stages below.
+
+# Stages in order. ``probability`` is HubSpot's deal probability; the last one closes the deal.
+stages:
+  - {label: Received, probability: 0.1}
+  - {label: Mapping, probability: 0.3}
+  - {label: Issues sent, probability: 0.5}
+  - {label: Ready for sign-off, probability: 0.8}
+  - {label: Live, probability: 1.0, closed: true}
+
+# The stage of a client's deal from the status of its latest file.
+status_to_stage:
+  received: Received
+  masked: Mapping
+  mapped: Mapping
+  under_review: Mapping
+  rules_run: Mapping
+  issues_sent: Issues sent
+  ready_for_signoff: Ready for sign-off
+  live: Live
+
+# Once a deal reaches this stage it never moves back: later files only update the counts
+# and the last-event time.
+final_stage: Live
+
+# The custom properties (HubSpot Free allows 10 in all; this uses 6). Unique-value properties
+# are what makes repeated syncs update one record instead of creating another.
+properties:
+  company:
+    client_code: claims_client_code
+  deal:
+    external_id: claims_external_id
+    row_count: claims_row_count
+    open_blockers: claims_open_blockers
+    last_event_at: claims_last_event_at
+    link: claims_link

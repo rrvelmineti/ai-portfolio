@@ -111,7 +111,9 @@ on the shared platform. Synthetic claims data only.
      - 7a. Issue letters (manager-approved, HTML and PDF, PII-gated), resubmission
        comparison, Slack and signed webhooks with an outbox, a GitHub Actions follow-up
        issue due in 3 business days (ADR 0017) — **Done**
-     - 7b. HubSpot free CRM sync — Not started
+     - 7b. HubSpot free CRM sync: one deal per client in an "Implementation" pipeline,
+       one-way, counts and links only, default-deny per tenant, `crm setup` and
+       `crm reconcile` (ADR 0018) — **Done**
      - 7c. Chat assistant on our own gateway — Not started
   8. **Recurring feeds:** reapply approved mappings and rules to the next file, flag only
      changes — Not started
