@@ -39,7 +39,7 @@ function Set-IfMissing([string]$Key, [string]$Value) {
 }
 foreach ($key in "POSTGRES_PASSWORD", "APP_DB_PASSWORD", "JWT_SECRET", "DEMO_ADMIN_PASSWORD",
                  "DEMO_ANALYST_PASSWORD", "DEMO_VIEWER_PASSWORD", "DEMO_REVIEWER_PASSWORD",
-                 "CLAIMS_HASH_KEYS", "CLAIMS_S3_SECRET_KEY") {
+                 "CLAIMS_HASH_KEYS", "CLAIMS_S3_SECRET_KEY", "DEMO_SFTP_PASSWORD") {
     Set-IfMissing $key (New-Secret)
 }
 Set-IfMissing "CLAIMS_FILE_KEYS" (New-FernetKey)

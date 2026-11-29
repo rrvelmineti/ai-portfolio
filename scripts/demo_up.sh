@@ -38,7 +38,7 @@ ensure() {  # KEY VALUE: set KEY only if it's missing or blank
 }
 for key in POSTGRES_PASSWORD APP_DB_PASSWORD JWT_SECRET DEMO_ADMIN_PASSWORD \
            DEMO_ANALYST_PASSWORD DEMO_VIEWER_PASSWORD DEMO_REVIEWER_PASSWORD CLAIMS_HASH_KEYS \
-           CLAIMS_S3_SECRET_KEY; do
+           CLAIMS_S3_SECRET_KEY DEMO_SFTP_PASSWORD; do
   ensure "$key" "$(secret)"
 done
 ensure CLAIMS_FILE_KEYS "$(fernet)"

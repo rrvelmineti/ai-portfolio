@@ -117,6 +117,14 @@ class FakeSftp(SFTPServerInterface):
             return SFTPServer.convert_errno(exc.errno or 0)
         return SFTP_OK
 
+    def chattr(self, path: str, attr: SFTPAttributes) -> int:
+        try:
+            if attr.st_mtime is not None and attr.st_atime is not None:
+                os.utime(self._real(path), (attr.st_atime, attr.st_mtime))
+        except OSError as exc:
+            return SFTPServer.convert_errno(exc.errno or 0)
+        return SFTP_OK
+
     def canonicalize(self, path: str) -> str:
         return "/" + os.path.normpath(path).lstrip("/") if path not in ("", ".") else "/"
 
