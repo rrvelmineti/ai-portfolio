@@ -80,6 +80,13 @@ carefully"**.
 | 8 | **Sign-off** | demo-analyst | **Switch user** → demo-analyst. HHP is ready, no blocker failures, mappings approved by demo-analyst. **Approve go-live** → *Refused: only a manager can sign off.* |
 | 9 | **Sign-off** | demo-admin | **Switch user** → demo-admin. **Approve go-live** → the file and its client are **Live**. |
 
+**Optional: a file that arrives by itself (local demo only).** Client **NWH** has a watch
+folder: an SFTP server in the compose network with one synthetic file waiting. On
+**Intake**, the **Watch folders** card shows the source and its last poll. Press **Poll
+now**: the file is pulled through the same intake (it appears in the file list as NWH
+`week1.csv`; its report shows an **SFTP** badge) and moves to `processed/` on the server.
+Pressing it again finds nothing new. The hosted demo has no SFTP server or poller.
+
 Screenshots of each step from an end-to-end run: [`docs/demo-screenshots/`](demo-screenshots/).
 
 To record again, run `scripts/demo_reset.sh` (or `.ps1`) first.
