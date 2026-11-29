@@ -11,7 +11,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 CSP = (
     "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -42,6 +42,11 @@ def _endpoint(path: str) -> Callable[[], HTMLResponse]:
 
 def build_ui_router() -> APIRouter:
     router = APIRouter(include_in_schema=False)
+
+    @router.get("/")
+    def root() -> RedirectResponse:
+        """The bare URL (the hosted demo's link) opens the home screen."""
+        return RedirectResponse("/ui", status_code=307)
 
     for path in PAGES:
         router.add_api_route(path, _endpoint(path), methods=["GET"])

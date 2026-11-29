@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed — live demo URL
+- The bare URL `/` now redirects to `/ui` (HTTP 307), so the hosted demo's root link opens
+  the home screen instead of `{"detail":"Not Found"}`.
+- README "Live demo" links https://claims-onboarding-demo.onrender.com/ui.
+
 ### Fixed — Render start command
 - On Render, the container exited 127 at start: the quoted `sh -c '...'` `dockerCommand`
   reached `sh` with its quotes still on, so `sh` looked for a program named after the
