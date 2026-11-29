@@ -1,4 +1,4 @@
-"""Live provider calls. Excluded by default; run with ``uv run pytest -m live``."""
+"""Live provider calls. Skipped unless RUN_LIVE=1: ``RUN_LIVE=1 uv run pytest -m live``."""
 
 from __future__ import annotations
 

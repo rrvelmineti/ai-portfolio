@@ -5,6 +5,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed — tests never see live credentials
+- Found in the 7b live check: a shell holding a real `HUBSPOT_TOKEN` made `test_demo_story` sync to a
+  real HubSpot account. A repo-root `conftest.py` now removes every live credential from the
+  environment for the whole session and for each test (provider keys, AWS, Azure, LangSmith,
+  `HUBSPOT_*`, `GITHUB_DISPATCH_*`, `SLACK_WEBHOOK_URL`, Sentry). Tests marked `@pytest.mark.live` keep
+  them and run only with `RUN_LIVE=1`; otherwise they are skipped with the reason shown (they used to
+  be silently deselected). A test proves a real-looking token set before the run is gone inside it.
+
 ### Fixed — HubSpot sync could miss a change made while a sync was being sent
 - Found in the live check of 7b. A status change that arrived after a client's sync had read its
   state was coalesced into that sync and never delivered, leaving the deal one step behind until

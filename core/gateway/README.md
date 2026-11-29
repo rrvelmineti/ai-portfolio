@@ -206,5 +206,5 @@ call. Phase 0.4 will register LangSmith tracing here.
 ```bash
 set -a; source .env; set +a
 uv run python scripts/smoke_gateway.py      # table: provider, model, ok/fail, latency, cost
-uv run pytest -m live                       # live pytest tests (deselected by default)
+RUN_LIVE=1 uv run pytest -m live            # live pytest tests (skipped unless RUN_LIVE=1)
 ```

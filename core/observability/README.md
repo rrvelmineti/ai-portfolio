@@ -155,5 +155,5 @@ uv run python scripts/usage_report.py --by product,model --product claims-onboar
 - `ai_platform_observability.db.migrate(url)` creates the `observability` schema and its
   `llm_calls` table, with version table `alembic_version_observability`.
 - Live check (not in CI): `uv run python scripts/smoke_observability.py` or
-  `uv run pytest -m live`. It makes one real AI call, confirms the `llm_calls` row,
+  `RUN_LIVE=1 uv run pytest -m live`. It makes one real AI call, confirms the `llm_calls` row,
   and prints the LangSmith run URL if configured.
