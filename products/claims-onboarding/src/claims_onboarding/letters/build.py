@@ -57,12 +57,16 @@ def facts(session: Session, scope: TenantScope, file_id: uuid.UUID) -> list[dict
                RuleResult.failed_rows > 0)
     ).all()  # fmt: skip
     headers = header_by_target(session, scope, file_id)
+    client = service.get_client(session, scope, service.get_file(session, scope, file_id).client_id)
     out = []
     for result, rule in results:
         found = rule.target_field in headers
+        text = rule.rule_text
+        if rule.rule_type == "date" and rule.params.get("format") == "client":
+            text = f"date {client.date_format}"  # say which format, not "client"
         out.append({
             "key": rule.rule_key,
-            "rule": f"{rule.target_field}: {rule.rule_text}",
+            "rule": f"{rule.target_field}: {text}",
             "severity": result.severity,
             "column": headers.get(rule.target_field),
             "failed_rows": result.failed_rows,

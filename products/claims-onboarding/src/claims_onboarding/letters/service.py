@@ -58,6 +58,24 @@ def pii_findings(text: str) -> list[str]:
     return sorted({d.entity for d in detect(text, get_config(), safe_harbor=True)})
 
 
+# Entity kinds the detector finds by *guessing from words* (names, places, dates, groups). A
+# client's column headings often look like these ("Patient Birth Dt" reads as a person), so
+# headings and rule labels are checked for the structured kinds only (emails, phones, ids,
+# numbers); every word an analyst can write is checked for everything.
+NAME_LIKE = frozenset({"PERSON", "LOCATION", "DATE_TIME", "NRP", "ORGANIZATION", "AGE"})
+
+
+def letter_findings(content: dict[str, Any]) -> list[str]:
+    """What the PII detector finds in the final letter. The numbers (rows, counts) are typed
+    integers, not text, so only the strings are read: the wording an analyst can edit (all
+    kinds) and the headings and rule labels (structured kinds)."""
+    wording = "\n".join([content["summary"], content["closing"],
+                         *(i["fix"] for i in content["issues"])])  # fmt: skip
+    labels = "\n".join([content["client_code"], *(i["rule"] for i in content["issues"]),
+                        *(i["column"] or "" for i in content["issues"])])  # fmt: skip
+    return sorted(set(pii_findings(wording)) | (set(pii_findings(labels)) - NAME_LIKE))
+
+
 def get_letter(session: Session, scope: TenantScope, file_id: uuid.UUID) -> IssueLetter:
     service.get_file(session, scope, file_id)  # 404 for another tenant's file
     letter = session.scalar(scope.apply(select(IssueLetter), IssueLetter)
@@ -241,7 +259,7 @@ def approve(session: Session, scope: TenantScope, actor: User, file_id: uuid.UUI
             raise Conflict("the rule results changed since this letter was drafted: "
                            "draft it again from the current results")  # fmt: skip
     text = build.to_text(content)
-    if found := pii_findings(text):
+    if found := letter_findings(content):
         service._audit(
             session,
             scope,
