@@ -54,7 +54,7 @@ App.ready(function (me) {
     }
     if (!res.ok) return App.err(el, res);
     await show(current);
-    act.insertAdjacentHTML("afterbegin", "<div class='note ok'>" + (approve ? "Signed off: the file and its client are live." : "Sent back to the client.") + "</div>");
+    act.insertAdjacentHTML("afterbegin", "<div class='note ok'>" + (approve ? "Signed off: the file and its client are live." : "Rejected. A letter to the client was drafted with your reason: review and approve it on the <a href='/ui/rules?file=" + encodeURIComponent(current) + "'>Rules screen</a>; the file moves to issues sent when it is approved.") + "</div>");
   }
   App.filePicker(document.getElementById("file"), ["ready_for_signoff"], show);
 });

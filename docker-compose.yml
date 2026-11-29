@@ -112,6 +112,11 @@ services:
       CLAIMS_STORAGE: local
       CLAIMS_STORAGE_DIR: /claims-store
       ALLOWED_SOURCE_HOSTS: *watch_hosts   # "Poll now" may reach the demo's own stores
+      # notifications (ADR 0017): off unless set in .env; secrets come from the environment only
+      APP_BASE_URL: ${APP_BASE_URL:-http://127.0.0.1:8081}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      GITHUB_DISPATCH_REPO: ${GITHUB_DISPATCH_REPO:-}
+      GITHUB_DISPATCH_TOKEN: ${GITHUB_DISPATCH_TOKEN:-}
     command: ["uvicorn", "--factory", "claims_onboarding.app:create_app", "--host", "0.0.0.0",
               "--port", "8081", "--log-level", "warning", "--no-access-log"]
     ports:

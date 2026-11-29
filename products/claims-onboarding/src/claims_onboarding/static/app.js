@@ -30,6 +30,15 @@
     if (r.status === 401) { setToken(null); }
     return {ok: r.ok, status: r.status, body: b};
   }
+  // Download a file the API protects with the sign-in token (a plain link can't send it).
+  async function download(path, filename) {
+    var r = await fetch(path, {headers: {Authorization: "Bearer " + token()}});
+    if (!r.ok) return false;
+    var url = URL.createObjectURL(await r.blob()), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    return true;
+  }
   function message(res) {
     var d = res.body && res.body.detail;
     if (typeof d === "string") return d;
@@ -127,6 +136,6 @@
   /* A page anyone may read (no sign-in): just the header. */
   async function publicPage() { await whoami(); header(); }
 
-  window.App = {api: api, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
+  window.App = {api: api, download: download, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
     filePicker: filePicker, clientMap: clientMap, me: function () { return me; }};
 })();

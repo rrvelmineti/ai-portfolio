@@ -107,7 +107,12 @@ on the shared platform. Synthetic claims data only.
      flow via free n8n / GitHub Actions, and a chat assistant ("what's blocking client
      X?") on our own gateway. Power Automate / Copilot Studio / Azure OpenAI only if a
      free developer tenant is available; otherwise documented as the enterprise path
-     — Not started
+     — In progress
+     - 7a. Issue letters (manager-approved, HTML and PDF, PII-gated), resubmission
+       comparison, Slack and signed webhooks with an outbox, a GitHub Actions follow-up
+       issue due in 3 business days (ADR 0017) — **Done**
+     - 7b. HubSpot free CRM sync — Not started
+     - 7c. Chat assistant on our own gateway — Not started
   8. **Recurring feeds:** reapply approved mappings and rules to the next file, flag only
      changes — Not started
   9. **Showcase:** metrics dashboard, implementation kit, demo video, case study — Not started
