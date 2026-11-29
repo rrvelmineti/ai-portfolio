@@ -91,8 +91,19 @@ def test_a_signature_verifies_only_for_the_same_secret_body_and_time() -> None:
     assert not sign.verify("whsec_one", header, body + b" ", now=1_000_000)  # altered body
     forged = header.replace("t=1000000", "t=1000001")  # a changed timestamp invalidates it
     assert not sign.verify("whsec_one", forged, body, now=1_000_001)
-    for bad in (header + "\n", None, "", "garbage", "t=1,v1=zz", "t=,v1=" + "0" * 64, "v1=" + "0" * 64,
-                f"t=1000000,v1={'0' * 64}", header.upper(), header + ",x=1"):  # fmt: skip
+    zeros = "0" * 64
+    for bad in (
+        header + "\n",
+        None,
+        "",
+        "garbage",
+        "t=1,v1=zz",
+        f"t=,v1={zeros}",
+        f"v1={zeros}",
+        f"t=1000000,v1={zeros}",
+        header.upper(),
+        header + ",x=1",
+    ):
         assert not sign.verify("whsec_one", bad, body, now=1_000_000)
 
 
