@@ -46,6 +46,11 @@ SIGNOFF_ONLY: frozenset[tuple[S, S]] = frozenset(
     (S.READY_FOR_SIGNOFF, target) for target in TRANSITIONS[S.READY_FOR_SIGNOFF]
 )
 
+# The edge only an approved issue letter may take (Phase 7a): a file reaches ``issues_sent``
+# when a manager approves its letter, from ``rules_run`` or, after a rejected sign-off that
+# sends the file back to the client, from ``ready_for_signoff``.
+LETTER_ONLY: frozenset[tuple[S, S]] = frozenset({(S.RULES_RUN, S.ISSUES_SENT)})
+
 # Where a rejected sign-off may send the file.
 REJECTION_TARGETS: frozenset[S] = frozenset({S.UNDER_REVIEW, S.ISSUES_SENT})
 

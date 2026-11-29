@@ -14,8 +14,9 @@ from typing import Annotated, Any, Literal, Self
 
 from ai_platform_auth import Auth, NotFound, Role, TenantScope, User, audit
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from claims_onboarding import service, watch
@@ -25,8 +26,14 @@ from claims_onboarding.ingestion.crypto import KeyConfigError
 from claims_onboarding.ingestion.netguard import SourceHostRefused
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.ingestion.sources import UploadSource
+from claims_onboarding.letters import build as letter_build
+from claims_onboarding.letters import compare as letter_compare
+from claims_onboarding.letters import service as letters
 from claims_onboarding.mapping import service as mapping
-from claims_onboarding.models import FileSource, FileStatus, Intake, RuleKind
+from claims_onboarding.models import FileSource, FileStatus, Intake, OutboxEvent, RuleKind
+from claims_onboarding.notify import events as notify_events
+from claims_onboarding.notify import subscriptions as webhooks
+from claims_onboarding.notify.delivery import Notifier
 from claims_onboarding.privacy import service as privacy
 from claims_onboarding.privacy.classify import ALL_TYPES
 from claims_onboarding.rules import service as rules
@@ -369,10 +376,66 @@ class ObjectOut(BaseModel):
     seen_at: datetime
 
 
+class LetterOut(BaseModel):
+    """An issue letter: facts (rule, counts, row numbers) and the wording around them. No
+    claim values, ever."""
+
+    id: uuid.UUID
+    file_id: uuid.UUID
+    status: str  # draft | approved
+    source: str  # rules | signoff_rejection
+    template_version: str
+    revision: int
+    content: dict[str, Any]
+    editors: list[str] = Field(description="usernames of everyone who wrote a revision")
+    approved_by: str | None
+    approved_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class LetterEdit(BaseModel):
+    """Only the wording can change; ``fixes`` is keyed by the issue's ``key``."""
+
+    model_config = ConfigDict(extra="forbid")
+    summary: str | None = Field(default=None, max_length=2000)
+    closing: str | None = Field(default=None, max_length=2000)
+    fixes: dict[str, str] | None = None
+
+
+class WebhookIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=100)
+    url: str = Field(min_length=1, max_length=1000)
+    events: list[str] | None = Field(default=None, description="default: every event")
+
+
+class WebhookPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool | None = None
+    events: list[str] | None = None
+
+
+class WebhookOut(BaseModel):
+    """A subscriber as the API shows it: the host, never the URL or the secret."""
+
+    id: uuid.UUID
+    name: str
+    host: str
+    events: list[str]
+    enabled: bool
+    created_at: datetime
+
+
+class WebhookCreated(WebhookOut):
+    secret: str = Field(description="the signing secret: shown only now")
+
+
 # ---------------------------------------------------------------- router
 
 
-def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
+def build_router(auth: Auth, ingestion: Ingestion | None = None,
+                 notifier: Notifier | None = None) -> APIRouter:  # fmt: skip
     router = APIRouter(tags=["claims"])
     SessionDep = Annotated[Session, Depends(auth.get_session, scope="function")]  # noqa: N806
     ScopeDep = Annotated[TenantScope, Depends(auth.get_tenant_scope)]  # noqa: N806
@@ -742,5 +805,153 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
         except KeyConfigError as exc:
             raise invalid(exc) from None
         return result.to_json()
+
+    # ---------------------------------------------------------------- issue letters (7a)
+
+    def letter_out(session: Session, scope: TenantScope, letter: Any) -> LetterOut:  # noqa: ANN401
+        ids = {r.edited_by for r in letters.revisions(session, scope, letter.id)}
+        ids.discard(None)
+        if letter.approved_by:
+            ids.add(letter.approved_by)
+        names = {u.id: u.username for u in session.scalars(
+            select(User).where(User.tenant_id == scope.tenant_id, User.id.in_(ids)))}  # fmt: skip
+        editors = sorted({names[r.edited_by] for r in letters.revisions(session, scope, letter.id)
+                          if r.edited_by in names})  # fmt: skip
+        return LetterOut(
+            id=letter.id, file_id=letter.file_id, status=letter.status, source=letter.source,
+            template_version=letter.template_version, revision=letter.revision,
+            content=letter.content, editors=editors,
+            approved_by=names.get(letter.approved_by) if letter.approved_by else None,
+            approved_at=letter.approved_at, created_at=letter.created_at,
+            updated_at=letter.updated_at,
+        )  # fmt: skip
+
+    @router.post("/files/{file_id}/letter", response_model=LetterOut,
+                 status_code=status.HTTP_201_CREATED)  # fmt: skip
+    def draft_letter(file_id: uuid.UUID, user: Analyst, scope: ScopeDep,
+                     session: SessionDep) -> LetterOut:  # fmt: skip
+        """Draft the issue letter for a file at ``rules_run`` that has failing blockers."""
+        letter = letters.draft(session, scope, user, file_id)
+        session.commit()
+        return letter_out(session, scope, letter)
+
+    @router.get("/files/{file_id}/letter", response_model=LetterOut)
+    def read_letter(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,
+                    session: SessionDep) -> LetterOut:  # fmt: skip
+        return letter_out(session, scope, letters.get_letter(session, scope, file_id))
+
+    @router.patch("/files/{file_id}/letter", response_model=LetterOut)
+    def edit_letter(file_id: uuid.UUID, body: LetterEdit, user: Analyst, scope: ScopeDep,
+                    session: SessionDep) -> LetterOut:  # fmt: skip
+        """Change the wording of a draft (a new revision, audited)."""
+        letter = letters.edit(session, scope, user, file_id, summary=body.summary,
+                              closing=body.closing, fixes=body.fixes)  # fmt: skip
+        session.commit()
+        return letter_out(session, scope, letter)
+
+    @router.post("/files/{file_id}/letter/approve", response_model=LetterOut)
+    def approve_letter(file_id: uuid.UUID, user: Manager, scope: ScopeDep,
+                       session: SessionDep) -> LetterOut:  # fmt: skip
+        """A manager who wrote no revision approves it: frozen as HTML and PDF, and the file
+        moves to ``issues_sent``. Blocked if the text contains personal information."""
+        try:
+            letter = letters.approve(session, scope, user, file_id)
+        except letters.PiiFound:
+            session.commit()  # keep the audit row of the blocked attempt
+            raise
+        session.commit()
+        return letter_out(session, scope, letter)
+
+    LETTER_HEADERS = {  # noqa: N806 - a constant of this router
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "no-store",
+    }
+
+    @router.get("/files/{file_id}/letter.html")
+    def letter_html(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,
+                    session: SessionDep) -> Response:  # fmt: skip
+        """The letter as HTML: the frozen copy once approved, a preview of the draft before."""
+        letter = letters.get_letter(session, scope, file_id)
+        body = letter.html or letter_build.to_html(letter.content)
+        headers = {
+            **LETTER_HEADERS,
+            "Content-Disposition": 'attachment; filename="issue-letter.html"',
+        }
+        return Response(body, media_type="text/html; charset=utf-8", headers=headers)
+
+    @router.get("/files/{file_id}/letter.pdf")
+    def letter_pdf(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,
+                   session: SessionDep) -> Response:  # fmt: skip
+        letter = letters.get_letter(session, scope, file_id)
+        body = bytes(letter.pdf) if letter.pdf else letter_build.to_pdf(letter.content)
+        headers = {
+            **LETTER_HEADERS,
+            "Content-Disposition": 'attachment; filename="issue-letter.pdf"',
+        }
+        return Response(body, media_type="application/pdf", headers=headers)
+
+    @router.get("/files/{file_id}/comparison")
+    def read_comparison(file_id: uuid.UUID, _user: Viewer, scope: ScopeDep,
+                        session: SessionDep) -> dict[str, Any]:  # fmt: skip
+        """A resubmission compared with the file it replaces (404 for a first file)."""
+        result = letter_compare.get(session, scope, file_id)
+        if result is None:
+            raise NotFound("this file has no comparison: it isn't a resubmission, or its "
+                           "rules haven't run")  # fmt: skip
+        return result
+
+    # ---------------------------------------------------------------- notifications (7a)
+
+    def webhook_out(sub: Any) -> WebhookOut:  # noqa: ANN401
+        return WebhookOut(id=sub.id, name=sub.name, host=sub.host, events=list(sub.events),
+                          enabled=sub.enabled, created_at=sub.created_at)  # fmt: skip
+
+    @router.post("/webhooks", response_model=WebhookCreated, status_code=status.HTTP_201_CREATED)
+    def create_webhook(body: WebhookIn, user: Manager, scope: ScopeDep,
+                       session: SessionDep) -> WebhookCreated:  # fmt: skip
+        """Subscribe a URL to file events, signed with a secret shown once (manager only)."""
+        try:
+            sub, secret = webhooks.create(
+                session,
+                scope,
+                user,
+                need_ingestion().file_keys,
+                name=body.name,
+                url=body.url,
+                subscribed=body.events,
+            )
+        except SourceHostRefused as exc:
+            raise invalid(exc) from None
+        session.commit()
+        return WebhookCreated(**webhook_out(sub).model_dump(), secret=secret)
+
+    @router.get("/webhooks", response_model=list[WebhookOut])
+    def list_webhooks(_user: Manager, scope: ScopeDep, session: SessionDep) -> list[WebhookOut]:
+        return [webhook_out(s) for s in webhooks.listing(session, scope)]
+
+    @router.patch("/webhooks/{sub_id}", response_model=WebhookOut)
+    def update_webhook(sub_id: uuid.UUID, body: WebhookPatch, user: Manager, scope: ScopeDep,
+                       session: SessionDep) -> WebhookOut:  # fmt: skip
+        sub = webhooks.update(session, scope, user, sub_id, enabled=body.enabled,
+                              subscribed=body.events)  # fmt: skip
+        session.commit()
+        return webhook_out(sub)
+
+    @router.post("/webhooks/{sub_id}/test")
+    def test_webhook(sub_id: uuid.UUID, user: Manager, scope: ScopeDep,
+                     session: SessionDep) -> dict[str, Any]:  # fmt: skip
+        """Send a ``ping`` to the subscriber now and say how it went (a code, never a URL)."""
+        need_ingestion()
+        if notifier is None:  # pragma: no cover - create_app always passes one
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "notifications are off")
+        sub = webhooks.get(session, scope, sub_id)
+        row_id = notify_events.emit_ping(session, scope, sub)
+        session.commit()
+        notifier.deliver([row_id])
+        with session.begin():
+            row = session.get(OutboxEvent, row_id)
+            assert row is not None  # noqa: S101
+            return {"status": row.status, "error": row.last_error, "http_status": row.last_status}
 
     return router

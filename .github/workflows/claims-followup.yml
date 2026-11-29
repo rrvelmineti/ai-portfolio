@@ -1,0 +1,72 @@
+# Creates a follow-up issue, due in three business days, when the claims app sends an
+# "issues sent" notification (ADR 0017). The app starts it with the workflow_dispatch API,
+# using a fine-grained token with only "Actions: write" on this repository.
+#
+# The repository is public: the inputs (and so the issue) hold only the client's code, the
+# file id, counts and a link. scripts/followup_due.py checks that and refuses anything else.
+# Inputs reach the script through the environment, never through shell interpolation.
+#
+# Power Automate is the enterprise equivalent (a flow with an HTTP trigger and a task
+# action); n8n is the self-hosted one.
+name: Claims follow-up
+
+on:
+  workflow_dispatch:
+    inputs:
+      client_code:
+        description: Client code
+        required: true
+        type: string
+      file_id:
+        description: File id
+        required: true
+        type: string
+      failed_blockers:
+        description: Blocking rules that failed
+        required: true
+        type: string
+      failed_warnings:
+        description: Warning rules that failed
+        required: true
+        type: string
+      failed_rows:
+        description: Rows affected
+        required: true
+        type: string
+      link:
+        description: Link to the file in the app
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: claims-followup-${{ inputs.file_id }}
+  cancel-in-progress: false
+
+jobs:
+  follow-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      INPUT_CLIENT_CODE: ${{ inputs.client_code }}
+      INPUT_FILE_ID: ${{ inputs.file_id }}
+      INPUT_FAILED_BLOCKERS: ${{ inputs.failed_blockers }}
+      INPUT_FAILED_WARNINGS: ${{ inputs.failed_warnings }}
+      INPUT_FAILED_ROWS: ${{ inputs.failed_rows }}
+      INPUT_LINK: ${{ inputs.link }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the issue
+        run: python3 scripts/followup_due.py > "$RUNNER_TEMP/issue.json"
+      - name: Create the issue
+        run: |
+          python3 - <<'PY' > "$RUNNER_TEMP/body.md"
+          import json, os
+          print(json.load(open(os.environ["RUNNER_TEMP"] + "/issue.json"))["body"])
+          PY
+          TITLE="$(python3 -c 'import json,os;print(json.load(open(os.environ["RUNNER_TEMP"]+"/issue.json"))["title"])')"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"

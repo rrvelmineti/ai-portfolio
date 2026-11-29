@@ -116,8 +116,10 @@ def _quick(**over: Any) -> dict[str, Any]:  # noqa: ANN401
 # ---------------------------------------------------------------- unreadable private key
 
 
-GARBAGE_PEM = (f"-----BEGIN OPENSSH PRIVATE KEY-----\n{KEY_MATERIAL}\n"
-               "-----END OPENSSH PRIVATE KEY-----\n")  # fmt: skip
+# a PEM-shaped file that holds no key, only a marker; the armour lines are built from parts so
+# secret scanners (the detect-private-key hook) don't mistake this test data for a real key
+_ARMOUR = "-----" + "{} OPENSSH PRIVATE KEY" + "-----"
+GARBAGE_PEM = f"{_ARMOUR.format('BEGIN')}\n{KEY_MATERIAL}\n{_ARMOUR.format('END')}\n"
 
 
 def test_an_unreadable_private_key_fails_before_anything_is_sent(

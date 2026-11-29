@@ -42,6 +42,7 @@ from claims_onboarding.models import (
 )
 from claims_onboarding.models import ClientStatus as CS
 from claims_onboarding.status import (
+    LETTER_ONLY,
     NEEDS_REASON,
     REJECTION_TARGETS,
     SIGNOFF_ONLY,
@@ -79,6 +80,13 @@ def _get[M: Base](session: Session, scope: TenantScope, model: type[M], id_: uui
     if row is None:
         raise NotFound(f"{model.__tablename__.removesuffix('s').replace('_', ' ')} not found")
     return row
+
+
+def _notify(session: Session, scope: TenantScope, event_type: str, file: ClaimsFile) -> None:
+    """Queue a notification in this transaction (counts and links only; ADR 0017)."""
+    from claims_onboarding.notify import events  # noqa: PLC0415 - import cycle
+
+    events.emit(session, scope, event_type, file)
 
 
 def _audit(session: Session, scope: TenantScope, actor: User, action: str, resource_type: str,
@@ -161,6 +169,7 @@ def register_file(
     _audit(session, scope, actor, "claims.file.registered", "claims_file", file.id,
            client_id=client.id, sequence=file.sequence, columns=len(headers),
            previous_file_id=previous_file_id, status=file.status)  # fmt: skip
+    _notify(session, scope, "file.received", file)
     return file
 
 
@@ -210,6 +219,13 @@ def transition(
     """Move a file to ``target`` if the machine and the data allow it; audited."""
     file = _get(session, scope, ClaimsFile, file_id, lock=True)
     current = FileStatus(file.status)
+    if (current, target) in LETTER_ONLY:
+        raise InvalidTransition(
+            current,
+            target,
+            "this move happens only when a manager approves "
+            "the file's issue letter (POST /files/{id}/letter/approve)",
+        )
     if target == FileStatus.LIVE or (current, target) in SIGNOFF_ONLY:
         raise InvalidTransition(current, target, "this move happens only through a go-live "
                                 "sign-off (POST /files/{id}/signoff)")  # fmt: skip
@@ -232,6 +248,10 @@ def _set_status(session: Session, scope: TenantScope, actor: User, file: ClaimsF
     session.flush()
     _audit(session, scope, actor, "claims.file.status_changed", "claims_file", file.id,
            **{"from": previous, "to": str(target), "reason": reason})  # fmt: skip
+    from claims_onboarding.notify.events import EVENT_FOR_STATUS  # noqa: PLC0415 - import cycle
+
+    if (event := EVENT_FOR_STATUS.get(FileStatus(target))) is not None:
+        _notify(session, scope, event, file)
     return file
 
 
@@ -440,6 +460,11 @@ def sign_off(
     if current != FileStatus.READY_FOR_SIGNOFF:
         raise InvalidTransition(current, FileStatus.LIVE, "only a file at ready_for_signoff can "
                                 f"be signed off (this one is {current})")  # fmt: skip
+    from claims_onboarding.letters import service as letters  # noqa: PLC0415 - import cycle
+
+    if letters.has_pending(session, scope, file.id):
+        raise Conflict("an issue letter for an earlier rejection is waiting for approval: "
+                       "approve it first")  # fmt: skip
     approved_mapping = session.scalar(
         scope.apply(select(ColumnMapping.id), ColumnMapping)
         .where(ColumnMapping.file_id == file.id, ColumnMapping.approved_by == actor.id).limit(1)
@@ -471,6 +496,11 @@ def sign_off(
     _audit(session, scope, actor, "claims.signoff.recorded", "claims_file", file.id,
            decision=str(decision), reason=reason or None,
            return_to=None if approve else str(target))  # fmt: skip
+    if not approve and target == FileStatus.ISSUES_SENT:
+        # the client must resubmit: the file moves only when the letter that tells them is
+        # approved (a draft prefilled with this reason)
+        letters.draft_from_rejection(session, scope, actor, file, signoff.id, reason)
+        return signoff
     _set_status(session, scope, actor, file, target, reason=reason or None)
     if approve:
         client = _get(session, scope, Client, file.client_id, lock=True)

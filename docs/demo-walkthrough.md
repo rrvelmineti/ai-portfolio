@@ -59,7 +59,7 @@ which is why the seeded mappings were approved by demo-analyst, not demo-admin.
 | Client | File | Status | Why it's there |
 |---|---|---|---|
 | **MDL** Mutuelle des Lilas (12, held out) | `week1.csv`, French headers | Masked | ready for AI mapping on camera |
-| **CVH** Cedar Valley Health (2) | `week1.txt` | Issues sent | mapped, rules run, 8 blocker rules failed |
+| **CVH** Cedar Valley Health (2) | `week1.txt` | Issues sent | mapped, rules run, 8 blocker rules failed; its issue letter was drafted by demo-analyst and approved by demo-admin |
 | **HHP** Harborview Health Plan (5) | `week1-corrected.csv` (planted errors removed) | Ready for sign-off | clean; mappings approved by demo-analyst |
 
 Plus **one pending AI rule suggestion**, `paid_date not after service_date`. It's
@@ -86,6 +86,15 @@ folder: an SFTP server in the compose network with one synthetic file waiting. O
 now**: the file is pulled through the same intake (it appears in the file list as NWH
 `week1.csv`; its report shows an **SFTP** badge) and moves to `processed/` on the server.
 Pressing it again finds nothing new. The hosted demo has no SFTP server or poller.
+
+**Optional: the letter the client got.** On **Rules**, pick CVH: under the results, the **Issue
+letter** card shows what was sent: a plain-English opening, then one row per failing rule
+with the client's own column heading, how many rows, up to three example row numbers and how
+to fix it. No claim values. Download it as HTML or PDF. In a new file's case (a corrected
+resubmission), a **Compared with file 1** card says what was fixed, is still open or is new.
+Drafting and editing a letter is for demo-analyst; approving it is for a manager who wrote
+none of it (a letter can't be approved by its author). Notifications (Slack, signed
+webhooks, the GitHub follow-up) are off in the demo unless you set them in `.env`.
 
 Screenshots of each step from an end-to-end run: [`docs/demo-screenshots/`](demo-screenshots/).
 

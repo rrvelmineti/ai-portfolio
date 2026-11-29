@@ -10,6 +10,8 @@ the client. New or AI-suggested rules are drafts until a second person approves 
 <div class="card row"><label>File <select id="pick"></select></label>
 <button id="run">Run rules</button> <button id="suggest" class="secondary">Suggest rules (AI)</button></div>
 <div id="out" aria-live="polite"></div>
+<div id="compare" aria-live="polite"></div>
+<div id="letter" aria-live="polite"></div>
 <h2>Waiting for approval</h2>
 <div id="drafts"><p class="muted">Loading…</p></div>
 <details class="card" style="margin-top:24px"><summary>Rule builder</summary>
@@ -46,6 +48,7 @@ App.ready(function (me) {
   }
   async function load(id) {
     if (id) { fileId = id; }
+    $("letter").innerHTML = ""; $("compare").innerHTML = "";
     var f = await App.api("/files/" + encodeURIComponent(fileId)); fileStatus = f.ok ? f.body.status : null;
     $("run").disabled = ["under_review", "rules_run"].indexOf(fileStatus) < 0;
     $("run").title = $("run").disabled ? "Rules run on a file that is under review" : "";
@@ -68,7 +71,73 @@ App.ready(function (me) {
     if (passed.length) h += "<details class='card' style='margin-top:12px'><summary>" + passed.length + " rules passed</summary><p>" +
       passed.map(function (r) { return "<code>" + esc(r.field) + "</code> " + esc(r.text); }).join(" · ") + "</p></details>";
     $("out").innerHTML = h;
-    drafts();
+    drafts(); letterCard(blockers.length); compareCard();
+  }
+  // ---- resubmission comparison: this file against the one it replaces (counts and headings)
+  async function compareCard() {
+    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/comparison");
+    if (!res.ok) { $("compare").innerHTML = ""; return; }
+    var c = res.body, s = c.summary;
+    function list(title, items, cols) {
+      if (!items.length) return "";
+      return "<h3>" + title + " (" + items.length + ")</h3><div class='scroll'><table><thead><tr><th>Rule</th><th>Column</th>" + cols.map(function (x) { return "<th>" + x[0] + "</th>"; }).join("") +
+        "</tr></thead><tbody>" + items.map(function (i) { return "<tr><td><code>" + esc(i.rule) + "</code></td><td>" + esc(i.column || "–") + "</td>" +
+          cols.map(function (x) { return "<td>" + esc(i[x[1]]) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+    }
+    var cols = c.columns, rowsDelta = c.rows.change;
+    $("compare").innerHTML = "<h2>Compared with file " + c.previous_sequence + "</h2><div class='grid'>" +
+      "<div class='metric'><div class='v ok'>" + s.fixed + "</div><div class='k'>fixed</div></div>" +
+      "<div class='metric'><div class='v " + (s.still_open ? "bad" : "ok") + "'>" + s.still_open + "</div><div class='k'>still open</div></div>" +
+      "<div class='metric'><div class='v " + (s["new"] ? "bad" : "ok") + "'>" + s["new"] + "</div><div class='k'>new</div></div>" +
+      "<div class='metric'><div class='v " + (s.regressed ? "bad" : "ok") + "'>" + s.regressed + "</div><div class='k'>came back</div></div></div>" +
+      "<p class='muted'>Rows: " + esc(c.rows.previous) + " → " + esc(c.rows.now) + " (" + (rowsDelta > 0 ? "+" : "") + rowsDelta + "). Columns added: " +
+      (cols.added.length ? cols.added.map(esc).join(", ") : "none") + "; removed: " + (cols.removed.length ? cols.removed.map(esc).join(", ") : "none") +
+      "; remapped: " + (cols.remapped.length ? cols.remapped.map(function (m) { return esc(m.column) + " (" + esc(m.from) + " → " + esc(m.to) + ")"; }).join(", ") : "none") + ".</p>" +
+      list("Still open", c.still_open, [["Before", "previous_rows"], ["Now", "rows"]]) + list("New", c["new"], [["Rows", "rows"]]) +
+      list("Came back", c.regressed, [["Rows", "rows"]]) + list("Fixed", c.fixed, [["Rows before", "previous_rows"]]);
+  }
+  // ---- the issue letter: draft, edit the wording, a manager approves, download
+  async function letterCard(blockers) {
+    var box = $("letter"), res = await App.api("/files/" + encodeURIComponent(fileId) + "/letter");
+    if (res.status === 404) {
+      var can = fileStatus === "rules_run" && blockers && me.role !== "viewer";
+      box.innerHTML = can ? "<h2>Issue letter</h2><div class='card'><p>" + blockers + " blocker rule(s) failed. A letter to the client says what to fix; " +
+        "a manager approves it, and only then does the file move to <em>issues sent</em>.</p><button id='draft'>Draft the letter</button> <span id='lerr'></span></div>" : "";
+      if (can) $("draft").onclick = async function () {
+        var r = await App.api("/files/" + encodeURIComponent(fileId) + "/letter", {method: "POST"});
+        if (!r.ok) return App.err($("lerr"), r); load();
+      };
+      return;
+    }
+    if (!res.ok) return App.err(box, res);
+    var L = res.body, c = L.content, draft = L.status === "draft", mine = L.editors.indexOf(me.username) >= 0;
+    var h = "<h2>Issue letter " + (draft ? "<span class='badge warn'>Draft</span>" : "<span class='badge ok'>Approved</span>") + "</h2><div class='card'>" +
+      "<p class='muted'>Template v" + esc(L.template_version) + ", revision " + L.revision + ". Wording written by: " + (L.editors.length ? L.editors.map(esc).join(", ") : "the system") +
+      (L.approved_by ? ". Approved by " + esc(L.approved_by) : "") + ". Column headings, rule names, counts and row numbers only: never a value.</p>";
+    if (draft && me.role !== "viewer") h += "<label>Opening<br><textarea id='l_summary' rows='3' style='width:100%'>" + esc(c.summary) + "</textarea></label>";
+    else h += "<p>" + esc(c.summary) + "</p>";
+    h += "<div class='scroll'><table><thead><tr><th>Rule</th><th>Severity</th><th>Column</th><th>Rows</th><th>Example rows</th><th>How to fix</th></tr></thead><tbody>";
+    c.issues.forEach(function (i) {
+      h += "<tr><td><code>" + esc(i.rule) + "</code></td><td>" + sev(i.severity) + "</td><td>" + esc(i.column || "not found in file") + "</td><td>" + i.failed_rows.toLocaleString() +
+        "</td><td>" + esc(i.example_rows.join(", ")) + "</td><td>" + (draft && me.role !== "viewer" ? "<textarea data-key='" + esc(i.key) + "' rows='2' style='width:100%'>" + esc(i.fix) + "</textarea>" : esc(i.fix)) + "</td></tr>";
+    });
+    h += "</tbody></table></div>";
+    if (draft && me.role !== "viewer") h += "<label>Closing<br><textarea id='l_closing' rows='2' style='width:100%'>" + esc(c.closing) + "</textarea></label>"; else h += "<p>" + esc(c.closing) + "</p>";
+    h += "<p class='row'>" + (draft && me.role !== "viewer" ? "<button id='lsave' class='secondary'>Save wording</button> " : "") +
+      (draft && me.role === "admin" ? "<button id='lapprove'" + (mine ? " disabled title='You wrote part of this letter: another manager must approve it'" : "") + ">Approve and send to the client</button> " : "") +
+      "<button id='lhtml' class='secondary'>Download HTML</button> <button id='lpdf' class='secondary'>Download PDF</button></p><div id='lres'></div></div>";
+    box.innerHTML = h;
+    $("lhtml").onclick = function () { App.download("/files/" + encodeURIComponent(fileId) + "/letter.html", "issue-letter.html"); };
+    $("lpdf").onclick = function () { App.download("/files/" + encodeURIComponent(fileId) + "/letter.pdf", "issue-letter.pdf"); };
+    if ($("lsave")) $("lsave").onclick = async function () {
+      var fixes = {}; box.querySelectorAll("textarea[data-key]").forEach(function (t) { fixes[t.getAttribute("data-key")] = t.value; });
+      var r = await App.api("/files/" + encodeURIComponent(fileId) + "/letter", {method: "PATCH", body: JSON.stringify({summary: $("l_summary").value, closing: $("l_closing").value, fixes: fixes})});
+      if (!r.ok) return App.err($("lres"), r); letterCard(blockers);
+    };
+    if ($("lapprove")) $("lapprove").onclick = async function () {
+      var r = await App.api("/files/" + encodeURIComponent(fileId) + "/letter/approve", {method: "POST"});
+      if (!r.ok) return App.err($("lres"), r); load();
+    };
   }
   async function drafts() {
     var res = await App.api("/rules?status=draft&file_id=" + encodeURIComponent(fileId)); if (!res.ok) return App.err($("drafts"), res);

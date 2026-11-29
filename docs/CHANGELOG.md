@@ -5,6 +5,34 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — issue letters, resubmission comparison and notifications (Spec 1 Phase 7a; ADR 0017)
+- **Issue letters.** A file at `rules_run` with failing blockers gets a letter: a plain-English
+  opening, then per issue the rule, severity, the client's own column heading, rows affected,
+  up to three example row numbers and how to fix it. No claim value appears, masked or not.
+  Versioned template; analysts edit the wording (every edit is a revision); a **manager who
+  wrote no revision approves**; only then does the file move to `issues_sent`. HTML and PDF
+  are frozen at approval and stored with the file.
+  - Everything dynamic is escaped (tested with a `<script>` heading).
+  - Before approval the PII detector reads the final text, edits included, and blocks it.
+  - A rejected sign-off that sends the file back to the client drafts a letter prefilled
+    with the reason; the file moves when it is approved.
+  - `rules_run -> issues_sent` is no longer a plain status change.
+- **Resubmission comparison.** When rules run on a corrected file, it is compared with the one
+  it replaces: fixed, still open, new, regressed (by rule and the client's heading), plus row
+  and column changes. Shown on the Rules screen and stored with the file.
+- **Notifications.** `file.received`, `file.issues_sent`, `file.ready_for_signoff`,
+  `file.live`: counts and links only. Slack incoming webhook (URL from the environment);
+  signed (HMAC-SHA256, 5-minute window, constant-time compare) webhooks for other
+  subscribers, with a reference receiver; an outbox with retries and backoff, resent on
+  startup and by `python -m claims_onboarding.notify retry`; failures never block the
+  workflow; no redirects; subscriber URLs get the watch-folder address guard; secrets are
+  never logged.
+- **Automation.** `claims-followup.yml` (started with `workflow_dispatch`, token with only
+  Actions: write) creates a follow-up issue due in 3 business days containing only the
+  client code, file id, counts and link. ADR 0017 notes Power Automate as the enterprise
+  equivalent.
+- Migration 0007; dependencies `reportlab` (runtime), `pypdf` and `types-reportlab` (dev).
+
 ### Tests — coverage follow-up to watch folders
 - Mapping evaluation: the metric functions and the results document are tested on a
   3-column fixture with known answers (one wrong-confident, one abstained).

@@ -15,6 +15,8 @@ deployments migrate from CI with the owner role (ADR 0008).
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from ai_platform_auth import Auth
@@ -35,6 +37,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from claims_onboarding.api import build_router
 from claims_onboarding.db import migrate as migrate_claims
 from claims_onboarding.ingestion.pipeline import Ingestion
+from claims_onboarding.notify.delivery import Notifier
 from claims_onboarding.ui import build_ui_router
 
 PRODUCT = "claims-onboarding"
@@ -45,12 +48,14 @@ def create_app(
     *,
     run_migrations: bool | None = None,
     ingestion: Ingestion | None = None,
+    notifier: Notifier | None = None,
 ) -> FastAPI:
     """Build the app. Refuses to start (ConfigError) without a valid JWT_SECRET.
 
     Uploads need ``CLAIMS_FILE_KEYS`` and ``CLAIMS_HASH_KEYS`` (and ``CLAIMS_STORAGE``);
     without them the rest of the app works and uploads answer 503.
     """
+    injected_factory = session_factory is not None
     if run_migrations is None:
         run_migrations = get_bool("RUN_MIGRATIONS_ON_START", False)
     if session_factory is None:
@@ -62,7 +67,15 @@ def create_app(
         session_factory = make_session_factory(get_engine(url))
     auth = Auth.from_env(session_factory)
 
-    app = FastAPI(title="Claims onboarding", version="0.1.0")
+    startup: list[Callable[[], None]] = []
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        for hook in startup:
+            hook()
+        yield
+
+    app = FastAPI(title="Claims onboarding", version="0.1.0", lifespan=lifespan)
     auth.install(app)
     install_observability(app, session_factory, product=PRODUCT,
                           trusted_proxies=auth.settings.trusted_proxies)  # fmt: skip
@@ -101,6 +114,14 @@ def create_app(
 
     if ingestion is None and get_env("CLAIMS_FILE_KEYS") and get_env("CLAIMS_HASH_KEYS"):
         ingestion = Ingestion.from_env()
-    app.include_router(build_router(auth, ingestion))
+    if notifier is None:
+        # an injected session factory (tests, embedding) delivers inline; a real deployment
+        # delivers on a background thread so a slow receiver never delays a request
+        notifier = Notifier(session_factory,
+                            file_keys=ingestion.file_keys if ingestion else None,
+                            spawn=(lambda fn: fn()) if injected_factory else None)  # fmt: skip
+    notifier.install()
+    startup.append(notifier.start)  # resend what was still pending when we last stopped
+    app.include_router(build_router(auth, ingestion, notifier))
     app.include_router(build_ui_router())
     return app
