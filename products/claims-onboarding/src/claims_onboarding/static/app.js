@@ -11,7 +11,8 @@
     issues_sent: ["Issues sent", "bad"], ready_for_signoff: ["Ready for sign-off", "warn"],
     live: ["Live", "ok"], rejected: ["Rejected", "bad"], onboarding: ["Onboarding", "info"],
     active: ["Live", "ok"], approved: ["Approved", "ok"], suggested: ["Suggested", "info"],
-    draft: ["Draft", "warn"], retired: ["Retired", ""]};
+    draft: ["Draft", "warn"], retired: ["Retired", ""], accepted: ["Accepted", "ok"],
+    duplicate: ["Duplicate", "warn"]};
   var ROLES = {admin: "manager", analyst: "analyst", viewer: "viewer"};
   var me = null, clients = null;
 

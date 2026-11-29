@@ -12,6 +12,7 @@ Synthetic data only.</p>
 <div class="row" style="margin-top:10px"><label>Client <select id="client"></select></label>
 <label>File <input id="file" type="file" accept=".csv,.txt,.tsv,.xlsx"></label>
 <button id="upload">Upload</button></div></details>
+<div id="watch" class="card" hidden aria-live="polite"></div>
 <div id="out" aria-live="polite"></div>
 <details class="card" id="ovr" hidden><summary>Parse settings for this client (re-parses this file)</summary>
 <div class="row" style="margin-top:10px">
@@ -26,11 +27,50 @@ Synthetic data only.</p>
 </main><script src="/ui/static/app.js"></script><script>
 App.ready(async function () {
   var fileId = null, esc = App.esc, $ = function (id) { return document.getElementById(id); };
+  var SOURCES = {upload: "Upload", sftp: "SFTP", s3: "S3"};
+  function sourceBadge(k) { return "<span class='badge info' title='How this file arrived'>" + esc(SOURCES[k] || k || "Upload") + "</span>"; }
+  function ago(t) { return t ? new Date(t).toLocaleString() : "never"; }
+  // The client's watch folders: last poll, recent pulls and a Poll now button (no forms here:
+  // sources are created through the API by an admin; credentials are never shown).
+  async function watchCard(fid) {
+    var box = $("watch"); box.hidden = true; if (!fid) return;
+    var f = await App.api("/files/" + encodeURIComponent(fid)); if (!f.ok) return;
+    var list = await App.api("/clients/" + encodeURIComponent(f.body.client_id) + "/sources");
+    if (!list.ok || !list.body.length) return;
+    var html = "<h2 style='margin-top:0'>Watch folders</h2>";
+    for (var i = 0; i < list.body.length; i++) {
+      var s = list.body[i], o = await App.api("/sources/" + encodeURIComponent(s.id) + "/objects");
+      var where = s.kind === "sftp" ? s.host + ":" + (s.port || 22) + s.path : s.bucket + "/" + s.path;
+      html += "<p><strong>" + esc(s.name) + "</strong> " + sourceBadge(s.kind) + " <code>" + esc(where) + "</code> "
+        + (s.enabled ? "" : "<span class='badge'>Paused</span> ")
+        + "<br><span class='muted'>Last polled " + esc(ago(s.last_polled_at)) + "</span>"
+        + (s.last_error ? " <span class='badge bad'>" + esc(s.last_error) + "</span>" : "")
+        + " <button data-poll='" + esc(s.id) + "'>Poll now</button> <span data-result='" + esc(s.id) + "' class='muted'></span></p>";
+      if (o.ok && o.body.length) {
+        html += "<div class='scroll'><table><thead><tr><th>File</th><th>Outcome</th><th>Seen</th><th>Moved to</th></tr></thead>"
+          + o.body.slice(0, 8).map(function (x) {
+            return "<tr><td><code>" + esc(x.path) + "</code></td><td>" + App.badge(x.outcome) + "</td><td>" + esc(ago(x.seen_at))
+              + "</td><td>" + esc(x.moved_to || x.note || "–") + "</td></tr>"; }).join("") + "</table></div>";
+      }
+    }
+    box.innerHTML = html; box.hidden = false;
+    box.querySelectorAll("button[data-poll]").forEach(function (btn) { btn.onclick = async function () {
+      var id = btn.getAttribute("data-poll"), out = box.querySelector("[data-result='" + id + "']");
+      btn.disabled = true; out.textContent = "Polling…";
+      var r = await App.api("/sources/" + encodeURIComponent(id) + "/poll", {method: "POST"});
+      btn.disabled = false;
+      if (!r.ok) { out.textContent = App.message(r); return; }
+      var c = r.body;
+      out.textContent = c.error ? "Failed: " + c.error : c.busy ? "Another poll is running." : "Accepted " + c.accepted + ", rejected " + c.rejected
+        + ", duplicates " + c.duplicates + ", already seen " + c.already_seen + (c.skipped_partial ? ", still being written " + c.skipped_partial : "");
+      if (!c.error && (c.accepted || c.rejected)) setTimeout(function () { location.reload(); }, 1500);
+    }; });
+  }
   function yes(n) { return n ? "<span class='warn'>" + n + "</span>" : "<span class='ok'>0</span>"; }
   function show(res) {
     var b = res.body, r = b.report || {}, html = "";
     if (!b.report) return App.err($("out"), res);
-    html += "<h2>Intake report " + (b.status === "accepted" ? "<span class='badge ok'>Accepted</span>" : "<span class='badge bad'>Rejected</span>") + "</h2>";
+    html += "<h2>Intake report " + sourceBadge(b.source) + " " + (b.status === "accepted" ? "<span class='badge ok'>Accepted</span>" : "<span class='badge bad'>Rejected</span>") + "</h2>";
     if (r.rejected_reasons) { html += "<div class='note bad'><ul>" + r.rejected_reasons.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>"; }
     if (r.detected) {
       var d = r.detected;
@@ -50,7 +90,7 @@ App.ready(async function () {
       html += "<h2>Columns (" + r.headers.length + ")</h2><p>" + r.headers.map(function (x) { return "<code class='badge'>" + esc(x) + "</code>"; }).join(" ") + "</p>";
     }
     if (b.file_id) html += "<p><a class='button' href='/ui/privacy?file=" + encodeURIComponent(b.file_id) + "'>Next: privacy report →</a></p>";
-    $("out").innerHTML = html; fileId = b.file_id; $("ovr").hidden = !fileId;
+    $("out").innerHTML = html; fileId = b.file_id; $("ovr").hidden = !fileId; watchCard(fileId);
   }
   var cs = await App.clientMap();
   $("client").innerHTML = Object.keys(cs).map(function (id) { var x = cs[id];
