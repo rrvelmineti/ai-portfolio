@@ -14,19 +14,24 @@ for one, stop: something is wrong.
 ## 1. Neon: the database
 
 1. Sign up at neon.tech (free plan) and create a project. Pick a region close to Render's
-   (`render.yaml` uses `frankfurt`, so choose AWS `eu-central-1`). Keep the default
+   (`render.yaml` uses `virginia`, so choose AWS `us-east-1`, N. Virginia). Keep the default
    database (`neondb`) and its owner role (`neondb_owner`).
 2. Copy two connection strings from **Connect**, with **Connection pooling off** (the
    direct host, without `-pooler`):
    - **Owner URL:** the one Neon shows. For example
-     `postgresql://neondb_owner:...@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
+     `postgresql://neondb_owner:...@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require`.
      It goes only into GitHub, never into Render.
    - **App URL:** the same host and database, with the restricted role the deploy
      workflow creates:
-     `postgresql://ai_portfolio_app:<APP_DB_PASSWORD>@ep-xxx.eu-central-1.aws.neon.tech/neondb?sslmode=require`.
+     `postgresql://ai_portfolio_app:<APP_DB_PASSWORD>@ep-xxx.us-east-1.aws.neon.tech/neondb?sslmode=require`.
 
    Use the direct host. The pooled one is in transaction mode, which buys nothing for one
    small instance.
+
+   Paste Neon's string as it is: `postgresql://` (or `postgres://`) with `?sslmode=require`,
+   and `&channel_binding=require` if Neon adds it. The app and the migration scripts switch
+   it to the psycopg 3 driver (`postgresql+psycopg://`) themselves. The generated passwords
+   are URL-safe, so they need no escaping.
 
 ## 2. Generate the secrets on your computer
 
@@ -76,7 +81,7 @@ only the deploy workflow moves it.
 1. Sign up at render.com (with GitHub; no card).
 2. Click **New → Blueprint**, connect this repository and choose the branch **`deploy`**.
    Render reads `render.yaml` and proposes one free web service, `claims-onboarding-demo`.
-   - The region (`frankfurt`) can't be changed after creation. Edit `render.yaml` first if
+   - The region (`virginia`) can't be changed after creation. Edit `render.yaml` first if
      you want another.
 3. Render asks for each `sync: false` value. Enter:
 
