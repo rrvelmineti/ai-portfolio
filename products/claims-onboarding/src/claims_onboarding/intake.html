@@ -32,16 +32,18 @@ App.ready(async function () {
   function ago(t) { return t ? new Date(t).toLocaleString() : "never"; }
   // The client's watch folders: last poll, recent pulls and a Poll now button (no forms here:
   // sources are created through the API by an admin; credentials are never shown).
-  async function watchCard(fid) {
-    var box = $("watch"); box.hidden = true; if (!fid) return;
-    var f = await App.api("/files/" + encodeURIComponent(fid)); if (!f.ok) return;
-    var list = await App.api("/clients/" + encodeURIComponent(f.body.client_id) + "/sources");
-    if (!list.ok || !list.body.length) return;
+  async function watchCard() {
+    var box = $("watch"), all = [], cs = await App.clientMap();
+    for (var id in cs) {
+      var list = await App.api("/clients/" + encodeURIComponent(id) + "/sources");
+      if (list.ok) list.body.forEach(function (x) { x.client = cs[id]; all.push(x); });
+    }
+    if (!all.length) return;
     var html = "<h2 style='margin-top:0'>Watch folders</h2>";
-    for (var i = 0; i < list.body.length; i++) {
-      var s = list.body[i], o = await App.api("/sources/" + encodeURIComponent(s.id) + "/objects");
+    for (var i = 0; i < all.length; i++) {
+      var s = all[i], o = await App.api("/sources/" + encodeURIComponent(s.id) + "/objects");
       var where = s.kind === "sftp" ? s.host + ":" + (s.port || 22) + s.path : s.bucket + "/" + s.path;
-      html += "<p><strong>" + esc(s.name) + "</strong> " + sourceBadge(s.kind) + " <code>" + esc(where) + "</code> "
+      html += "<p><strong>" + esc(s.client.code) + " · " + esc(s.name) + "</strong> " + sourceBadge(s.kind) + " <code>" + esc(where) + "</code> "
         + (s.enabled ? "" : "<span class='badge'>Paused</span> ")
         + "<br><span class='muted'>Last polled " + esc(ago(s.last_polled_at)) + "</span>"
         + (s.last_error ? " <span class='badge bad'>" + esc(s.last_error) + "</span>" : "")
@@ -90,9 +92,10 @@ App.ready(async function () {
       html += "<h2>Columns (" + r.headers.length + ")</h2><p>" + r.headers.map(function (x) { return "<code class='badge'>" + esc(x) + "</code>"; }).join(" ") + "</p>";
     }
     if (b.file_id) html += "<p><a class='button' href='/ui/privacy?file=" + encodeURIComponent(b.file_id) + "'>Next: privacy report →</a></p>";
-    $("out").innerHTML = html; fileId = b.file_id; $("ovr").hidden = !fileId; watchCard(fileId);
+    $("out").innerHTML = html; fileId = b.file_id; $("ovr").hidden = !fileId;
   }
   var cs = await App.clientMap();
+  watchCard();
   $("client").innerHTML = Object.keys(cs).map(function (id) { var x = cs[id];
     return "<option value='" + esc(id) + "'>" + esc(x.code + " · " + x.name.replace(" (synthetic)", "")) + "</option>"; }).join("");
   App.filePicker($("pick"), ["masked", "received"], async function (id) {

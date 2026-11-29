@@ -17,7 +17,7 @@ from paramiko import SFTPAttributes, SFTPHandle, SFTPServer, SFTPServerInterface
 
 # numeric protocol codes (types-paramiko doesn't export them at module level)
 SFTP_OK, SFTP_PERMISSION_DENIED = 0, 3
-AUTH_SUCCESSFUL, AUTH_FAILED = 0, 1
+AUTH_SUCCESSFUL, AUTH_FAILED = 0, 2
 OPEN_SUCCEEDED, OPEN_FAILED_PROHIBITED = 0, 1
 
 
