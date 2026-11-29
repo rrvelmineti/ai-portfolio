@@ -38,14 +38,38 @@ def _client(ready: list[int | Exception], login: int = 200, ask: tuple[int, str]
     return httpx.Client(base_url="https://demo.invalid", transport=httpx.MockTransport(handler))
 
 
-def _run(script: Any, client: httpx.Client, timeout: float = 600) -> list[str]:  # noqa: ANN401
+def _run(script: Any, client: httpx.Client, timeout: float = 600,  # noqa: ANN401
+         app: str = "platform") -> list[str]:  # fmt: skip
     t = [0.0]
 
     def sleep(s: float) -> None:
         t[0] += s
 
     return list(script.smoke(client, "pw", ready_timeout_s=timeout, sleep=sleep,
-                             clock=lambda: t[0]))  # fmt: skip
+                             clock=lambda: t[0], app=app))  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("status", "profile", "expected"),
+    [(200, "light", []), (200, "full", ["/summary reports profile 'full', expected 'light'"]),
+     (500, None, ["/summary failed: HTTP 500"])],
+)  # fmt: skip
+def test_claims_mode_checks_the_light_summary(
+    script: Any,
+    status: int,
+    profile: str | None,
+    expected: list[str],  # noqa: ANN401
+) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/readyz":
+            return httpx.Response(200)
+        if request.url.path == "/auth/login":
+            return httpx.Response(200, json={"access_token": "tok"})
+        assert request.url.path == "/summary" and request.headers["Authorization"] == "Bearer tok"
+        return httpx.Response(status, json={"profile": profile})
+
+    client = httpx.Client(base_url="https://demo.invalid", transport=httpx.MockTransport(handler))
+    assert _run(script, client, app="claims") == expected
 
 
 def test_healthy_after_waking_up(script: Any) -> None:  # noqa: ANN401
@@ -89,9 +113,42 @@ def test_main_reports(
 ) -> None:
     monkeypatch.setenv("DEMO_BASE_URL", "https://demo.invalid")
     monkeypatch.setenv("DEMO_VIEWER_PASSWORD", "secret-pw")
-    monkeypatch.setattr(script, "smoke", lambda _c, _p: [])
+    monkeypatch.setattr(script, "smoke", lambda _c, _p, **_kw: [])
     assert script.main([]) == 0
-    monkeypatch.setattr(script, "smoke", lambda _c, _p: ["boom"])
+    monkeypatch.setattr(script, "smoke", lambda _c, _p, **_kw: ["boom"])
     assert script.main([]) == 1
     out = capsys.readouterr()
     assert "FAIL boom" in out.err and "secret-pw" not in out.out + out.err
+
+
+def test_claims_mode_waits_for_the_new_commit_and_renews_the_token(script: Any) -> None:  # noqa: ANN401
+    live = ["old0000000", "old0000000", "abc1234"]
+    logins: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/readyz":
+            return httpx.Response(200)
+        if request.url.path == "/auth/login":
+            logins.append(1)
+            return httpx.Response(200, json={"access_token": f"tok{len(logins)}"})
+        if request.headers["Authorization"] == "Bearer tok1" and len(live) == 2:
+            return httpx.Response(401)  # expired while waiting
+        commit = live.pop(0) if len(live) > 1 else live[0]
+        return httpx.Response(200, json={"profile": "light", "commit": commit})
+
+    client = httpx.Client(base_url="https://demo.invalid", transport=httpx.MockTransport(handler))
+    t = [0.0]
+
+    def sleep(s: float) -> None:
+        t[0] += s
+
+    ok = script.smoke(client, "pw", sleep=sleep, clock=lambda: t[0], app="claims",
+                      expected_commit="abc1234def5678")  # fmt: skip
+    assert ok == [] and len(logins) == 2
+    body = {"profile": "light", "commit": None, "access_token": "t"}
+    transport = httpx.MockTransport(lambda _r: httpx.Response(200, json=body))
+    stuck = httpx.Client(base_url="https://demo.invalid", transport=transport)
+    problems = script.smoke(stuck, "pw", ready_timeout_s=60, sleep=sleep, clock=lambda: t[0],
+                            app="claims", expected_commit="abc1234def5678")  # fmt: skip
+    assert problems and problems[0].startswith("the new commit never went live")
+    assert script._same_commit("ABC1234", "abc1234def") and not script._same_commit("abc", "abc")  # noqa: SLF001

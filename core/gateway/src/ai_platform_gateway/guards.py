@@ -121,9 +121,11 @@ def get_guard() -> Guard:
 
 def run_guarded[T](step: str, fn: Callable[[], T]) -> T:
     """Run a guard step: gateway errors pass through, anything else fails closed."""
+    from ai_platform_gateway.hooks import CallRefused
+
     try:
         return fn()
-    except GatewayError:
+    except (GatewayError, CallRefused):  # a refused inner call (a usage cap) isn't a guard fault
         raise
     except Exception as exc:
         raise GuardrailError(f"guardrail step {step!r} failed; call blocked") from exc

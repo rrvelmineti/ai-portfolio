@@ -37,6 +37,7 @@ from datetime import UTC, datetime, timedelta
 
 from ai_platform_common.config import get_env
 from ai_platform_common.db import get_engine, normalize_url
+from ai_platform_gateway.hooks import CallRefused
 from sqlalchemy import URL, Column, DateTime, Integer, MetaData, String, Table, func, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -97,8 +98,11 @@ class UsageCaps:
         )
 
 
-class DemoLimitReached(Exception):
-    """A usage cap is reached. ``message`` is safe to show to visitors."""
+class DemoLimitReached(CallRefused):
+    """A usage cap is reached. ``message`` is safe to show to visitors.
+
+    A ``CallRefused``, so when the gateway's metering hook raises it (``metering.py``)
+    no provider is tried and guardrails pass it through unchanged."""
 
     MESSAGES = {
         "guest_daily": "You've used today's AI calls for this guest account.",

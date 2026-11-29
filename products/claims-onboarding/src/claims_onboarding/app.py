@@ -15,15 +15,19 @@ deployments migrate from CI with the owner role (ADR 0008).
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from ai_platform_auth import Auth
 from ai_platform_auth.db import migrate as migrate_auth
 from ai_platform_common.config import get_bool, get_env
 from ai_platform_common.db import database_url, get_engine, make_session_factory
+from ai_platform_gateway.hooks import CallRefused
 from ai_platform_guardrails import install_guardrails
 from ai_platform_guardrails.db import migrate as migrate_guardrails
 from ai_platform_observability import install_observability
 from ai_platform_observability.db import migrate as migrate_observability
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session, sessionmaker
 
 from claims_onboarding.api import build_router
@@ -61,6 +65,24 @@ def create_app(
     install_observability(app, session_factory, product=PRODUCT,
                           trusted_proxies=auth.settings.trusted_proxies)  # fmt: skip
     install_guardrails(app, auth, session_factory)
+    if get_bool("DEMO_AI_CAPS", False):  # the hosted demo (ADR 0008): every AI call capped
+        from ai_platform_demo.metering import install_metering
+        from ai_platform_demo.usage import UsageCaps
+
+        install_metering(session_factory, UsageCaps.from_env())
+
+    @app.exception_handler(CallRefused)
+    def refused(_request: Request, exc: CallRefused) -> JSONResponse:
+        """A usage cap refused an AI call: say so (429), with when it resets if known."""
+        body: dict[str, str] = {"detail": exc.message}
+        headers: dict[str, str] = {}
+        resets_at = getattr(exc, "resets_at", None)
+        if resets_at is not None:
+            body["resets_at"] = resets_at.isoformat()
+            retry = int((resets_at - datetime.now(UTC)).total_seconds())
+            headers["Retry-After"] = str(max(1, retry))
+        return JSONResponse(body, status_code=429, headers=headers)
+
     if ingestion is None and get_env("CLAIMS_FILE_KEYS") and get_env("CLAIMS_HASH_KEYS"):
         ingestion = Ingestion.from_env()
     app.include_router(build_router(auth, ingestion))

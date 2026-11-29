@@ -1,4 +1,5 @@
-"""Optional LLM classifier for borderline inputs (``GUARD_LLM_CLASSIFIER=true``).
+"""Optional LLM classifier for chat input (``GUARD_LLM_CLASSIFIER=true``): borderline
+inputs only, or every input the rules don't block (``GUARD_LLM_CLASSIFIER_SCOPE=all``).
 
 Runs through the gateway with PII masked and the text fenced as untrusted, on the alias in
 ``GUARD_LLM_CLASSIFIER_MODEL`` (default ``fast``; the light deployment profile uses the
@@ -35,6 +36,15 @@ MAX_TOKENS = 600
 
 def classifier_enabled() -> bool:
     return get_bool("GUARD_LLM_CLASSIFIER", False)
+
+
+def classifier_scope() -> str:
+    """``GUARD_LLM_CLASSIFIER_SCOPE``: ``borderline`` (default: only chat input in the flag
+    band) or ``all`` (every chat input the rules don't block; the light profile)."""
+    scope = (get_env("GUARD_LLM_CLASSIFIER_SCOPE") or "borderline").strip().lower()
+    if scope not in ("borderline", "all"):
+        raise ValueError("GUARD_LLM_CLASSIFIER_SCOPE must be 'borderline' or 'all'")
+    return scope
 
 
 def classifier_model() -> str:

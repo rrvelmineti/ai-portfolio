@@ -32,7 +32,13 @@ from ai_platform_gateway.errors import (
 )
 from ai_platform_gateway.gateway import Gateway, get_gateway, set_gateway
 from ai_platform_gateway.guards import Guard, InjectionMode, PassthroughGuard, PiiMode, set_guard
-from ai_platform_gateway.hooks import CallRecord, on_call_complete
+from ai_platform_gateway.hooks import (
+    CallRecord,
+    CallRefused,
+    PreCall,
+    before_call,
+    on_call_complete,
+)
 from ai_platform_gateway.types import (
     AttemptRecord,
     CompletionResult,
@@ -43,6 +49,9 @@ from ai_platform_gateway.types import (
 )
 
 __all__ = [
+    "CallRefused",
+    "PreCall",
+    "before_call",
     "AllProvidersFailed",
     "AttemptRecord",
     "AuthError",

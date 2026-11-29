@@ -38,6 +38,7 @@ from ai_platform_common.context import current
 from ai_platform_common.db import database_url, get_engine, make_session_factory
 from ai_platform_demo.ask import AskRefused, AskRequest, AskResponse, ask
 from ai_platform_demo.landing import CONTENT_SECURITY_POLICY, render_landing
+from ai_platform_demo.metering import install_metering
 from ai_platform_demo.usage import DemoLimitReached, UsageCaps
 from ai_platform_demo.usage import migrate as migrate_usage
 from ai_platform_guardrails import install_guardrails
@@ -72,6 +73,8 @@ def create_app(
         session_factory = make_session_factory(get_engine(url))
     auth = Auth.from_env(session_factory)
     caps = UsageCaps.from_env()
+    # every other AI call (the LLM injection classifier) counts against the same caps
+    install_metering(session_factory, caps)
     # per user and per client IP, on top of the daily caps (stops bursts from one visitor)
     ai_limiter = InMemoryRateLimiter(int(get_env("DEMO_AI_RATE_LIMIT") or 5), AI_RATE_WINDOW_S)
 
