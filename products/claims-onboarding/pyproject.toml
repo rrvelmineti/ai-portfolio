@@ -20,6 +20,7 @@ dependencies = [
     "psycopg[binary]==3.3.9",
     "pydantic==2.14.4",
     "python-multipart==0.0.34",
+    "reportlab==5.1.2",
     "sqlalchemy==2.1.9",
 ]
 

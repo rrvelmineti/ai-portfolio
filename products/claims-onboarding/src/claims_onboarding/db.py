@@ -42,7 +42,14 @@ CLAIMS_GRANTS: dict[str, tuple[str, ...]] = {
     "claims.mapping_examples": ("SELECT", "INSERT", "DELETE"),
     "claims.rule_definitions": ("SELECT", "INSERT", "UPDATE"),
     "claims.rule_results": ("SELECT", "INSERT", "UPDATE"),
+    # issue letters (Phase 7a): drafts are edited, approved letters are frozen by the service;
+    # revisions, comparisons and outbox rows are written once (an outbox row is updated as it
+    # is delivered)
     "claims.issue_letters": ("SELECT", "INSERT", "UPDATE"),
+    "claims.issue_letter_revisions": ("SELECT", "INSERT"),
+    "claims.file_comparisons": ("SELECT", "INSERT", "UPDATE"),
+    "claims.webhook_subscriptions": ("SELECT", "INSERT", "UPDATE"),
+    "claims.outbox": ("SELECT", "INSERT", "UPDATE"),
     "claims.go_live_signoffs": ("SELECT", "INSERT"),
     # watch folders (ADR 0016): sources are edited (and claimed while polling); the ledger
     # is append-plus-update (an object's outcome and where it was moved), never deleted

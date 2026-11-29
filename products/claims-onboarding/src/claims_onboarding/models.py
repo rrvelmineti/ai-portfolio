@@ -106,7 +106,24 @@ class Severity(StrEnum):
 
 class LetterStatus(StrEnum):
     DRAFT = "draft"
+    APPROVED = "approved"  # a manager approved it; the file moved to issues_sent
+
+
+class LetterSource(StrEnum):
+    RULES = "rules"  # drafted from the rule results of a file at rules_run
+    SIGNOFF_REJECTION = "signoff_rejection"  # drafted from a rejected go-live sign-off
+
+
+class OutboxStatus(StrEnum):
+    PENDING = "pending"
     SENT = "sent"
+    DEAD = "dead"  # gave up after the maximum number of attempts
+
+
+class Destination(StrEnum):
+    SLACK = "slack"
+    GITHUB = "github"
+    SIGNED = "signed"  # a subscriber's URL, with an HMAC signature
 
 
 class SignoffDecision(StrEnum):
@@ -554,28 +571,145 @@ class RuleResult(Base):
 
 
 class IssueLetter(Base):
-    """A letter to the client listing what to fix in a file."""
+    """The letter to the client listing what to fix in a file (Phase 7a; ADR 0017).
+
+    One per file. ``content`` is structured (system facts plus the few texts an analyst may
+    edit); ``body`` is its plain-text form. Approval, by a manager who edited no revision,
+    freezes ``html`` and ``pdf`` and moves the file to ``issues_sent``. Nothing in a letter is
+    a claim value: headings, rule texts, counts and row numbers only.
+    """
 
     __tablename__ = "issue_letters"
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_issue_letters_tenant_id"),
+        UniqueConstraint("tenant_id", "file_id", name="uq_issue_letters_file"),
         CheckConstraint(_in("status", LetterStatus), name="ck_issue_letters_status"),
+        CheckConstraint(_in("source", LetterSource), name="ck_issue_letters_source"),
+        CheckConstraint("revision >= 1", name="ck_issue_letters_revision"),
         CheckConstraint(
-            "(status = 'sent') = (sent_by IS NOT NULL AND sent_at IS NOT NULL)",
-            name="ck_issue_letters_sent",
+            "(status = 'approved') = (approved_by IS NOT NULL AND approved_at IS NOT NULL"
+            " AND html IS NOT NULL AND pdf IS NOT NULL)",
+            name="ck_issue_letters_approved",
         ),  # fmt: skip
         _fk("fk_issue_letters_file", "file_id", "files"),
+        _fk("fk_issue_letters_signoff", "signoff_id", "go_live_signoffs"),
     )
 
     id: Mapped[uuid.UUID] = _id()
     tenant_id: Mapped[uuid.UUID] = _tenant()
     file_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default=LetterStatus.DRAFT)
-    body: Mapped[str] = mapped_column(Text, nullable=False)  # stored masked
+    source: Mapped[str] = mapped_column(String(20), nullable=False, default=LetterSource.RULES)
+    signoff_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    template_version: Mapped[str] = mapped_column(String(20), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)  # plain text of ``content``
+    html: Mapped[str | None] = mapped_column(Text)  # frozen at approval
+    pdf: Mapped[bytes | None] = mapped_column(LargeBinary)  # frozen at approval
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    sent_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class IssueLetterRevision(Base):
+    """Every version of a letter's wording and who wrote it (``edited_by`` is null for the
+    system's own draft). Whoever appears here can't approve the letter."""
+
+    __tablename__ = "issue_letter_revisions"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "letter_id", "revision", name="uq_letter_revisions"),
+        _fk("fk_letter_revisions_letter", "letter_id", "issue_letters"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    letter_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    edited_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class FileComparison(Base):
+    """A resubmitted file compared with the one it replaces (Phase 7a): which rules'
+    problems were fixed, are still open, or are new, and what changed in rows and columns.
+    Counts and headings only."""
+
+    __tablename__ = "file_comparisons"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "file_id", name="uq_file_comparisons_file"),
+        _fk("fk_file_comparisons_file", "file_id", "files"),
+        _fk("fk_file_comparisons_previous", "previous_file_id", "files"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    file_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    previous_file_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    result: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = _created_at()
+
+
+class WebhookSubscription(Base):
+    """A subscriber to signed outbound webhooks. The URL and the shared secret are sealed
+    in ``credentials_enc`` (they may be secrets themselves); only the host is kept in clear
+    for display."""
+
+    __tablename__ = "webhook_subscriptions"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_webhook_subscriptions_tenant_id"),
+        UniqueConstraint("tenant_id", "name", name="uq_webhook_subscriptions_name"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    host: Mapped[str] = mapped_column(String(255), nullable=False)
+    credentials_enc: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    events: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class OutboxEvent(Base):
+    """One event to deliver to one destination. Written in the same transaction as the
+    change it reports, delivered after commit, retried with backoff, and resent on startup
+    (or by the ``retry`` command) while it is still pending. The payload is counts and
+    links only."""
+
+    __tablename__ = "outbox"
+    __table_args__ = (
+        CheckConstraint(_in("status", OutboxStatus), name="ck_outbox_status"),
+        CheckConstraint(_in("destination", Destination), name="ck_outbox_destination"),
+        _fk("fk_outbox_subscription", "subscription_id", "webhook_subscriptions"),
+        Index("ix_outbox_due", "status", "next_attempt_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    event_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    destination: Mapped[str] = mapped_column(String(10), nullable=False)
+    subscription_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default=OutboxStatus.PENDING)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    last_error: Mapped[str | None] = mapped_column(String(40))  # a short code, never a URL
+    last_status: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = _created_at()
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class GoLiveSignoff(Base):

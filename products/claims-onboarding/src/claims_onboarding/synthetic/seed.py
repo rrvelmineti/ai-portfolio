@@ -37,7 +37,8 @@ UNUSABLE_PASSWORD_HASH = "!"  # noqa: S105 - not a secret: no password ever veri
 
 # Child tables first, so the composite foreign keys never block a delete.
 _CLAIMS_TABLES = (
-    "go_live_signoffs", "issue_letters", "rule_results", "mapping_examples", "mappings",
+    "outbox", "webhook_subscriptions", "file_comparisons", "issue_letter_revisions",
+    "issue_letters", "go_live_signoffs", "rule_results", "mapping_examples", "mappings",
     "mapping_runs", "file_columns",
     "file_rows", "privacy_reports", "files", "source_objects", "intakes", "rule_definitions",
     "file_sources", "data_dictionaries", "clients",
