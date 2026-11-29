@@ -155,9 +155,15 @@ class Notifier:
                 return "sent"
             code: str | None = None
             http_status: int | None = None
+            # Claim the row before sending: count this attempt and commit. A HubSpot sync reads
+            # the client's state when it runs, so a change that comes in after that must queue
+            # a new sync, and ``crm.events.emit_sync`` only joins rows nobody has picked up.
+            row.attempts += 1
+            session.commit()
             for n in range(len(QUICK_DELAYS) + 1):
+                if n > 0:
+                    row.attempts += 1
                 code, http_status = self._attempt(session, row)
-                row.attempts += 1
                 if code is None or (http_status in FINAL_STATUSES) or code in _FINAL_CODES:
                     break
                 if n < len(QUICK_DELAYS):

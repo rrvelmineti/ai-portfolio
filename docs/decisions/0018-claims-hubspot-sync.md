@@ -70,6 +70,11 @@ appear in any request.
   **delivery reads the client's current state then**, so a retried, delayed or out-of-order
   delivery can't push an old stage, repeats are harmless, and waiting rows for one client are
   coalesced. Retries, backoff, dead-lettering and the resend on startup are the 7a ones.
+  **Coalescing joins only a row delivery hasn't claimed.** Delivery counts the attempt and
+  commits *before* it reads the client and calls HubSpot; a change that arrives after that
+  queues a new sync. (The first version joined a row while it was being sent, and the live
+  check showed a deal left at "Mapping" after two status changes seconds apart; it is now
+  covered by a regression test.)
 - Upserts by the unique properties (`batch/upsert` with `idProperty`) mean a repeat updates
   one record and never creates a second. The deal is associated with its company
   (the default association, idempotent). Each sync is a handful of batched calls.

@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import uuid
 from pathlib import Path
+from typing import Any
 
 import pytest
 from ai_platform_auth.models import AuditLog
@@ -331,6 +332,33 @@ def test_a_status_change_queues_one_sync_and_delivery_syncs_the_current_state(
     assert notifier(session_factory, ingestion, hub).deliver()["sent"] == 1
     assert hub.deal_stage(f"{org_a.tenant.slug}:HP") == "Mapping"  # current, not queued state
     assert [r.status for r in pending(session, org_a)] == [OutboxStatus.SENT]
+
+
+def test_a_change_made_while_a_sync_is_being_delivered_queues_another(
+    session: Session, session_factory: sessionmaker[Session], org_a: Org, ingestion: Ingestion,
+    hub: FakeHubSpot, enabled: None,
+) -> None:  # fmt: skip
+    """Regression (found in the live check): a status change that lands after the sync took
+    its snapshot used to be coalesced into the row being sent, and was never synced."""
+    ready(hub)
+    file = _file(session, org_a, _client(session, org_a, "HP"))  # queues the first sync
+    moved: list[bool] = []
+
+    def mid_delivery(seen: Any) -> None:  # noqa: ANN401
+        if seen.path.endswith("/deals/batch/upsert") and not moved:
+            moved.append(True)  # the file moves on while HubSpot is still being written to
+            service._set_status(session, org_a.scope, org_a.analyst, file, FileStatus.ISSUES_SENT)
+
+    hub.hook = mid_delivery
+    n = notifier(session_factory, ingestion, hub)
+    n.deliver()
+    assert moved and sorted(r.status for r in pending(session, org_a)) == ["pending", "sent"]
+    key = f"{org_a.tenant.slug}:HP"
+    assert hub.deal_stage(key) == "Received"  # what the first sync saw
+    hub.hook = None
+    n.deliver()  # the second sync, queued by the change
+    assert hub.deal_stage(key) == "Issues sent"
+    assert {r.status for r in pending(session, org_a)} == {"sent"}
 
 
 def test_the_token_never_reaches_a_log_the_audit_log_or_a_row(

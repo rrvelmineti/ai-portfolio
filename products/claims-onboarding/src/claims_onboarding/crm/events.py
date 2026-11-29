@@ -27,8 +27,9 @@ def allowed(session: Session, tenant_id: uuid.UUID, config: NotifyConfig) -> boo
 
 def emit_sync(session: Session, scope: TenantScope, client_id: uuid.UUID,
               config: NotifyConfig | None = None) -> uuid.UUID | None:  # fmt: skip
-    """Queue one sync of ``client_id`` in the caller's transaction (coalescing: a sync already
-    waiting for this client is enough, because delivery reads the client's state then)."""
+    """Queue one sync of ``client_id`` in the caller's transaction. Coalescing: a sync that is
+    still waiting (``attempts == 0``, so delivery hasn't claimed it and hasn't read the client's
+    state yet) already covers this change; one being delivered doesn't, so this queues another."""
     config = config or NotifyConfig.from_env()
     if not allowed(session, scope.tenant_id, config):
         return None

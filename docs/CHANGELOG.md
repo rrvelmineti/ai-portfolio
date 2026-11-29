@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed — HubSpot sync could miss a change made while a sync was being sent
+- Found in the live check of 7b. A status change that arrived after a client's sync had read its
+  state was coalesced into that sync and never delivered, leaving the deal one step behind until
+  `crm reconcile`. The outbox now claims a row (counts the attempt and commits) before sending, and
+  coalescing only joins rows that haven't been claimed. Regression test added.
+
 ### Added — HubSpot sync (Spec 1 Phase 7b; ADR 0018)
 - **Sales sees onboarding progress in HubSpot.** Each client is a company; each client's
   onboarding is one deal in an "Implementation" pipeline whose stage follows its latest file
