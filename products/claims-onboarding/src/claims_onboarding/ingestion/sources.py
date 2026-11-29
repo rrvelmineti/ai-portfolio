@@ -10,11 +10,22 @@ from typing import Protocol
 
 
 @dataclass(frozen=True)
+class RemoteObject:
+    """One file waiting on a remote source (ADR 0016)."""
+
+    name: str  # validated: no separators, no "..", no control characters
+    size: int
+    version: str  # SFTP: the modification time in seconds; S3: the ETag
+    path: str  # the full remote path or key, always inside the configured folder/prefix
+
+
+@dataclass(frozen=True)
 class IncomingFile:
     filename: str  # as the sender named it (checked before use)
     data: bytes
-    source: str  # "upload" | "sftp" | "s3_watch"
+    source: str  # "upload" | "sftp" | "s3"
     received_by: uuid.UUID | None  # the uploading user; None for automated sources
+    remote: RemoteObject | None = None  # set by SFTP/S3 sources
 
 
 class FileSource(Protocol):

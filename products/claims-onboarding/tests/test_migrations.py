@@ -23,6 +23,8 @@ TABLES = {
     "issue_letters",
     "go_live_signoffs",
     "intakes",
+    "file_sources",
+    "source_objects",
     "file_rows",
 }
 

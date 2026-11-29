@@ -226,7 +226,7 @@ class Intake(Base):
     id: Mapped[uuid.UUID] = _id()
     tenant_id: Mapped[uuid.UUID] = _tenant()
     client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    source: Mapped[str] = mapped_column(String(20), nullable=False)  # upload | sftp | s3_watch
+    source: Mapped[str] = mapped_column(String(20), nullable=False)  # upload | sftp | s3
     filename: Mapped[str] = mapped_column(String(255), nullable=False)  # cleaned, display only
     size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -616,3 +616,94 @@ class GoLiveSignoff(Base):
     reason: Mapped[str] = mapped_column(Text, nullable=False, default="")  # required to reject
     returned_to: Mapped[str | None] = mapped_column(String(20))  # rejected: where the file went
     signed_at: Mapped[datetime] = _created_at()
+
+
+class SourceKind(StrEnum):
+    SFTP = "sftp"
+    S3 = "s3"
+
+
+class ObjectOutcome(StrEnum):
+    ACCEPTED = "accepted"  # became a ``received`` file
+    REJECTED = "rejected"  # intake rejected it (or it was over the size limit)
+    DUPLICATE = "duplicate"  # same bytes as an object this source already pulled
+
+
+class FileSource(Base):
+    """Where one client's files arrive from: an SFTP folder or an S3-compatible prefix that
+    we poll (ADR 0016). Credentials are stored only encrypted (``credentials_enc``) and are
+    never returned or logged."""
+
+    __tablename__ = "file_sources"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_file_sources_tenant_id"),
+        CheckConstraint(_in("kind", SourceKind), name="ck_file_sources_kind"),
+        CheckConstraint("interval_minutes >= 1", name="ck_file_sources_interval"),
+        _fk("fk_file_sources_client", "client_id", "clients"),
+        Index("ix_file_sources_client", "tenant_id", "client_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    host: Mapped[str | None] = mapped_column(String(255))  # sftp: server; s3: endpoint host
+    port: Mapped[int | None] = mapped_column(Integer)
+    username: Mapped[str | None] = mapped_column(String(200))  # sftp
+    bucket: Mapped[str | None] = mapped_column(String(63))  # s3
+    endpoint_url: Mapped[str | None] = mapped_column(String(500))  # s3-compatible store
+    region: Mapped[str | None] = mapped_column(String(40))  # s3
+    path: Mapped[str] = mapped_column(String(500), nullable=False)  # sftp folder / s3 prefix
+    file_pattern: Mapped[str] = mapped_column(String(200), nullable=False, default="*",
+                                              server_default="*")  # fmt: skip
+    interval_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=15,
+                                                  server_default="15")  # fmt: skip
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True,
+                                          server_default="true")  # fmt: skip
+    host_key: Mapped[str | None] = mapped_column(Text)  # sftp: "ssh-ed25519 AAAA..." (pinned)
+    credentials_enc: Mapped[bytes | None] = mapped_column(LargeBinary)  # Fernet, never returned
+    last_polled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(300))  # a class name, never a secret
+    polling_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # claim
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False,
+                                                 server_default=func.now())  # fmt: skip
+
+
+class SourceObject(Base):
+    """The ledger: every remote object a source has pulled, by path + size + mtime/etag +
+    SHA-256. It survives restarts, so nothing is ingested twice."""
+
+    __tablename__ = "source_objects"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "source_id",
+            "path",
+            "size_bytes",
+            "version",
+            name="uq_source_objects_object",
+        ),  # fmt: skip
+        CheckConstraint(_in("outcome", ObjectOutcome), name="ck_source_objects_outcome"),
+        CheckConstraint(
+            "sha256 IS NULL OR sha256 ~ '^[0-9a-f]{64}$'", name="ck_source_objects_sha256"
+        ),  # fmt: skip
+        _fk("fk_source_objects_source", "source_id", "file_sources"),
+        _fk("fk_source_objects_intake", "intake_id", "intakes"),
+        Index("ix_source_objects_sha", "tenant_id", "source_id", "sha256"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    path: Mapped[str] = mapped_column(String(800), nullable=False)  # as listed, display only
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    version: Mapped[str] = mapped_column(String(100), nullable=False)  # mtime or etag
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    outcome: Mapped[str] = mapped_column(String(10), nullable=False)
+    intake_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    moved_to: Mapped[str | None] = mapped_column(String(900))  # NULL = not moved (see note)
+    note: Mapped[str | None] = mapped_column(String(500))  # why rejected / why not moved
+    seen_at: Mapped[datetime] = _created_at()

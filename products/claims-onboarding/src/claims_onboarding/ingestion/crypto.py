@@ -75,6 +75,21 @@ class FileKeys:
         raw = Fernet.generate_key()
         return DataKey(Fernet(raw)), self.kek.encrypt(raw)
 
+    def seal(self, secret: Mapping[str, str]) -> bytes:
+        """A small secret document (a watch folder's credentials) encrypted with the first
+        key; it is stored only in this form and never returned or logged."""
+        return self.kek.encrypt(json.dumps(dict(secret), separators=(",", ":")).encode())
+
+    def unseal(self, token: bytes) -> dict[str, str]:
+        try:
+            data: dict[str, str] = json.loads(self.kek.decrypt(token))
+        except InvalidToken:
+            raise KeyConfigError(
+                "stored credentials can't be decrypted with CLAIMS_FILE_KEYS (was their key "
+                "removed?); enter them again"
+            ) from None
+        return data
+
     def unwrap(self, wrapped: bytes) -> DataKey:
         try:
             return DataKey(Fernet(self.kek.decrypt(wrapped)))
