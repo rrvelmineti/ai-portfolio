@@ -5,6 +5,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tests — coverage follow-up to watch folders
+- Mapping evaluation: the metric functions and the results document are tested on a
+  3-column fixture with known answers (one wrong-confident, one abstained).
+- Gateway provider registry: lookup, lazy creation, unknown provider, and the failover
+  order along an alias's chain.
+- Watch-folder failure paths (unreadable private key, host-key mismatch, refused password,
+  S3 error on move, listing errors): each fails with a short code, leaves the file
+  unmoved or tracked, and no password, key material or secret appears in an exception,
+  log line, source row or audit entry. Name and path rules are covered directly.
+- `ensure_drop_bucket` (moto).
+
 ### Added — watch folders: SFTP and S3-compatible sources (Spec 1 Phase 3b; ADR 0016)
 - **Files arrive on their own** from a client's SFTP folder or S3-compatible bucket and go
   through exactly the upload pipeline (safety checks, duplicate detection, parsing,

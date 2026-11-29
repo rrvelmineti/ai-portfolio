@@ -6,13 +6,22 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
+import boto3
 import pytest
 from ai_platform_auth import Role
 from claims_onboarding import service, watch
-from claims_onboarding.demo_watch import FOLDER, SOURCE_NAME, SftpTarget, seed_watch_folder
+from claims_onboarding.demo_watch import (
+    FOLDER,
+    SOURCE_NAME,
+    SftpTarget,
+    ensure_drop_bucket,
+    seed_watch_folder,
+)
+from claims_onboarding.ingestion.netguard import SourceHostRefused
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.models import FileSource, Intake
 from claims_onboarding.synthetic.profiles import CLIENTS
+from moto import mock_aws
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -80,3 +89,26 @@ def test_a_changed_demo_server_key_is_refused(
     with pytest.raises(watch.SourceInvalid, match="host key changed"):
         stage_waiting_file(_target(server), "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA", "a.csv", b"x")
     assert server.password_attempts == 0
+
+
+ENDPOINT = "https://s3.us-east-1.amazonaws.com"
+
+
+def test_ensure_drop_bucket_creates_once_and_only_on_allowed_endpoints() -> None:
+    with mock_aws():
+        assert ensure_drop_bucket(ENDPOINT, "claims-drop", "testing", "testing") == (
+            "bucket claims-drop created"
+        )
+        names = [
+            b["Name"] for b in boto3.client("s3", region_name="us-east-1").list_buckets()["Buckets"]
+        ]
+        assert names == ["claims-drop"]
+        # idempotent: the second run finds it
+        assert ensure_drop_bucket(ENDPOINT, "claims-drop", "testing", "testing") == (
+            "bucket claims-drop exists"
+        )
+        # the same checks as a real source: no metadata endpoint, no odd bucket names
+        with pytest.raises(SourceHostRefused):
+            ensure_drop_bucket("http://169.254.169.254", "claims-drop", "testing", "testing")
+        with pytest.raises(ValueError, match="bucket"):
+            ensure_drop_bucket(ENDPOINT, "../x", "testing", "testing")
