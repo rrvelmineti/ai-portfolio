@@ -5,6 +5,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed — Render start command
+- On Render, the container exited 127 at start: the quoted `sh -c '...'` `dockerCommand`
+  reached `sh` with its quotes still on, so `sh` looked for a program named after the
+  whole line. `render.yaml` now has no `dockerCommand`. The image's exec-form `CMD` runs
+  `scripts/start_runtime.sh`, which starts the claims app on `$PORT` when
+  `START_APP=claims` (the default is still the platform app). A test keeps it that way.
+
 ### Changed — Render region
 - `render.yaml`: the service is created in **Virginia** (with Neon in AWS `us-east-1`)
   instead of Frankfurt. Render can't change the region after creation.

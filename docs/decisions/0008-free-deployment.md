@@ -49,7 +49,10 @@ ran. The approved fallback became the choice, with a measured profile instead of
 - **Config:** `render.yaml` (a Blueprint) builds the repository's Dockerfile from the
   `deploy` branch with `RUNTIME_PROFILE=light`.
   - Render passes environment variables to the Docker build as build args.
-  - The start command binds uvicorn to Render's `$PORT`.
+  - There's no host start command: the image's exec-form `CMD` runs
+    `scripts/start_runtime.sh`, and `START_APP=claims` makes it start the claims app on
+    Render's `$PORT`. A quoted `sh -c '...'` `dockerCommand` reached the container with
+    its quotes still on and exited 127, so nothing is left for the host to parse.
   - The health check is `/healthz`.
 
 **The light profile.** Same code, chosen by environment variables, because 512 MB can't

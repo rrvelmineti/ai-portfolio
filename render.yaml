@@ -23,11 +23,13 @@ services:
     autoDeployTrigger: commit
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    dockerCommand: >-
-      sh -c 'exec uvicorn --factory claims_onboarding.app:create_app
-      --host 0.0.0.0 --port "$PORT" --log-level warning --no-access-log'
     healthCheckPath: /healthz
+    # No dockerCommand: the image's exec-form CMD runs scripts/start_runtime.sh, which starts
+    # the claims app on $PORT because of START_APP below. (A quoted `sh -c '...'`
+    # dockerCommand reached the container with its quotes still on: exit 127.)
     envVars:
+      - key: START_APP
+        value: claims
       # ---- the light profile (plain settings, not secrets)
       - key: RUNTIME_PROFILE      # Docker build arg: en_core_web_sm, no local models
         value: light
