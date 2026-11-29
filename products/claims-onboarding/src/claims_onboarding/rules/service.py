@@ -275,6 +275,10 @@ def run_rules(
             blockers += d.severity == "blocker"
             warnings += d.severity == "warning"
     session.flush()
+    if file.previous_file_id is not None:  # a resubmission: compare with the file it replaces
+        from claims_onboarding.letters import compare  # noqa: PLC0415 - import cycle
+
+        compare.compute(session, scope, file.id)
     recommended = FileStatus.ISSUES_SENT if blockers else FileStatus.READY_FOR_SIGNOFF
     _audit(
         session,
