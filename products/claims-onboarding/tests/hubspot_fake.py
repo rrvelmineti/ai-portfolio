@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -49,6 +50,7 @@ class FakeHubSpot:
     associations: set[tuple[str, str]] = field(default_factory=set)
     created: dict[str, int] = field(default_factory=lambda: {"companies": 0, "deals": 0})
     updated: dict[str, int] = field(default_factory=lambda: {"companies": 0, "deals": 0})
+    hook: Callable[[Seen], None] | None = None  # called on every request, before it is answered
     _next: int = 1000
 
     def __post_init__(self) -> None:
@@ -99,6 +101,8 @@ class FakeHubSpot:
         path = url.removeprefix("https://api.hubapi.com")
         data = json.loads(body) if body else None
         self.seen.append(Seen(method, path, data, headers.get("Authorization"), guard, proxy))
+        if self.hook is not None:
+            self.hook(self.seen[-1])
         if headers.get("Authorization") != f"Bearer {self.token}":
             return self._answer(401, {"message": "bad token"})
         if self.throttle > 0:

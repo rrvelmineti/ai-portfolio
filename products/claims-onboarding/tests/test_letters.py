@@ -159,9 +159,9 @@ def test_a_manager_approves_and_only_then_the_file_moves(session: Session, org_a
     assert bytes(letter.pdf or b"").startswith(b"%PDF")
     actions = list(
         session.scalars(
-            select(AuditLog.action).where(
-                AuditLog.tenant_id == org_a.tenant.id, AuditLog.action.like("claims.letter.%")
-            )
+            select(AuditLog.action)
+            .where(AuditLog.tenant_id == org_a.tenant.id, AuditLog.action.like("claims.letter.%"))
+            .order_by(AuditLog.id)  # (without an order the rows can come back either way round)
         )
     )
     assert actions == ["claims.letter.drafted", "claims.letter.approved"]
