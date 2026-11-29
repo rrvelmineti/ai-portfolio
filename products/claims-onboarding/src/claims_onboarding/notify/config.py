@@ -36,8 +36,8 @@ class NotifyConfig:
     @property
     def github_enabled(self) -> bool:
         return bool(
-            self.github_token and self.github_repo and _REPO.match(self.github_repo)
-            and _WORKFLOW.match(self.github_workflow) and _REF.match(self.github_ref)
+            self.github_token and self.github_repo and _REPO.fullmatch(self.github_repo)
+            and _WORKFLOW.fullmatch(self.github_workflow) and _REF.fullmatch(self.github_ref)
         )  # fmt: skip
 
     @classmethod

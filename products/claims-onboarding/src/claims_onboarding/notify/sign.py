@@ -35,7 +35,7 @@ def verify(secret: str, header: str | None, body: bytes, *, now: float | None = 
            tolerance: int = TOLERANCE_SECONDS) -> bool:  # fmt: skip
     """True only for a well-formed header, made with ``secret`` over exactly ``body``, within
     ``tolerance`` seconds of ``now``. Never raises on bad input."""
-    match = _FORMAT.match(header or "")
+    match = _FORMAT.fullmatch(header or "")
     if match is None:
         return False
     timestamp = int(match.group(1))

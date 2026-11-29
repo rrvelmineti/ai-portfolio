@@ -70,6 +70,8 @@ class HttpTransport:
                     response.release_conn()
         except SourceHostRefused:
             raise TransportError("host_refused") from None
+        except urllib3.exceptions.NewConnectionError:  # (a subclass of the timeout error)
+            raise TransportError("connect_error") from None
         except urllib3.exceptions.TimeoutError:
             raise TransportError("timeout") from None
         except urllib3.exceptions.SSLError:
