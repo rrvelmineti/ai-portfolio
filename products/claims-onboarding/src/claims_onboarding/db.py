@@ -44,4 +44,8 @@ CLAIMS_GRANTS: dict[str, tuple[str, ...]] = {
     "claims.rule_results": ("SELECT", "INSERT", "UPDATE"),
     "claims.issue_letters": ("SELECT", "INSERT", "UPDATE"),
     "claims.go_live_signoffs": ("SELECT", "INSERT"),
+    # watch folders (ADR 0016): sources are edited (and claimed while polling); the ledger
+    # is append-plus-update (an object's outcome and where it was moved), never deleted
+    "claims.file_sources": ("SELECT", "INSERT", "UPDATE"),
+    "claims.source_objects": ("SELECT", "INSERT", "UPDATE"),
 }

@@ -27,6 +27,8 @@ from ai_platform_guardrails.db import migrate as migrate_guardrails
 from ai_platform_observability import install_observability
 from ai_platform_observability.db import migrate as migrate_observability
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -65,6 +67,20 @@ def create_app(
     install_observability(app, session_factory, product=PRODUCT,
                           trusted_proxies=auth.settings.trusted_proxies)  # fmt: skip
     install_guardrails(app, auth, session_factory)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+        """FastAPI's 422, except that a rejected ``credentials`` field is never echoed back."""
+        errors = [
+            {
+                k: v
+                for k, v in dict(err).items()
+                if not (k in ("input", "ctx") and "credentials" in err["loc"])
+            }  # noqa: E501
+            for err in exc.errors()
+        ]
+        return JSONResponse({"detail": jsonable_encoder(errors)}, status_code=422)
+
     if get_bool("DEMO_AI_CAPS", False):  # the hosted demo (ADR 0008): every AI call capped
         from ai_platform_demo.metering import install_metering
         from ai_platform_demo.usage import UsageCaps

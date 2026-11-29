@@ -35,6 +35,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      sftp:
+        condition: service_started
+      dropstore:
+        condition: service_healthy
     environment:
       OWNER_DATABASE_URL: &owner_url postgresql+psycopg://${POSTGRES_USER:-portfolio}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-portfolio}
       DATABASE_URL: *owner_url   # the seed script reads DATABASE_URL
@@ -48,6 +52,17 @@ services:
       CLAIMS_HASH_KEYS: &hash_keys ${CLAIMS_HASH_KEYS:?set CLAIMS_HASH_KEYS in .env}
       CLAIMS_STORAGE: local
       CLAIMS_STORAGE_DIR: /claims-store
+      # watch folders (ADR 0016): the seed gives client 1 an SFTP source on the `sftp`
+      # service and creates the `claims-drop` bucket on `dropstore`; both are on the private
+      # compose network, so they're named here (everything else non-public stays refused)
+      ALLOWED_SOURCE_HOSTS: &watch_hosts sftp,dropstore
+      DEMO_SFTP_HOST: sftp
+      DEMO_SFTP_USER: claims
+      DEMO_SFTP_PASSWORD: ${DEMO_SFTP_PASSWORD:?set DEMO_SFTP_PASSWORD in .env (scripts/demo_up.sh does)}
+      DEMO_DROP_ENDPOINT: http://dropstore:8333
+      DEMO_DROP_BUCKET: claims-drop
+      DEMO_DROP_ACCESS_KEY: claims-dev
+      DEMO_DROP_SECRET_KEY: ${CLAIMS_S3_SECRET_KEY:?set CLAIMS_S3_SECRET_KEY in .env}
     volumes:
       - claimsstore:/claims-store
     command: ["sh", "-c", "python scripts/migrate_and_bootstrap.py && python scripts/seed_demo.py --reset-passwords && python scripts/seed_walkthrough.py"]
@@ -96,6 +111,7 @@ services:
       CLAIMS_HASH_KEYS: *hash_keys
       CLAIMS_STORAGE: local
       CLAIMS_STORAGE_DIR: /claims-store
+      ALLOWED_SOURCE_HOSTS: *watch_hosts   # "Poll now" may reach the demo's own stores
     command: ["uvicorn", "--factory", "claims_onboarding.app:create_app", "--host", "0.0.0.0",
               "--port", "8081", "--log-level", "warning", "--no-access-log"]
     ports:
@@ -107,6 +123,37 @@ services:
       - /tmp
     security_opt:
       - no-new-privileges:true
+
+  # The demo's watch folders (ADR 0016): an SFTP server and an S3-compatible bucket a
+  # client "drops" claims files into. Local demo only, private compose network only (no
+  # published ports), synthetic data only. Pinned by digest.
+  #
+  # SFTP: user `claims`, the writable folder is /upload. Host keys live in a named volume,
+  # so the key pinned by the seed stays valid across restarts (a recreated volume is a
+  # changed key, which a poll refuses: scripts/demo_reset.sh starts clean).
+  sftp:
+    profiles: [demo]
+    image: atmoz/sftp:alpine@sha256:c5fb9e4beb8b7054a4c0b65c5e11df47cc20da95ad6002e88aecff62bab06372
+    command: ["claims:${DEMO_SFTP_PASSWORD:?set DEMO_SFTP_PASSWORD in .env}:::upload"]
+    volumes:
+      - sftpkeys:/etc/ssh
+
+  # S3-compatible bucket (SeaweedFS; `claims-drop` is created by the seed). Credentials
+  # come from the environment.
+  dropstore:
+    profiles: [demo]
+    image: chrislusf/seaweedfs@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+    command: ["server", "-s3", "-dir=/data", "-ip=dropstore", "-master.volumeSizeLimitMB=64"]
+    environment:
+      AWS_ACCESS_KEY_ID: claims-dev
+      AWS_SECRET_ACCESS_KEY: ${CLAIMS_S3_SECRET_KEY:?set CLAIMS_S3_SECRET_KEY in .env}
+    volumes:
+      - dropdata:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9333/cluster/status"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
 
   # S3-compatible object store for encrypted raw claims files (ADR 0011), local dev only.
   # MinIO stopped publishing community images in 2025; this is Bitnami's last legacy MinIO
@@ -131,6 +178,8 @@ services:
       retries: 20
 
 volumes:
+  sftpkeys:
+  dropdata:
   pgdata:
   objectdata:
   claimsstore:

@@ -5,6 +5,39 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — watch folders: SFTP and S3-compatible sources (Spec 1 Phase 3b; ADR 0016)
+- **Files arrive on their own** from a client's SFTP folder or S3-compatible bucket and go
+  through exactly the upload pipeline (safety checks, duplicate detection, parsing,
+  encryption, masking, intake report). Every intake and audit entry records its source
+  (`upload`, `sftp`, `s3`); the Intake screen shows it as a badge.
+- **Sources** (`file_sources`, migration 0006): per client, admin-only to create or edit,
+  all changes audited. Credentials are sealed with the file keys, write-only in the API
+  (`has_credentials` only), never logged, and must be entered again when the host, user,
+  endpoint or bucket changes.
+- **Security:**
+  - SSRF guard: hosts and endpoints are resolved at create/update and before every
+    connect, and refused if loopback, private, link-local (incl. 169.254.169.254) or an
+    IPv6 equivalent, unless listed in `ALLOWED_SOURCE_HOSTS`; the checked address is the
+    one connected to.
+  - SFTP host keys are pinned per source and verified before any password is sent.
+  - Only the configured folder or prefix is listed (no recursion; directories and
+    symlinks ignored); names get the upload rules; moves can't leave the source folder.
+- **Polling:** `python -m claims_onboarding.ingestion poll [--source ID]` and a **Poll
+  now** button. Idempotent ledger (`source_objects`) by path, size, mtime/ETag and
+  SHA-256; accepted files move to `processed/`, rejected ones to `rejected/` with a
+  `.reason.txt`; if moving isn't allowed the file is only tracked; files still being
+  written are skipped; timeouts, retries with backoff and a per-run limit (20).
+- **Local demo:** an SFTP server and an S3-compatible bucket (images pinned by digest)
+  in the compose demo profile; client 1 (NWH) starts with an SFTP source and a waiting
+  file, pulled by **Poll now**. The hosted demo has no poller.
+- **Dependencies:** `paramiko` (LGPL-2.1, imported as a library); dev: `moto`,
+  `types-paramiko`.
+- **Tests:** idempotency (restart, put-back, same bytes under another name), changed
+  host key, partial file, rejected file with reason, tracked-only, retries and timeouts,
+  `../` names and symlinks, every SSRF case, credentials never in responses, logs, audit
+  or database columns, tenant isolation, roles, and three synthetic files through each
+  source.
+
 ### Changed — live demo URL
 - The bare URL `/` now redirects to `/ui` (HTTP 307), so the hosted demo's root link opens
   the home screen instead of `{"detail":"Not Found"}`.

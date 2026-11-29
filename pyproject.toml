@@ -24,12 +24,14 @@ serve = ["uvicorn==0.54.0"]
 dev = [
     "boto3-stubs[bedrock-runtime]==1.44.12",
     "faker==40.63.0",
+    "moto==5.2.6",
     "mypy>=1.13",
     "pre-commit>=4.0",
     "pytest>=8.3",
     "pytest-cov>=6.0",
     "ruff>=0.8",
     "types-openpyxl==3.1.5.20261122",
+    "types-paramiko==5.1.0.20261125",
     "types-pyyaml==6.0.12.20261122",
     {include-group = "serve"},
 ]

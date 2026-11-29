@@ -128,7 +128,7 @@ jobs:
         run: |
           POSTGRES_PASSWORD=x APP_DB_PASSWORD=x JWT_SECRET=x DEMO_ADMIN_PASSWORD=x \
           DEMO_ANALYST_PASSWORD=x DEMO_VIEWER_PASSWORD=x DEMO_REVIEWER_PASSWORD=x \
-          CLAIMS_S3_SECRET_KEY=x CLAIMS_FILE_KEYS=x CLAIMS_HASH_KEYS=x \
+          CLAIMS_S3_SECRET_KEY=x DEMO_SFTP_PASSWORD=x CLAIMS_FILE_KEYS=x CLAIMS_HASH_KEYS=x \
             docker compose --profile demo --profile claims config --quiet
 
       # Fails on CRITICAL vulnerabilities that have a fix available.

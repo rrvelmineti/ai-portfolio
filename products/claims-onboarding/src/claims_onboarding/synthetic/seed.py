@@ -39,8 +39,8 @@ UNUSABLE_PASSWORD_HASH = "!"  # noqa: S105 - not a secret: no password ever veri
 _CLAIMS_TABLES = (
     "go_live_signoffs", "issue_letters", "rule_results", "mapping_examples", "mappings",
     "mapping_runs", "file_columns",
-    "file_rows", "privacy_reports", "files", "intakes", "rule_definitions",
-    "data_dictionaries", "clients",
+    "file_rows", "privacy_reports", "files", "source_objects", "intakes", "rule_definitions",
+    "file_sources", "data_dictionaries", "clients",
 )  # fmt: skip
 
 

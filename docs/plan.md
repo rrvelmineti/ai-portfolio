@@ -81,7 +81,13 @@ on the shared platform. Synthetic claims data only.
      - 3a. Upload: encrypted object storage, intake safety checks, format detection with
        per-client overrides, encrypted parsed rows, intake report (ADR 0011) — **Done**
      - 3b. SFTP drop and S3-compatible watch folders on the same `FileSource` interface
-       — Not started
+       — **Done**
+       - Outbound-only `SftpSource` (host key pinned per source, checked before any
+         password) and `S3Source`; per-client sources with sealed, write-only credentials;
+         SSRF guard with `ALLOWED_SOURCE_HOSTS`; remote names sanitised and moves confined
+         to the folder; idempotent ledger, partial-file check, `processed/` and
+         `rejected/` moves, `poll` command and **Poll now**; source badge on every intake;
+         local demo gets an SFTP server and a bucket (ADR 0016)
   4. **Privacy:** Presidio masking before any model call, `hipaa_safe_harbor` profile,
      privacy report per file — **Done**
      - Column classification with per-client corrections; format-preserving surrogates
