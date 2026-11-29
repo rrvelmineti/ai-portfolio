@@ -20,7 +20,7 @@ decides every step. All data here is synthetic.</p>
 <h2>Results <span class="muted" style="font-weight:400;font-size:.95rem">from the committed evaluation docs</span></h2>
 <div id="metrics" class="grid"><p class="muted">Loading…</p></div>
 <p class="muted" id="metrics-note"></p>
-<p class="muted footnote">Synthetic data; see results docs for method and caveats.</p>
+<p class="muted footnote">Synthetic data; see results docs for method and caveats.<span id="profile-note"></span></p>
 </main><script src="/ui/static/app.js"></script><script>
 function configName(c) {
   var parts = String(c || "").split(":"), sig = {heuristics: "heading heuristics", retrieval: "similar approved columns", llm: "model"};
@@ -40,6 +40,11 @@ App.ready(async function () {
     tile(r.matched == null ? "–" : r.matched + "/" + r.keyed_errors, "Rules agreement with the answer keys (" + (r.files || "–") + " files)", r.matched === r.keyed_errors ? "ok" : "bad") +
     tile(p.pii_columns_unmasked == null ? "–" : p.pii_columns_unmasked, "PII columns left unmasked (of " + (p.pii_columns || "–") + ", clients 1–13)", p.pii_columns_unmasked === 0 ? "ok" : "bad") +
     tile(s.files_processed, "Files processed in this tenant");
+  if (s.profile === "light") {
+    document.getElementById("profile-note").innerHTML = " This demo runs the <strong>light</strong> profile " +
+      "(a 512 MB host: API models instead of local ones); some guardrail numbers are lower than the full profile's. " +
+      "<a href='/ui/profiles'>Light vs full</a>.";
+  }
   document.getElementById("metrics-note").textContent = "Mapping: " + configName(m.config) + ", on held-out clients 11–13. Details in products/claims-onboarding/docs.";
 });
 </script></body></html>

@@ -10,6 +10,7 @@ columns stay as they are.
 from __future__ import annotations
 
 import hmac
+import os
 import time
 import uuid
 from collections import Counter
@@ -34,6 +35,16 @@ class MaskedTable:
     rows: list[list[str]]
     counts: Counter[str] = field(default_factory=Counter)
     seconds: float = 0.0
+
+
+def free_text_mode() -> str:
+    """``CLAIMS_FREE_TEXT``: ``scan`` (default: Presidio finds identifiers inside the text,
+    spaCy ``lg``) or ``mask`` (the light profile, ADR 0008: the whole value is replaced by
+    a format-preserving surrogate, default-deny, so claims files never need spaCy)."""
+    mode = (os.environ.get("CLAIMS_FREE_TEXT") or "scan").strip().lower()
+    if mode not in ("scan", "mask"):
+        raise ValueError("CLAIMS_FREE_TEXT must be 'scan' or 'mask'")
+    return mode
 
 
 def _free_text(value: str, surrogates: Surrogates,
@@ -84,7 +95,9 @@ def mask_table(
                 masked.append(birth_year_only(value, as_of_year))
             elif cls.type == "ZIP_CODE":
                 masked.append(zip3(value))
-            else:  # FREE_TEXT
+            elif free_text_mode() == "mask":  # light profile: no scanning, all of it goes
+                masked.append(surrogates.value("plain", value))
+            else:  # FREE_TEXT, scanned
                 text, found = _free_text(value, surrogates, as_of_year)
                 masked.append(text)
                 result.counts.update({f"FREE_TEXT:{k}": v for k, v in found.items()})

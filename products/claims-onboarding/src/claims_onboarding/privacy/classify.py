@@ -94,6 +94,12 @@ class ColumnClass:
         out["masked"] = self.masked
         out["reason"] = REASONS.get(self.type, "identifier: replaced by a format-preserving "
                                     "surrogate (same length and character classes)")  # fmt: skip
+        if self.type == "FREE_TEXT":
+            from claims_onboarding.privacy.mask import free_text_mode
+
+            if free_text_mode() == "mask":
+                out["reason"] = ("free text: masked entirely (light profile: replaced by a "
+                                 "format-preserving surrogate, not scanned)")  # fmt: skip
         return out
 
 

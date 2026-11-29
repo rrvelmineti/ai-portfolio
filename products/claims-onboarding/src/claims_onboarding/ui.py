@@ -26,6 +26,7 @@ PAGES = {
     "/ui/mapping": "mapping.html",
     "/ui/rules": "rules.html",
     "/ui/signoff": "signoff.html",
+    "/ui/profiles": "profiles.html",
 }
 STATIC = {"app.css": "text/css; charset=utf-8", "app.js": "text/javascript; charset=utf-8"}
 _HTML = {path: (HERE / name).read_text(encoding="utf-8") for path, name in PAGES.items()}
@@ -44,6 +45,15 @@ def build_ui_router() -> APIRouter:
 
     for path in PAGES:
         router.add_api_route(path, _endpoint(path), methods=["GET"])
+
+    @router.get("/ui/guests")
+    def guests() -> list[dict[str, str]]:
+        """Guest logins for the sign-in card: only guests whose password is configured on
+        this host (the hosted demo, ADR 0008), never the admin. Empty locally."""
+        from ai_platform_demo.landing import TENANT, guest_logins
+
+        return [{"username": f"{TENANT}/{g.username}", "role": g.role, "password": pw}
+                for g, pw in guest_logins() if pw]  # fmt: skip
 
     @router.get("/ui/static/{name}")
     def static(name: str) -> Response:

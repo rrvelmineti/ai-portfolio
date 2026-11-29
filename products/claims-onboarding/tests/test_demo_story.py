@@ -181,3 +181,61 @@ def test_home_labels_the_numbers_honestly(http: TestClient) -> None:
     assert page.index("Wrong-confident suggestions") < page.index("Mapping accuracy")
     assert "Mapping accuracy (synthetic held-out clients)" in page
     assert "Synthetic data; see results docs for method and caveats." in page
+
+
+def test_guest_logins_and_the_public_profiles_page(
+    http: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert http.get("/ui/guests").json() == []  # local: nothing configured
+    monkeypatch.setenv("DEMO_ANALYST_PASSWORD", "analyst-pw-for-test")
+    monkeypatch.setenv("DEMO_ADMIN_PASSWORD", "admin-pw-never-shown")
+    guests = http.get("/ui/guests")
+    assert guests.json() == [
+        {"username": "demo/demo-analyst", "role": "analyst", "password": "analyst-pw-for-test"}
+    ]
+    assert "admin-pw-never-shown" not in guests.text and "demo-admin" not in guests.text
+    page = http.get("/ui/profiles")  # public, no sign-in
+    assert page.status_code == 200 and "22/40" in page.text and "349 MB" in page.text
+    monkeypatch.setenv("DEPLOY_PROFILE", "light")
+    s = http.get("/summary", headers=_login(http, "demo-analyst")).json()
+    assert s["profile"] == "light" and s["mapping"]["heldout_wrong_confident"] == 0
+    assert "/ui/profiles" in http.get("/ui").text
+
+
+def test_a_usage_cap_answers_429_with_when_it_resets(http: TestClient) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from ai_platform_demo.usage import DemoLimitReached
+    from ai_platform_gateway import PreCall, before_call
+
+    resets = datetime.now(UTC) + timedelta(hours=2)
+
+    def cap(_pre: PreCall) -> None:
+        raise DemoLimitReached("global_daily", resets)
+
+    files = http.get("/files", headers=_login(http, "demo-analyst")).json()
+    masked = next(f for f in files if f["status"] == "masked")
+    before_call.append(cap)
+    try:
+        r = http.post(f"/files/{masked['id']}/suggestions", json={"alias": "gemini-35-flash-lite"},
+                      headers=_login(http, "demo-analyst"))  # fmt: skip
+    finally:
+        before_call.remove(cap)
+    assert r.status_code == 429 and r.json()["detail"].startswith("Demo limit reached.")
+    assert 7000 <= int(r.headers["Retry-After"]) <= 7200
+
+
+def test_demo_ai_caps_installs_metering(
+    session_factory: sessionmaker[Session], ingestion: Ingestion, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ai_platform_demo.metering import uninstall_metering
+    from ai_platform_gateway import before_call
+
+    monkeypatch.setenv("JWT_SECRET", JWT_SECRET)
+    monkeypatch.setenv("DEMO_AI_CAPS", "true")
+    try:
+        create_app(session_factory, ingestion=ingestion)
+        assert len(before_call) == 1
+    finally:
+        uninstall_metering()
+    assert before_call == []
