@@ -228,6 +228,13 @@ def test_rejected_signoff_over_http(client: TestClient, session: Session, org_a:
     )
     assert r.status_code == 201
     assert (r.json()["decision"], r.json()["returned_to"]) == ("rejected", "issues_sent")
+    # the file moves only when the letter drafted from the rejection is approved
+    assert client.get(f"/files/{fid}", headers=analyst).json()["status"] == "ready_for_signoff"
+    letter = client.get(f"/files/{fid}/letter", headers=analyst).json()
+    assert letter["status"] == "draft" and "Dates of birth" in letter["content"]["summary"]
+    assert client.post(f"/files/{fid}/letter/approve", headers=analyst).status_code == 403
+    approved = client.post(f"/files/{fid}/letter/approve", headers=manager)
+    assert approved.status_code == 200 and approved.json()["status"] == "approved"
     assert client.get(f"/files/{fid}", headers=analyst).json()["status"] == "issues_sent"
 
 

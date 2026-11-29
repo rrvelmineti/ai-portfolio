@@ -12,6 +12,7 @@ import pytest
 from ai_platform_auth import Conflict, NotFound, PermissionDenied, User
 from ai_platform_auth.models import AuditLog
 from claims_onboarding import service
+from claims_onboarding.letters import service as letters
 from claims_onboarding.models import (
     Base,
     ClaimsFile,
@@ -79,6 +80,13 @@ def _privacy_report(session: Session, org: Org, file: ClaimsFile) -> None:
     """A values-free stand-in for the report the masking pipeline writes."""
     privacy.save_report(session, org.scope, org.analyst, file,
                         {"rows": 0, "columns": [], "masked_counts": {}})  # fmt: skip
+
+
+def _send_letter(session: Session, org: Org, file: ClaimsFile) -> None:
+    """The only way to ``issues_sent``: the analyst drafts the issue letter, a manager
+    (who wrote none of it) approves it."""
+    letters.draft(session, org.scope, org.analyst, file.id)
+    letters.approve(session, org.scope, org.manager, file.id)
 
 
 def _approve_all(session: Session, org: Org, file: ClaimsFile, approver: User) -> None:
@@ -272,7 +280,9 @@ def test_blockers_allow_only_issues_sent(session: Session, org_a: Org) -> None:
     )
     with pytest.raises(GuardFailed, match="1 blocker rule\\(s\\) failed on 6 row"):
         _move(session, org_a, file, FileStatus.READY_FOR_SIGNOFF)
-    _move(session, org_a, file, FileStatus.ISSUES_SENT)
+    with pytest.raises(InvalidTransition, match="approves the file's issue letter"):
+        _move(session, org_a, file, FileStatus.ISSUES_SENT)  # no direct route any more
+    _send_letter(session, org_a, file)
     assert file.status == FileStatus.ISSUES_SENT
 
 
@@ -310,7 +320,10 @@ def test_resubmission_is_a_new_file_after_issues_sent(session: Session, org_a: O
     with pytest.raises(Conflict, match="must follow a file whose issues were sent"):
         _file(session, org_a, client_id, previous_file_id=first.id, sha256=_sha("feb"))
     _to_rules_run(session, org_a, first, approver=org_a.analyst)
-    _move(session, org_a, first, FileStatus.ISSUES_SENT)
+    service.record_rule_result(session, org_a.scope, org_a.analyst, first.id,
+                               rule_definition_id=_rule(session, org_a, Severity.BLOCKER),
+                               failed_rows=3)  # fmt: skip
+    _send_letter(session, org_a, first)
     second = _file(session, org_a, client_id, previous_file_id=first.id, sha256=_sha("jan-v2"))
     assert second.sequence == 2 and second.status == FileStatus.RECEIVED
     assert second.previous_file_id == first.id
@@ -472,7 +485,17 @@ def test_rejected_signoff_needs_a_reason_and_a_target(
         session, org_a.scope, m, file.id, approve=False, reason=reason, return_to=return_to
     )
     assert (signoff.decision, signoff.returned_to) == ("rejected", return_to)
-    assert signoff.reason == reason.strip() and file.status == return_to
+    assert signoff.reason == reason.strip()
+    if return_to == FileStatus.ISSUES_SENT:
+        # the client must resubmit: a letter is drafted with the reason, and the file only
+        # moves when a manager approves it
+        assert file.status == FileStatus.READY_FOR_SIGNOFF
+        letter = letters.get_letter(session, org_a.scope, file.id)
+        assert letter.status == "draft" and reason.strip() in letter.content["summary"]
+        letters.approve(session, org_a.scope, m, file.id)
+        assert file.status == FileStatus.ISSUES_SENT
+        return
+    assert file.status == return_to
 
     rows = session.execute(
         select(AuditLog.action, AuditLog.details, AuditLog.user_id)
@@ -552,9 +575,13 @@ def test_rejected_to_issues_sent_allows_a_resubmission(session: Session, org_a: 
         org_a.manager,
         file.id,
         approve=False,
-        reason="Client must resend with 2025 dates",
+        reason="Client must resend with corrected paid amounts",
         return_to=FileStatus.ISSUES_SENT,
     )
+    assert file.status == FileStatus.READY_FOR_SIGNOFF  # not yet: the letter isn't approved
+    with pytest.raises(Conflict, match="must follow a file whose issues were sent"):
+        _file(session, org_a, file.client_id, previous_file_id=file.id, sha256=_sha("early"))
+    letters.approve(session, org_a.scope, org_a.manager, file.id)
     again = _file(session, org_a, file.client_id, previous_file_id=file.id, sha256=_sha("v2"))
     assert again.previous_file_id == file.id and again.status == FileStatus.RECEIVED
 

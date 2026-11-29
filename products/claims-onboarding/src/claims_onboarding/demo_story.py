@@ -35,6 +35,7 @@ from claims_onboarding import service
 from claims_onboarding.ingestion import pipeline
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.ingestion.sources import IncomingFile
+from claims_onboarding.letters import service as letters
 from claims_onboarding.models import ClaimsFile, Client, FileStatus, RuleKind
 from claims_onboarding.rules import service as rules
 from claims_onboarding.synthetic.dictionary import HELDOUT_DIR, SYNTHETIC_DIR
@@ -157,7 +158,11 @@ def seed_story(session: Session, ing: Ingestion, *, reset: bool = False,
                  (SYNTHETIC_DIR / e2["path"]).read_bytes())  # fmt: skip
     _map_and_review(session, s, f2, SYNTHETIC_DIR, e2)
     summary2 = rules.run_rules(session, scope, analyst, f2.id, ing.file_keys)
-    service.transition(session, scope, analyst, f2.id, FileStatus(summary2["recommended_status"]))
+    if summary2["recommended_status"] != FileStatus.ISSUES_SENT:  # pragma: no cover
+        raise StoryError("client 2's file no longer fails a blocker rule")
+    # the issue letter: drafted by the analyst, approved by the manager, who wrote none of it
+    letters.draft(session, scope, analyst, f2.id)
+    letters.approve(session, scope, users[ADMIN], f2.id)
     s.files["client2"] = f2
 
     # client 5: a corrected file, clean -> ready_for_signoff (mappings approved by analyst)
