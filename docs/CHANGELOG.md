@@ -5,6 +5,26 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — HubSpot sync (Spec 1 Phase 7b; ADR 0018)
+- **Sales sees onboarding progress in HubSpot.** Each client is a company; each client's
+  onboarding is one deal in an "Implementation" pipeline whose stage follows its latest file
+  (Received, Mapping, Issues sent, Ready for sign-off, Live). One way, platform to HubSpot.
+  The mapping (stages, status table, property names) is `crm/hubspot.yaml`.
+- **Fields:** client name and code, stage, row count, open blockers, last event time and a
+  link back. No row data, no PII, no rule details.
+- **Once a deal is Live it never moves back**: later files only update the counts, time and
+  link (enforced from our database and from HubSpot's current stage). Before go-live a corrected
+  file moves it back to Received.
+- **On the 7a outbox:** a `hubspot` destination (migration 0008) with its retries, backoff and
+  resend on startup. Rows say "sync this client"; delivery reads the current state, so stale or
+  out-of-order deliveries converge. Upserts by unique properties, so repeats never duplicate.
+  A 429 waits for `Retry-After`.
+- **Default-deny:** nothing syncs unless `HUBSPOT_TOKEN` **and** `HUBSPOT_TENANT` are set, and
+  only that tenant syncs. The token is only ever the `Authorization` header: never stored or logged.
+- **Commands:** `python -m claims_onboarding.crm setup [--prune-default-stages]` (properties
+  and pipeline; on HubSpot Free it renames the default pipeline) and
+  `python -m claims_onboarding.crm reconcile [--client CODE]` (re-sync everything; fixes drift).
+
 ### Added — issue letters, resubmission comparison and notifications (Spec 1 Phase 7a; ADR 0017)
 - **Issue letters.** A file at `rules_run` with failing blockers gets a letter: a plain-English
   opening, then per issue the rule, severity, the client's own column heading, rows affected,

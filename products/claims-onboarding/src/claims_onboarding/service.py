@@ -89,6 +89,13 @@ def _notify(session: Session, scope: TenantScope, event_type: str, file: ClaimsF
     events.emit(session, scope, event_type, file)
 
 
+def _notify_crm(session: Session, scope: TenantScope, client_id: uuid.UUID) -> None:
+    """Queue a HubSpot sync of this client (only if HubSpot is configured for this tenant)."""
+    from claims_onboarding.crm import events  # noqa: PLC0415 - import cycle
+
+    events.emit_sync(session, scope, client_id)
+
+
 def _audit(session: Session, scope: TenantScope, actor: User, action: str, resource_type: str,
            resource_id: uuid.UUID, **details: Any) -> None:  # noqa: ANN401  # fmt: skip
     audit(session, action, tenant_id=scope.tenant_id, user_id=actor.id,
@@ -111,6 +118,7 @@ def create_client(session: Session, scope: TenantScope, actor: User, *, code: st
     session.add(client)
     session.flush()
     _audit(session, scope, actor, "claims.client.created", "claims_client", client.id, code=code)
+    _notify_crm(session, scope, client.id)
     return client
 
 
@@ -170,6 +178,7 @@ def register_file(
            client_id=client.id, sequence=file.sequence, columns=len(headers),
            previous_file_id=previous_file_id, status=file.status)  # fmt: skip
     _notify(session, scope, "file.received", file)
+    _notify_crm(session, scope, client.id)
     return file
 
 
@@ -252,6 +261,7 @@ def _set_status(session: Session, scope: TenantScope, actor: User, file: ClaimsF
 
     if (event := EVENT_FOR_STATUS.get(FileStatus(target))) is not None:
         _notify(session, scope, event, file)
+    _notify_crm(session, scope, file.client_id)
     return file
 
 

@@ -24,6 +24,8 @@ class NotifyConfig:
     github_ref: str = "main"
     github_token: str | None = field(default=None, repr=False)
     base_url: str = "http://127.0.0.1:8081"
+    hubspot_token: str | None = field(default=None, repr=False)
+    hubspot_tenant: str | None = None  # default-deny: nothing syncs unless a tenant is named
 
     @property
     def slack_enabled(self) -> bool:
@@ -40,6 +42,10 @@ class NotifyConfig:
             and _WORKFLOW.fullmatch(self.github_workflow) and _REF.fullmatch(self.github_ref)
         )  # fmt: skip
 
+    @property
+    def hubspot_enabled(self) -> bool:
+        return bool(self.hubspot_token and self.hubspot_tenant)
+
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> NotifyConfig:
         def get(name: str) -> str | None:
@@ -52,4 +58,6 @@ class NotifyConfig:
             github_ref=get("GITHUB_DISPATCH_REF") or "main",
             github_token=get("GITHUB_DISPATCH_TOKEN"),
             base_url=(get("APP_BASE_URL") or "http://127.0.0.1:8081").rstrip("/"),
+            hubspot_token=get("HUBSPOT_TOKEN"),
+            hubspot_tenant=get("HUBSPOT_TENANT"),
         )

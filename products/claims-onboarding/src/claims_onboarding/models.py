@@ -124,6 +124,7 @@ class Destination(StrEnum):
     SLACK = "slack"
     GITHUB = "github"
     SIGNED = "signed"  # a subscriber's URL, with an HMAC signature
+    HUBSPOT = "hubspot"  # "sync this client to HubSpot" (Phase 7b; ADR 0018)
 
 
 class SignoffDecision(StrEnum):
