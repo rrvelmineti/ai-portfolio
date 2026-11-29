@@ -10,21 +10,23 @@ write commits its audit row with it (``service.py``).
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
 from ai_platform_auth import Auth, NotFound, Role, TenantScope, User, audit
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from sqlalchemy.orm import Session
 
-from claims_onboarding import service
+from claims_onboarding import service, watch
 from claims_onboarding import summary as home_summary
 from claims_onboarding.ingestion import pipeline
+from claims_onboarding.ingestion.crypto import KeyConfigError
+from claims_onboarding.ingestion.netguard import SourceHostRefused
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.ingestion.sources import UploadSource
 from claims_onboarding.mapping import service as mapping
-from claims_onboarding.models import FileStatus, Intake, RuleKind
+from claims_onboarding.models import FileSource, FileStatus, Intake, RuleKind
 from claims_onboarding.privacy import service as privacy
 from claims_onboarding.privacy.classify import ALL_TYPES
 from claims_onboarding.rules import service as rules
@@ -56,6 +58,7 @@ class IntakeOut(BaseModel):
 
     intake_id: uuid.UUID
     status: str  # accepted | rejected
+    source: str = "upload"  # upload | sftp | s3
     client_id: uuid.UUID
     file_id: uuid.UUID | None
     created_at: datetime
@@ -272,6 +275,100 @@ class SignoffOut(BaseModel):
     signed_at: datetime
 
 
+class CredentialsIn(BaseModel):
+    """Write-only: sent when a source is created or its credentials change, never returned."""
+
+    model_config = ConfigDict(extra="forbid")
+    password: SecretStr | None = None
+    private_key: SecretStr | None = None
+    passphrase: SecretStr | None = None
+    access_key_id: SecretStr | None = None
+    secret_access_key: SecretStr | None = None
+
+    def values(self) -> dict[str, str]:
+        return {k: v.get_secret_value() for k, v in self.model_dump().items() if v is not None}
+
+
+class SourceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["sftp", "s3"]
+    name: str = Field(min_length=1, max_length=100)
+    path: str = Field(max_length=500, description="SFTP folder, or S3 key prefix")
+    file_pattern: str = Field(default="*", max_length=200)
+    interval_minutes: int = Field(default=15, ge=1, le=1440)
+    enabled: bool = True
+    host: str | None = Field(default=None, max_length=255)
+    port: int | None = Field(default=None, ge=1, le=65535)
+    username: str | None = Field(default=None, max_length=200)
+    host_key: str | None = Field(default=None, max_length=2000, description="ssh-keyscan line")
+    bucket: str | None = Field(default=None, max_length=63)
+    endpoint_url: str | None = Field(default=None, max_length=500)
+    region: str | None = Field(default=None, max_length=40)
+    credentials: CredentialsIn
+
+
+class SourcePatch(BaseModel):
+    """Only the fields given change. Changing the host, user, endpoint or bucket needs the
+    credentials again."""
+
+    model_config = ConfigDict(extra="forbid")
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    path: str | None = Field(default=None, max_length=500)
+    file_pattern: str | None = Field(default=None, max_length=200)
+    interval_minutes: int | None = Field(default=None, ge=1, le=1440)
+    enabled: bool | None = None
+    host: str | None = Field(default=None, max_length=255)
+    port: int | None = Field(default=None, ge=1, le=65535)
+    username: str | None = Field(default=None, max_length=200)
+    host_key: str | None = Field(default=None, max_length=2000)
+    bucket: str | None = Field(default=None, max_length=63)
+    endpoint_url: str | None = Field(default=None, max_length=500)
+    region: str | None = Field(default=None, max_length=40)
+    credentials: CredentialsIn | None = None
+
+
+class SourceOut(BaseModel):
+    """A source as the API shows it: never any credential, only whether one is stored."""
+
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    client_id: uuid.UUID
+    kind: str
+    name: str
+    host: str | None
+    port: int | None
+    username: str | None
+    bucket: str | None
+    endpoint_url: str | None
+    region: str | None
+    path: str
+    file_pattern: str
+    interval_minutes: int
+    enabled: bool
+    host_key: str | None  # the pinned public key
+    has_credentials: bool
+    last_polled_at: datetime | None
+    last_error: str | None
+    created_at: datetime
+
+    @classmethod
+    def of(cls, s: FileSource) -> Self:
+        base = {k: getattr(s, k) for k in cls.model_fields if k != "has_credentials"}
+        return cls(**base, has_credentials=s.credentials_enc is not None)
+
+
+class ObjectOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    path: str
+    size_bytes: int
+    outcome: str  # accepted | rejected | duplicate
+    intake_id: uuid.UUID | None
+    moved_to: str | None
+    note: str | None
+    seen_at: datetime
+
+
 # ---------------------------------------------------------------- router
 
 
@@ -319,7 +416,8 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
         return ingestion
 
     def intake_out(session: Session, scope: TenantScope, intake: Intake) -> IntakeOut:
-        return IntakeOut(intake_id=intake.id, status=intake.status, client_id=intake.client_id,
+        return IntakeOut(intake_id=intake.id, status=intake.status, source=intake.source,
+                         client_id=intake.client_id,
                          file_id=pipeline.file_id_for_intake(session, scope, intake.id),
                          created_at=intake.created_at, report=intake.report)  # fmt: skip
 
@@ -574,5 +672,75 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None) -> APIRouter:
                                    reason=body.reason, return_to=body.return_to)  # fmt: skip
         session.commit()
         return SignoffOut.model_validate(signoff)
+
+    # ---------------------------------------------------------------- watch folders (3b)
+
+    def invalid(exc: Exception) -> HTTPException:
+        """422 with a message that never contains a credential value."""
+        return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc))
+
+    @router.post("/clients/{client_id}/sources", response_model=SourceOut,
+                 status_code=status.HTTP_201_CREATED)  # fmt: skip
+    def create_source(client_id: uuid.UUID, body: SourceIn, user: Manager, scope: ScopeDep,
+                      session: SessionDep) -> SourceOut:  # fmt: skip
+        """A watch folder for this client (manager only). The host is resolved and refused if
+        it isn't public (unless in ALLOWED_SOURCE_HOSTS); credentials are encrypted and never
+        returned."""
+        keys = need_ingestion().file_keys
+        settings = body.model_dump(exclude={"credentials", "kind"})
+        try:
+            source = watch.create_source(
+                session,
+                scope,
+                user,
+                keys,
+                client_id,
+                kind=body.kind,
+                credentials=body.credentials.values(),
+                **settings,
+            )
+        except (watch.SourceInvalid, SourceHostRefused) as exc:
+            raise invalid(exc) from None
+        session.commit()
+        return SourceOut.of(source)
+
+    @router.get("/clients/{client_id}/sources", response_model=list[SourceOut])
+    def list_sources(client_id: uuid.UUID, _user: Analyst, scope: ScopeDep,
+                     session: SessionDep) -> list[SourceOut]:  # fmt: skip
+        return [SourceOut.of(s) for s in watch.list_sources(session, scope, client_id)]
+
+    @router.patch("/sources/{source_id}", response_model=SourceOut)
+    def update_source(source_id: uuid.UUID, body: SourcePatch, user: Manager, scope: ScopeDep,
+                      session: SessionDep) -> SourceOut:  # fmt: skip
+        keys = need_ingestion().file_keys
+        changes = body.model_dump(exclude_unset=True, exclude={"credentials"})
+        credentials = body.credentials.values() if body.credentials else None
+        try:
+            source = watch.update_source(session, scope, user, keys, source_id, changes,
+                                         credentials)  # fmt: skip
+        except (watch.SourceInvalid, SourceHostRefused) as exc:
+            raise invalid(exc) from None
+        session.commit()
+        return SourceOut.of(source)
+
+    @router.get("/sources/{source_id}/objects", response_model=list[ObjectOut])
+    def source_objects(source_id: uuid.UUID, _user: Analyst, scope: ScopeDep,
+                       session: SessionDep) -> list[ObjectOut]:  # fmt: skip
+        """The most recent files this source pulled, with their outcome."""
+        return [
+            ObjectOut.model_validate(o) for o in watch.recent_objects(session, scope, source_id)
+        ]
+
+    @router.post("/sources/{source_id}/poll")
+    def poll_source(source_id: uuid.UUID, user: Analyst, scope: ScopeDep,
+                    session: SessionDep) -> dict[str, Any]:  # fmt: skip
+        """ "Poll now": pull what's waiting through the normal intake. Counts only; a failure
+        is a short ``error`` code (host_key_mismatch, auth_failed, host_refused, ...)."""
+        try:
+            result = watch.poll_source(session, scope, source_id, need_ingestion(),
+                                       trigger="manual", triggered_by=user)  # fmt: skip
+        except KeyConfigError as exc:
+            raise invalid(exc) from None
+        return result.to_json()
 
     return router
