@@ -239,3 +239,9 @@ def test_demo_ai_caps_installs_metering(
     finally:
         uninstall_metering()
     assert before_call == []
+
+
+def test_root_redirects_to_the_home_screen(http: TestClient) -> None:
+    r = http.get("/", follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "/ui"
+    assert http.get("/").url.path == "/ui"  # followed: the home screen
