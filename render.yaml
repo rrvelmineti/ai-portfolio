@@ -18,7 +18,7 @@ services:
     name: claims-onboarding-demo
     runtime: docker
     plan: free
-    region: frankfurt
+    region: virginia          # fixed at creation; keep Neon in AWS us-east-1 next to it
     branch: deploy
     autoDeployTrigger: commit
     dockerfilePath: ./Dockerfile

@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed — Render region
+- `render.yaml`: the service is created in **Virginia** (with Neon in AWS `us-east-1`)
+  instead of Frankfurt. Render can't change the region after creation.
+
 ### Added — hosting on Render free, light profile (ADR 0008)
 - **The light deployment profile.** Same code; environment variables choose it.
   - Gemini embeddings through the gateway (`MAPPING_EMBEDDER=gemini`, 384 dims) instead
