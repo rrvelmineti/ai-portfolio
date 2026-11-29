@@ -32,8 +32,9 @@ common utilities, CI and infrastructure.
   - 0.6 Free deployment (ADR 0008): container image, compose demo profile,
     least-privilege database roles, guest logins, AI usage caps, nightly reset, CI image
     build + Trivy, Terraform AWS path validated in CI, gated deploy workflow
-    — **In progress** (everything except the hosted deploy is built; the host choice is
-    open because the Leapcell spike is paused)
+    — **In progress**: host chosen (Render free + Neon, the claims app in the measured
+    **light** profile; `render.yaml`, `docs/deploy-render.md`); waiting on the owner's
+    Render account for the first deploy
 
 ## Claims Onboarding (Spec 1)
 

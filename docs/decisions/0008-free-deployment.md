@@ -1,7 +1,9 @@
-# 0008. Free public demo deployment (host decision open) and the AWS production path
+# 0008. Free public demo deployment (Render free, light profile) and the AWS production path
 
-- Status: Accepted, except the hosting choice, which is **open** (see "Hosting")
-- Date: 2026-11-27
+- Status: Accepted. Hosting decided 2026-11-29: **Render free + Neon**, running the
+  claims onboarding app in the **light** profile (see "Hosting"). Not deployed yet: the
+  owner creates the Render account (`docs/deploy-render.md`).
+- Date: 2026-11-27 (hosting updated 2026-11-29)
 
 ## Context
 
@@ -21,8 +23,8 @@ Free tiers changed in 2026 (checked on vendor pages on 2026-11-27):
 | Koyeb | **Yes** ($29 hold since Feb 2026) | no (512 MB) | |
 | Fly.io | **Yes** for the free allowance | — | trial machines stop after 5 min |
 | Google Cloud Run | **Yes** (billing account) | yes | no hard cap; overage is billed |
-| Render free | No | **no (512 MB)** | sleeps after 15 min, about 1 min to wake |
-| Leapcell Hobby | No | **yes (up to 4 GB serverless)** | see limits below |
+| Render free | No | **no (512 MB)**; the **light profile** fits (349 MB) | sleeps after 15 min, about 1 min to wake; **chosen** |
+| Leapcell Hobby | No | **yes (up to 4 GB serverless)** | sign-up failed for the owner (2026-11) |
 
 Database: **Neon Free** (no card, never paused for inactivity, scales to zero after
 5 minutes and resumes in under a second, pgvector on every plan; over-quota suspends
@@ -31,37 +33,83 @@ Render's free Postgres expires after 30 days.
 
 ## Decision
 
-### Hosting: open
+### Hosting: Render free, light profile (decided 2026-11-29)
 
-- **Chosen, pending a spike:** Leapcell Hobby (serverless, 2 GB) plus Neon Free.
-- **The spike is paused.** Leapcell's GitHub sign-in fails for the owner, so nothing has
-  been deployed. Until it works, the platform is built and tested to be host-neutral and
-  every deploy workflow is switched off (below).
-- **What the spike must confirm:**
-  - it builds our Dockerfile, or deploys a prebuilt image, or at least runs our shared
-    build script;
-  - the Python version;
-  - memory headroom at 2 GB;
-  - cold-start time and GB-hours per cold visit (`/diag/warmup`);
-  - Leapcell's proxy address ranges for `TRUSTED_PROXY_CIDRS` (`/diag/client`).
+**Why not Leapcell:** its GitHub sign-up kept failing for the owner, so the spike never
+ran. The approved fallback became the choice, with a measured profile instead of the
+"lite" guess.
 
-  Stop if a build takes over 10 minutes or anything asks for a card.
-- **Fallback (option C), only with the owner's approval:** Render free, with a labelled
-  "lite" profile (spaCy `sm`, rules only, no classifier), because 512 MB can't hold the
-  measured system. The demo would then say so, since our published accuracy numbers are
-  for `lg` + guard-small.
-- **No other host is used without asking the owner.**
+- **Host:** Render's free web service (512 MB, 0.1 CPU, no card).
+  - It sleeps after 15 minutes without traffic and takes about a minute to wake.
+  - 750 free instance-hours a month per workspace; a sleeping service doesn't use them.
+  - No persistent disk and no pre-deploy command on the free plan.
+- **Database:** Neon Free, as before. Render's own free Postgres expires after 30 days.
+- **App:** only the **claims onboarding app** (the walkthrough) is hosted for now. The
+  platform demo app (`/demo/ask`) stays local.
+- **Config:** `render.yaml` (a Blueprint) builds the repository's Dockerfile from the
+  `deploy` branch with `RUNTIME_PROFILE=light`.
+  - Render passes environment variables to the Docker build as build args.
+  - The start command binds uvicorn to Render's `$PORT`.
+  - The health check is `/healthz`.
 
-**Leapcell limits and vendor risk:**
-- 3 GB-hours of execution a month (about 90 minutes at 2 GB);
-- 100k invocations; 2 GB transfer;
-- 60 build minutes a month, at most 10 per build;
-- only `/tmp` is writable;
-- over any limit it returns HTTP 429; it never bills.
+**The light profile.** Same code, chosen by environment variables, because 512 MB can't
+hold the full profile. Measured under a hard 512 MB limit:
+- the full profile is killed at the Mapping step, peaking at 1.89 GB without the limit;
+- the light profile peaks at **349 MB** over the whole click path, a free-text upload and
+  AI rule suggestions.
 
-It's a small, young vendor. Because everything is a plain container plus a shared build
-script, moving to another host is a configuration change. Keep-alive pings are not used:
-on Leapcell they burn execution time, and on Render they break the acceptable-use policy.
+| Setting | Light | Full |
+|---|---|---|
+| Mapping retrieval | Gemini `gemini-embedding-2` at 384 dims, through the gateway (`MAPPING_EMBEDDER=gemini`) | local e5-small |
+| Injection, second layer | the LLM classifier (`demo-free`) on **every** chat input the rules don't block (`GUARD_LLM_CLASSIFIER_SCOPE=all`) | the local guard-small classifier |
+| PII NLP model | spaCy `en_core_web_sm` | `lg` |
+| Free-text claim columns | **masked entirely** (`CLAIMS_FREE_TEXT=mask`) | scanned |
+
+**Trade-offs, measured** (all numbers: [docs/deploy-profiles.md](../deploy-profiles.md)):
+
+| Measure | Full | Light |
+|---|---:|---:|
+| Mapping on held-out clients: accuracy | 100% | 100% |
+| Mapping on held-out clients: wrong-confident | 0 | 0 |
+| Injection, unseen held-out set: attacks detected | 29/40 | 22/40 |
+| Injection, unseen held-out set: harmless blocked | 2/40 | 5/40 |
+| Injection, public deepset set | 24/60 | 26/60 |
+| PERSON recall, held-out v1 | 89.3% | 71.4% |
+| PERSON recall, held-out v2 | 78.9% | 73.7% |
+
+- **LLM classifier variant:** the specified variant (borderline inputs only) caught 6/40
+  and 6/60, so the owner chose the "every chat input" variant.
+- **Cost of that variant:** one extra model call per chat message. Those calls count
+  against the demo's call and token caps (`ai_platform_demo.metering`, via a gateway
+  `before_call` hook).
+- **Products can opt out:** a product's own fixed instruction line can skip the LLM
+  classifier with `trusted_instructions` (the claims mapping and rule-suggestion prompts).
+  Rules still scan it, and untrusted content is fenced and flagged as before.
+- **Free-text columns:** masked entirely in light because `sm` would miss names in them.
+  Claims files then never rely on spaCy.
+
+**What the live site says.** It never overstates these numbers:
+- the home page's footnote says the demo runs the light profile and links to
+  `/ui/profiles`, the comparison table;
+- its mapping numbers are the light run's own
+  (`products/claims-onboarding/docs/mapping-results-light.json`).
+
+**Two bugs found while measuring, both fixed:**
+- **Classifier budget:** the optional LLM injection classifier had a 100-token budget.
+  Groq `gpt-oss-20b`, behind `fast`, spent it reasoning and returned no JSON, so the guard
+  blocked. It now has 600 tokens and a configurable alias.
+- **Embedding outage:** a gateway embedding failure made mapping return a 500. Retrieval
+  now steps aside, like a failed model call, and says "retrieval unavailable".
+
+**Known limits on the hosted demo:**
+- **Raw uploads** live in `/tmp` and are lost when the service sleeps or redeploys. The
+  parsed rows stay, encrypted, in Neon. The hosted raw store is still open (ADR 0011).
+- **The go-live step:** visitors can't approve it. Sign-off is manager-only, and the
+  manager login stays private; visitors see the refusal.
+- **Rate limits:** Render's proxy ranges aren't published, so `TRUST_PROXY_HEADERS` stays
+  off. All visitors share the proxy's address for the per-IP AI limit, which is stricter,
+  not looser.
+- **No keep-alive pings:** they break Render's acceptable-use policy.
 
 ### What runs where
 
@@ -74,10 +122,11 @@ visitor ─HTTPS─▶ host proxy ─▶ demo app (container, non-root, read-onl
                                                   nightly reset
 ```
 
-- **One build script** (`scripts/build_runtime.sh`) for both the Dockerfile and the
-  host's build command: `uv sync --frozen` without dev tools, plus the verified
-  guard-model download. Models are baked in, not downloaded at startup. Image: 2.56 GB
-  uncompressed.
+- **One build script** (`scripts/build_runtime.sh`) for the Dockerfile and any host
+  build command: `uv sync --frozen` without dev tools, plus the verified guard-model
+  download. Models are baked in, not downloaded at startup.
+  - Full image: 2.56 GB uncompressed.
+  - `RUNTIME_PROFILE=light` installs spaCy `sm` and no local models: 267 MB compressed.
 - **Startup is cheap:**
   - no migrations at startup (`RUN_MIGRATIONS_ON_START` is for local use only);
   - spaCy and the classifier load lazily, on the first AI call, so health checks,
@@ -165,8 +214,7 @@ so:
   - `X-Forwarded-For` is honoured only when the TCP peer is in `TRUSTED_PROXY_CIDRS`;
   - the client is the right-most address not in those ranges, so a visitor can't fake
     an IP to dodge rate limits;
-  - Leapcell's ranges are still to be confirmed in the spike. Until then
-    `TRUST_PROXY_HEADERS` stays off, and all visitors share the proxy's address for rate
+  - Render doesn't publish its proxy ranges, so `TRUST_PROXY_HEADERS` stays off, and all visitors share the proxy's address for rate
     limiting, which is stricter, not looser.
 
 ### CI/CD
@@ -181,16 +229,16 @@ so:
     earlier in 2026.
 - **`deploy.yml`:** off until the repository variable `DEPLOY_ENABLED` is `true`. It
   runs after CI passes on main and never runs for PRs:
-  1. migrate, bootstrap and seed with the owner secret;
-  2. move the `deploy` branch, which the host builds from, to the tested commit;
-  3. smoke-check `/readyz`, a guest login and one guarded AI call
-     (`scripts/smoke_check.py`);
+  1. migrate, bootstrap, seed the guests and the claims walkthrough story, with the owner
+     secret;
+  2. move the `deploy` branch, which Render builds from, to the tested commit;
+  3. smoke-check `/readyz`, a guest login and `/summary` (`scripts/smoke_check.py`,
+     `SMOKE_APP=claims`). It waits until `/summary` reports the new commit (Render's
+     `RENDER_GIT_COMMIT`) and the `light` profile;
   4. if the check fails, move `deploy` back.
-
-  It can't confirm which commit is live until the host is known; it waits and polls
-  `/readyz`.
 - **`demo-reset.yml`:** nightly at 03:17 UTC, off until `DEMO_RESET_ENABLED` is `true`.
-  It shares a concurrency group with deploys.
+  It also rebuilds the walkthrough story, and it shares a concurrency group with
+  deploys.
 
 ### AWS production path
 
@@ -206,7 +254,7 @@ checkov) and **never applied**:
 
 | | Free demo | AWS |
 |---|---|---|
-| Compute | serverless, cold starts, 2 GB, models loaded lazily | always-on tasks (≥ 2), no cold starts; models could load eagerly at startup |
+| Compute | Render free, one 512 MB instance that sleeps, light profile | always-on tasks (≥ 2), no cold starts; models could load eagerly at startup |
 | Database | Neon free, scale to zero, 0.5 GB | RDS Multi-AZ, backups, deletion protection |
 | Secrets | host settings and Actions secrets | Secrets Manager plus KMS, injected at task start |
 | Edge | host's proxy | ALB + WAF (managed rules, per-IP rate limit); `TRUSTED_PROXY_CIDRS` = VPC range |
@@ -217,13 +265,14 @@ checkov) and **never applied**:
 ## Consequences
 
 - **Total cost is $0** and nothing can bill: every free tier involved stops at its quota.
-- **Visitors may wait:** a cold visit takes about 6–7 s, and the first AI call 3–4 s more
-  for model loading. The landing page says so.
-- **The Leapcell setup is unproven:** it depends on the spike. Everything else (roles,
-  caps, reset, guests, image, CI, Terraform) is built and tested now, independent of
-  the host.
-- **Two switches to flip after the spike:** `DEPLOY_ENABLED` and `DEMO_RESET_ENABLED`,
-  plus `DEMO_BASE_URL` and the host's environment settings.
+- **Visitors may wait:**
+  - waking a sleeping Render service takes about a minute;
+  - after that, the app starts in about 3 s;
+  - the first mapping call takes about 11 s (embeddings plus one model call).
+- **The hosted demo is weaker than the published full-profile guardrail numbers**, and
+  says so (above).
+- **Two switches to flip once Render is set up:** `DEPLOY_ENABLED` and
+  `DEMO_RESET_ENABLED`, plus `DEMO_BASE_URL` (steps in `docs/deploy-render.md`).
 - **Secret rotation:** provider keys, `JWT_SECRET` and `APP_DB_PASSWORD` are rotated by
   hand. Update the Actions secret and host setting, then redeploy; the bootstrap applies
   a new app-role password. Rotating `JWT_SECRET` logs everyone out.
