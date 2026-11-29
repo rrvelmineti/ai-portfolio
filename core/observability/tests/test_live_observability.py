@@ -1,4 +1,4 @@
-"""Live check (excluded by default; run with ``uv run pytest -m live``).
+"""Live check (skipped unless RUN_LIVE=1: ``RUN_LIVE=1 uv run pytest -m live``).
 
 Needs DATABASE_URL and at least one provider key. One real AI call.
 """

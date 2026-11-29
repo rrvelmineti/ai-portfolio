@@ -95,14 +95,13 @@ testpaths = ["core", "products"]
 addopts = [
     "--import-mode=importlib",
     "--strict-markers",
-    "-m", "not live",
     "--cov",
     "--cov-report=term-missing",
     "--cov-fail-under=80",
 ]
 
 markers = [
-    "live: calls real provider APIs (needs keys; excluded by default, run with -m live)",
+    "live: calls real services (needs keys; skipped unless RUN_LIVE=1, e.g. RUN_LIVE=1 uv run pytest -m live)",
     "real_classifier: uses the real pinned ML injection classifier (scripts/download_guard_model.py)",
 ]
 
