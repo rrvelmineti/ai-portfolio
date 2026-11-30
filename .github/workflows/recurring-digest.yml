@@ -1,0 +1,49 @@
+# The daily recurring-files digest (ADR 0020): counts only (auto-accepted, exceptions by
+# reason, re-onboardings) to Slack and to webhook subscribers.
+#
+# DISABLED until you turn it on: runs only when the repository variable DIGEST_ENABLED is
+# "true". Slack needs the secret SLACK_WEBHOOK_URL (a hooks.slack.com incoming webhook);
+# without it the digest queues nothing for Slack, so enabling the workflow without the
+# secret is harmless.
+#
+# Free tier: GitHub-hosted runners are free for public repositories, and a scheduled run
+# uses about a minute. Two limits: a schedule can start a few minutes late, and GitHub turns
+# scheduled workflows off after 60 days without repository activity (re-enable them in the
+# Actions tab). It uses the owner database role like the nightly reset: the digest reads
+# counts and writes the outbox, and the app role's URL isn't held in Actions.
+name: Recurring digest
+
+on:
+  schedule:
+    - cron: "43 7 * * *"   # 07:43 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-database
+  cancel-in-progress: false
+
+jobs:
+  digest:
+    if: vars.DIGEST_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: |
+          uv python install
+          uv sync --locked --no-dev
+
+      - name: Send the digest
+        env:
+          DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+          CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: uv run --no-dev python -m claims_onboarding.recurring digest

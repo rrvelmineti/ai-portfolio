@@ -11,6 +11,7 @@
 #
 # Secrets: NEON_OWNER_DATABASE_URL, APP_DB_PASSWORD, DEMO_ADMIN_PASSWORD,
 #          DEMO_ANALYST_PASSWORD, DEMO_VIEWER_PASSWORD, DEMO_REVIEWER_PASSWORD,
+#          DEMO_MANAGER_PASSWORD (optional: without it no manager guest),
 #          CLAIMS_FILE_KEYS, CLAIMS_HASH_KEYS (the same values as on Render)
 # Variables: DEPLOY_ENABLED, DEMO_BASE_URL
 name: Deploy demo
@@ -63,6 +64,7 @@ jobs:
           DEMO_ANALYST_PASSWORD: ${{ secrets.DEMO_ANALYST_PASSWORD }}
           DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
           DEMO_REVIEWER_PASSWORD: ${{ secrets.DEMO_REVIEWER_PASSWORD }}
+          DEMO_MANAGER_PASSWORD: ${{ secrets.DEMO_MANAGER_PASSWORD }}
           CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
           CLAIMS_HASH_KEYS: ${{ secrets.CLAIMS_HASH_KEYS }}
           # the story's raw files land on the runner and are discarded; their parsed rows
@@ -73,7 +75,11 @@ jobs:
         run: |
           uv run --no-dev python scripts/migrate_and_bootstrap.py
           uv run --no-dev python scripts/seed_demo.py --reset-passwords
-          uv run --no-dev python scripts/seed_walkthrough.py
+          # --reset: the demo data is synthetic and reset nightly; a redeploy rebuilds the whole
+          # story so the new screens (recurring, metrics) have data from the first minute
+          uv run --no-dev python scripts/seed_walkthrough.py --reset
+          # clients that went live before recurring feeds get a mapping v1 (idempotent)
+          uv run --no-dev python -m claims_onboarding.recurring backfill
 
       - name: Move the deploy branch to this commit
         id: move
@@ -91,6 +97,14 @@ jobs:
           EXPECTED_COMMIT: ${{ env.SHA }}   # Render reports RENDER_GIT_COMMIT via /summary
           SMOKE_TIMEOUT_S: "1200"           # a Docker build on the free plan takes minutes
         run: uv run --no-dev python scripts/smoke_check.py
+
+      # Read-only walk of the demo story on the live URL (new client waiting, letter, sign-off
+      # ready, a clean recurring file accepted, an exception waiting, metrics, sample files).
+      # The write walk (scripts/smoke_story.py --full) is its own workflow: Smoke story.
+      - name: Walk the story (read-only)
+        env:
+          DEMO_BASE_URL: ${{ vars.DEMO_BASE_URL }}
+        run: uv run --no-dev python scripts/smoke_story.py --base-url "$DEMO_BASE_URL"
 
       - name: Roll back on failure
         if: failure() && steps.move.outputs.prev != ''

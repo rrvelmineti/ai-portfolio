@@ -1,0 +1,51 @@
+# Walk the whole demo story on the live URL, including the steps that change data (a new
+# client, a resubmission, sign-off by the guest manager, an exception accepted, a clean file
+# auto-accepted), then rebuild the seeded story so the demo is clean again.
+#
+# Run by hand after a deploy (Actions -> Smoke story -> Run workflow). Runs only when the
+# repository variable DEPLOY_ENABLED is "true". The guests' own logins come from the live
+# sign-in card, so the walk needs no secret; only the reseed afterwards uses the owner role.
+name: Smoke story
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-database   # never overlaps a deploy or the nightly reset
+  cancel-in-progress: false
+
+jobs:
+  walk:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: |
+          uv python install
+          uv sync --locked --no-dev
+
+      - name: Walk the story, read and write steps
+        env:
+          DEMO_BASE_URL: ${{ vars.DEMO_BASE_URL }}
+        run: uv run --no-dev python scripts/smoke_story.py --base-url "$DEMO_BASE_URL" --full
+
+      # The walk changed the demo's data: put the seeded story back whatever happened.
+      - name: Rebuild the claims walkthrough story (owner role)
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+          CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
+          CLAIMS_HASH_KEYS: ${{ secrets.CLAIMS_HASH_KEYS }}
+          CLAIMS_STORAGE: local
+          CLAIMS_STORAGE_DIR: ${{ runner.temp }}/claims-store
+          CLAIMS_FREE_TEXT: mask
+        run: uv run --no-dev python scripts/seed_walkthrough.py --reset
