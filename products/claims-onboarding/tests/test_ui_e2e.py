@@ -271,6 +271,7 @@ def _story(v: Visitor, p: Page, tmp_path: Path) -> None:  # noqa: PLR0915
     p.click("text=Next: map columns")
     p.wait_for_selector("#run")
     v.where("mapping page")
+    p.wait_for_selector("#run:not([disabled])")
     p.click("#run")
     p.wait_for_selector("#save")
     v.where("mapping suggested")
@@ -285,6 +286,7 @@ def _story(v: Visitor, p: Page, tmp_path: Path) -> None:  # noqa: PLR0915
     p.click("text=run the rules")
     p.wait_for_selector("#run:not([disabled])")
     v.where("CVH rules page")
+    p.wait_for_selector("#run:not([disabled])")
     p.click("#run")
     p.wait_for_selector("text=Rules run.")
     v.where("CVH after rules")
@@ -295,11 +297,13 @@ def _story(v: Visitor, p: Page, tmp_path: Path) -> None:  # noqa: PLR0915
     v.go("/ui/mapping")
     v.pick_file("#pick", "MDL")
     p.wait_for_selector("text=No suggestions for this file yet")
+    p.wait_for_selector("#run:not([disabled])")
     p.click("#run")
     p.wait_for_selector("#save")
     v.settle_every_column()
     p.wait_for_selector("text=moved to Under review by itself")
     p.click("text=run the rules")
+    p.wait_for_selector("#run:not([disabled])")
     p.wait_for_selector("#run:not([disabled])")
     p.click("#run")
     p.wait_for_selector("text=Rules run.")
@@ -374,3 +378,24 @@ def _story(v: Visitor, p: Page, tmp_path: Path) -> None:  # noqa: PLR0915
                  .slice(0, 5).map(e => e.tagName + '#' + e.id + '.' + e.className)"""
         )
         assert over <= 1, f"{path} is {over}px wider than a 375px screen: {culprits}"
+
+
+def test_the_action_buttons_wait_for_the_file_list(visitor: Visitor, target: Target) -> None:
+    """On a slow host the file list arrives late. A button that acts on "the chosen file" must be
+    off until there is one: the live walk once clicked Suggest with no file and nothing happened."""
+    if target.live:
+        pytest.skip("needs a slowed network; the in-process run covers it")
+    p = visitor.page
+    visitor.sign_in_as(target.analyst)
+
+    def slow(route: Any) -> None:  # noqa: ANN401
+        time.sleep(1.5)
+        route.continue_()
+
+    p.route(re.compile(r".*/files$"), slow)
+    for path, button in (("/ui/mapping", "#run"), ("/ui/rules", "#run"), ("/ui/rules", "#suggest")):
+        p.goto(target.base + path)
+        p.wait_for_selector(button, state="attached")
+        assert p.is_disabled(button), f"{path} {button} was clickable before a file was chosen"
+        p.wait_for_selector("#pick option", state="attached")
+        visitor.clean()
