@@ -114,7 +114,11 @@ on the shared platform. Synthetic claims data only.
      - 7b. HubSpot free CRM sync: one deal per client in an "Implementation" pipeline,
        one-way, counts and links only, default-deny per tenant, `crm setup` and
        `crm reconcile` (ADR 0018) — **Done**
-     - 7c. Chat assistant on our own gateway — Not started
+     - 7c. "What's blocking client X?" assistant on our own gateway: facts first, the model
+       routes a question to one of five read-only intents and words an answer from a fact
+       sheet code built; every line must cite facts and every number must appear in them;
+       writes, other organisations and off-topic are refused (ADR 0019; results in
+       `products/claims-onboarding/docs/assistant-results.md`) — **Done**
   8. **Recurring feeds:** reapply approved mappings and rules to the next file, flag only
      changes — Not started
   9. **Showcase:** metrics dashboard, implementation kit, demo video, case study — Not started

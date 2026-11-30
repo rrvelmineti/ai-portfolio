@@ -5,6 +5,19 @@
 <link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main>
 <h1>Clients</h1>
 <p class="lead">Each client's onboarding status and its latest file. Synthetic data only.</p>
+<h2>Ask about onboarding</h2>
+<div class="card" id="ask">
+<form id="ask-form"><label for="ask-q">Question</label>
+<input id="ask-q" size="64" maxlength="500" autocomplete="off" placeholder="What's blocking Cedar Valley?">
+<button type="submit" id="ask-go">Ask</button></form>
+<p class="muted" id="ask-ex">Try: <button type="button" class="secondary" data-q="Which clients are ready for sign-off?">ready for sign-off</button>
+<button type="button" class="secondary" data-q="Who has letters awaiting approval?">letters awaiting approval</button>
+<button type="button" class="secondary" data-q="Which clients have watch-folder errors?">watch-folder errors</button>
+or name a client: <em>What's blocking CVH?</em></p>
+<div id="ask-out" aria-live="polite"></div>
+<p class="muted">Read-only. It answers from your organisation's onboarding facts only (no claim rows), shows which facts each line rests on, and can't change anything.</p>
+</div>
+<h2>All clients</h2>
 <div id="out"><p class="muted">Loading…</p></div>
 </main><script src="/ui/static/app.js"></script><script>
 App.ready(async function () {
@@ -26,5 +39,42 @@ App.ready(async function () {
       "</td><td>" + (n ? "<a href='" + n[0] + "?file=" + encodeURIComponent(f.id) + "'>" + App.esc(n[1]) + " →</a>" : "") + "</td></tr>";
   });
   out.innerHTML = h + "</tbody></table></div>";
+  assistant();
 });
+
+// ---- the assistant: one question at a time, answers built from cited facts
+function assistant() {
+  var form = document.getElementById("ask-form"), box = document.getElementById("ask-q"), res = document.getElementById("ask-out");
+  var how = {model: "worded by the model, checked against the facts", rules: "built from the facts (no model)", refusal: ""};
+  function link(href, label) {  // only screens of this app
+    return /^\/ui(\/|\?|$)/.test(href || "") ? " <a href='" + App.esc(href) + "'>" + App.esc(label || "Open") + " →</a>" : "";
+  }
+  function render(a) {
+    var h = "<p><strong>" + App.esc(a.summary) + "</strong></p>";
+    if (a.items.length) {
+      h += "<ul>" + a.items.map(function (i) {
+        return "<li>" + App.esc(i.text) + " <span class='muted'>[" + i.facts.map(App.esc).join(", ") + "]</span>" + link(i.link, "Open") +
+          (i.next_step ? "<br><span class='muted'>Next: " + App.esc(i.next_step) + "</span>" : "") + "</li>"; }).join("") + "</ul>";
+    }
+    if (a.links.length) h += "<p>" + a.links.map(function (l) { return link(l.href, l.label).trim(); }).join(" ") + "</p>";
+    var note = how[a.answered_by] || "";
+    if (a.fallback_used) note = "the model wasn't used for this answer; " + note;
+    if (note) h += "<p class='muted'>" + App.esc(note) + (a.dropped ? "; " + a.dropped + " unsupported statement(s) removed" : "") + (a.backfilled ? "; " + a.backfilled + " blocker(s) added from the facts" : "") + ".</p>";
+    if (a.facts.length) h += "<details><summary>Facts used (" + a.facts.length + ")</summary><ul>" + a.facts.map(function (f) {
+      return "<li><code>" + App.esc(f.id) + "</code> " + App.esc(f.text) + (f.blocking ? " <span class='badge bad'>blocking</span>" : "") + "</li>"; }).join("") + "</ul></details>";
+    res.innerHTML = h;
+  }
+  async function ask(q) {
+    q = (q || "").trim();
+    if (!q) return;
+    res.innerHTML = "<p class='muted'>Thinking…</p>"; document.getElementById("ask-go").disabled = true;
+    var r = await App.api("/assistant/ask", {method: "POST", body: JSON.stringify({question: q})});
+    document.getElementById("ask-go").disabled = false;
+    if (!r.ok) return App.err(res, r);
+    render(r.body);
+  }
+  form.onsubmit = function (ev) { ev.preventDefault(); ask(box.value); };
+  document.querySelectorAll("#ask-ex button[data-q]").forEach(function (b) {
+    b.onclick = function () { box.value = b.dataset.q; ask(b.dataset.q); }; });
+}
 </script></body></html>

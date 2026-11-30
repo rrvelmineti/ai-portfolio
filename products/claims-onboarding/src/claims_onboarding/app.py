@@ -35,6 +35,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session, sessionmaker
 
 from claims_onboarding.api import build_router
+from claims_onboarding.assistant.api import build_assistant_router
 from claims_onboarding.db import migrate as migrate_claims
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.notify.delivery import Notifier
@@ -123,5 +124,6 @@ def create_app(
     notifier.install()
     startup.append(notifier.start)  # resend what was still pending when we last stopped
     app.include_router(build_router(auth, ingestion, notifier))
+    app.include_router(build_assistant_router(auth))
     app.include_router(build_ui_router())
     return app
