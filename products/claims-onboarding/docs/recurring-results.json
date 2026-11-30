@@ -1,0 +1,432 @@
+{
+ "frozen": [
+  {
+   "as_expected": true,
+   "carried": 13,
+   "changed": 0,
+   "check_ms": 234.5,
+   "client": "CVH",
+   "columns": 17,
+   "expected": "auto_accepted",
+   "expected_reasons": [],
+   "kind": "clean",
+   "model_columns": [],
+   "outcome": "auto_accepted",
+   "planted": [],
+   "reasons": [],
+   "row_ratio": 1.0,
+   "rows": 598,
+   "scenario": "cvh-w3-clean",
+   "status": "accepted",
+   "week": 3
+  },
+  {
+   "as_expected": true,
+   "carried": 13,
+   "changed": 0,
+   "check_ms": 337.0,
+   "client": "CVH",
+   "columns": 17,
+   "expected": "exception",
+   "expected_reasons": [
+    "drift_rows"
+   ],
+   "kind": "spike",
+   "model_columns": [],
+   "outcome": "exception",
+   "planted": [
+    {
+     "detected": true,
+     "kind": "row_spike"
+    }
+   ],
+   "reasons": [
+    "drift_rows"
+   ],
+   "row_ratio": 3.0,
+   "rows": 1794,
+   "scenario": "cvh-w4-spike",
+   "status": "rules_run",
+   "week": 4
+  },
+  {
+   "as_expected": true,
+   "carried": 12,
+   "changed": 1,
+   "check_ms": 117.2,
+   "client": "HHP",
+   "columns": 16,
+   "expected": "exception",
+   "expected_reasons": [
+    "schema_renamed"
+   ],
+   "kind": "rename",
+   "model_columns": [
+    "Rendering NPI"
+   ],
+   "outcome": "exception",
+   "planted": [
+    {
+     "detected": true,
+     "kind": "renamed"
+    }
+   ],
+   "reasons": [
+    "schema_renamed"
+   ],
+   "row_ratio": 1.0,
+   "rows": 243,
+   "scenario": "hhp-w3-rename",
+   "status": "mapped",
+   "week": 3
+  },
+  {
+   "as_expected": true,
+   "carried": 13,
+   "changed": 1,
+   "check_ms": 249.3,
+   "client": "HHP",
+   "columns": 16,
+   "expected": "exception",
+   "expected_reasons": [
+    "format_changed",
+    "blockers"
+   ],
+   "kind": "date_format",
+   "model_columns": [],
+   "outcome": "exception",
+   "planted": [
+    {
+     "detected": true,
+     "kind": "format_changed"
+    }
+   ],
+   "reasons": [
+    "blockers",
+    "format_changed"
+   ],
+   "row_ratio": 1.0,
+   "rows": 243,
+   "scenario": "hhp-w4-date",
+   "status": "rules_run",
+   "week": 4
+  },
+  {
+   "as_expected": true,
+   "carried": 13,
+   "changed": 0,
+   "check_ms": 239.4,
+   "client": "HHP",
+   "columns": 16,
+   "expected": "auto_accepted",
+   "expected_reasons": [],
+   "kind": "clean",
+   "model_columns": [],
+   "outcome": "auto_accepted",
+   "planted": [],
+   "reasons": [],
+   "row_ratio": 1.0,
+   "rows": 243,
+   "scenario": "hhp-w5-clean",
+   "status": "accepted",
+   "week": 5
+  },
+  {
+   "as_expected": true,
+   "carried": 13,
+   "changed": 1,
+   "check_ms": 115.8,
+   "client": "BWB",
+   "columns": 17,
+   "expected": "exception",
+   "expected_reasons": [
+    "schema_added"
+   ],
+   "kind": "added",
+   "model_columns": [
+    "Network Tier"
+   ],
+   "outcome": "exception",
+   "planted": [
+    {
+     "detected": true,
+     "kind": "added"
+    }
+   ],
+   "reasons": [
+    "schema_added"
+   ],
+   "row_ratio": 1.0,
+   "rows": 308,
+   "scenario": "bwb-w3-added",
+   "status": "mapped",
+   "week": 3
+  },
+  {
+   "as_expected": true,
+   "carried": 13,
+   "changed": 0,
+   "check_ms": 251.8,
+   "client": "BWB",
+   "columns": 16,
+   "expected": "auto_accepted",
+   "expected_reasons": [],
+   "kind": "clean",
+   "model_columns": [],
+   "outcome": "auto_accepted",
+   "planted": [],
+   "reasons": [],
+   "row_ratio": 1.0,
+   "rows": 308,
+   "scenario": "bwb-w4-clean",
+   "status": "accepted",
+   "week": 4
+  },
+  {
+   "as_expected": true,
+   "carried": 13,
+   "changed": 0,
+   "check_ms": 271.2,
+   "client": "BWB",
+   "columns": 16,
+   "expected": "auto_accepted",
+   "expected_reasons": [],
+   "kind": "near_limit",
+   "model_columns": [],
+   "outcome": "auto_accepted",
+   "planted": [],
+   "reasons": [],
+   "row_ratio": 1.8,
+   "rows": 554,
+   "scenario": "bwb-w5-near-limit",
+   "status": "accepted",
+   "week": 5
+  }
+ ],
+ "summary": {
+  "as_expected": 8,
+  "check_ms_frozen_clean_mean": 249.2,
+  "check_ms_frozen_mean": 227.0,
+  "check_ms_mean": 380.5,
+  "check_ms_p95": 3600.8,
+  "clean_auto_accepted": 3,
+  "clean_files": 3,
+  "clean_files_that_would_call_a_model": 0,
+  "clean_review_share_max": 0.0,
+  "clean_review_share_mean": 0.0,
+  "columns_seen": 295,
+  "columns_sent_to_a_model": 22,
+  "false_auto_accepts": 0,
+  "false_exceptions": 0,
+  "files_that_would_call_a_model": 12,
+  "files_timed": 18,
+  "frozen_auto_accepted": 4,
+  "frozen_detected": 4,
+  "frozen_expected_auto_accepted": 4,
+  "frozen_files": 8,
+  "frozen_planted": 4,
+  "near_limit_auto_accepted": 1,
+  "near_limit_files": 1,
+  "near_limit_ratio": 1.8,
+  "planted_changes": 24,
+  "planted_detected": 24,
+  "planted_files": 14,
+  "week2_auto_accepted": 0,
+  "week2_detected": 20,
+  "week2_files": 10,
+  "week2_planted": 20,
+  "week2_review_share_mean": 0.122
+ },
+ "week2": [
+  {
+   "added_detected": true,
+   "carried": 12,
+   "changed": 2,
+   "check_ms": 3600.8,
+   "client": "NWH",
+   "columns": 17,
+   "model_columns": [
+    "Service Code",
+    "Adj Reason"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  },
+  {
+   "added_detected": true,
+   "carried": 12,
+   "changed": 2,
+   "check_ms": 164.3,
+   "client": "CVH",
+   "columns": 17,
+   "model_columns": [
+    "DIAG_CD",
+    "ADJ_RSN_CD"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  },
+  {
+   "added_detected": true,
+   "carried": 12,
+   "changed": 2,
+   "check_ms": 176.0,
+   "client": "LSM",
+   "columns": 17,
+   "model_columns": [
+    "totalCharge",
+    "payerReference"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  },
+  {
+   "added_detected": true,
+   "carried": 12,
+   "changed": 2,
+   "check_ms": 164.4,
+   "client": "SRH",
+   "columns": 17,
+   "model_columns": [
+    "Procedure Code",
+    "Network"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  },
+  {
+   "added_detected": true,
+   "carried": 12,
+   "changed": 2,
+   "check_ms": 158.4,
+   "client": "HHP",
+   "columns": 16,
+   "model_columns": [
+    "Dx1",
+    "SubmitChannel"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  },
+  {
+   "added_detected": true,
+   "carried": 12,
+   "changed": 2,
+   "check_ms": 148.6,
+   "client": "SNS",
+   "columns": 16,
+   "model_columns": [
+    "Importe_Pagado",
+    "Observaci\u00f3n"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  },
+  {
+   "added_detected": true,
+   "carried": 12,
+   "changed": 2,
+   "check_ms": 161.6,
+   "client": "BWB",
+   "columns": 16,
+   "model_columns": [
+    "Charge_Total",
+    "Line_Seq"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  },
+  {
+   "added_detected": true,
+   "carried": 12,
+   "changed": 2,
+   "check_ms": 143.9,
+   "client": "PCH",
+   "columns": 16,
+   "model_columns": [
+    "Payment Date",
+    "Claim Frequency Code"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  },
+  {
+   "added_detected": true,
+   "carried": 12,
+   "changed": 2,
+   "check_ms": 167.5,
+   "client": "GPH",
+   "columns": 16,
+   "model_columns": [
+    "PROC1",
+    "REV_CD"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  },
+  {
+   "added_detected": true,
+   "carried": 11,
+   "changed": 2,
+   "check_ms": 148.0,
+   "client": "RHP",
+   "columns": 16,
+   "model_columns": [
+    "Date of Visit",
+    "Referral Flag"
+   ],
+   "outcome": "exception",
+   "reasons": [
+    "schema_added",
+    "schema_renamed"
+   ],
+   "rename_detected": true,
+   "status": "mapped"
+  }
+ ]
+}

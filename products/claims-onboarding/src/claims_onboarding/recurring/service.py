@@ -94,6 +94,14 @@ WAITING = (RecurringOutcome.EXCEPTION, RecurringOutcome.REONBOARDING)  # needs a
 DONE_STATUSES = (FileStatus.ACCEPTED, FileStatus.ISSUES_SENT, FileStatus.LIVE)
 
 
+class AcceptFourEyes(PermissionDenied):
+    """The person who approved one of a recurring file's mappings may not accept its exceptions."""
+
+    def __init__(self) -> None:
+        super().__init__("four-eyes: you approved a mapping on this file, so another manager "
+                         "must accept it")  # fmt: skip
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -465,7 +473,7 @@ def accept_exception(
         mine.where(ColumnMapping.file_id == file.id, ColumnMapping.approved_by == actor.id).limit(1)
     )
     if approved_by_actor is not None:
-        raise service.FourEyesViolation
+        raise AcceptFourEyes
     if kinds - {"auto_accept_off"} and len(note.strip()) < MIN_NOTE:
         raise Conflict(f"a note of at least {MIN_NOTE} characters is required: say what you "
                        "checked")  # fmt: skip

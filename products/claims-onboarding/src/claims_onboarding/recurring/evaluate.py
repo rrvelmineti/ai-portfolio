@@ -182,6 +182,9 @@ def summarise(week2: list[dict[str, Any]], files: list[dict[str, Any]]) -> dict[
             sum(w["changed"] / w["columns"] for w in week2) / max(len(week2), 1), 3),
         "check_ms_mean": round(sum(ms) / max(len(ms), 1), 1),
         "check_ms_p95": round(_p95(ms), 1),
+        "check_ms_frozen_mean": round(sum(f["check_ms"] for f in files) / max(len(files), 1), 1),
+        "check_ms_frozen_clean_mean": round(
+            sum(f["check_ms"] for f in clean + near) / max(len(clean + near), 1), 1),
         "files_timed": len(ms),
         "columns_seen": sum(x["columns"] for x in every),
         "columns_sent_to_a_model": sum(len(x["model_columns"]) for x in every),
@@ -255,8 +258,10 @@ def render(r: dict[str, Any]) -> str:
         "(each has changes, errors and a one-file baseline) |",
         f"| Columns needing re-review on a week-2 file | mean "
         f"{s['week2_review_share_mean'] * 100:.0f}% (a rename and a new column) | n/a |",
-        f"| Time in the checks per file | mean {s['check_ms_mean']} ms, p95 {s['check_ms_p95']} ms "
-        f"(over {s['files_timed']} files, rules included where run) | n/a |",
+        f"| Time in the checks per file | frozen files mean {s['check_ms_frozen_mean']} ms "
+        f"(clean files {s['check_ms_frozen_clean_mean']} ms: diff, carry, rules, profile, drift, "
+        f"decision); all {s['files_timed']} files mean {s['check_ms_mean']} ms, p95 "
+        f"{s['check_ms_p95']} ms (the largest clients' week 2 take longest) | n/a |",
         f"| Columns a model would be sent | {s['columns_sent_to_a_model']} of "
         f"{s['columns_seen']} columns seen; clean files calling a model: "
         f"{s['clean_files_that_would_call_a_model']} | 0 on clean files |",
