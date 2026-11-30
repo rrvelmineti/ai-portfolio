@@ -19,6 +19,7 @@ from decimal import Decimal
 from typing import Any, Literal
 
 from ai_platform_auth import Conflict, NotFound, TenantScope, User, audit
+from ai_platform_gateway import CallRefused, GatewayError
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
@@ -267,7 +268,17 @@ def _sync_examples(session: Session, scope: TenantScope, file: ClaimsFile,
         session.flush()
         return
     emb = embedder or get_embedder()
-    vectors = emb.embed([texts[positions[m.file_column_id]] for m in new], "query")
+    try:
+        vectors = emb.embed([texts[positions[m.file_column_id]] for m in new], "query")
+    except (GatewayError, CallRefused) as exc:
+        # Learning from an approval is an optimisation: a rate-limited or capped embedding
+        # provider must not fail the approval itself. The decision stands; the example is
+        # simply not stored, and the audit log says so.
+        audit(session, "claims.mapping.learning_skipped", tenant_id=scope.tenant_id,
+              resource_type="claims_file", resource_id=str(file.id),
+              details={"mappings": len(new), "error": type(exc).__name__})  # fmt: skip
+        session.flush()
+        return
     for m, v in zip(new, vectors, strict=True):
         exists = session.scalar(scope.apply(select(MappingExample.id), MappingExample)
                                 .where(MappingExample.mapping_id == m.id))  # fmt: skip

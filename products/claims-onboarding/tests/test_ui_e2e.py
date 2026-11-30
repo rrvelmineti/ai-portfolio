@@ -73,8 +73,7 @@ def e2e_factory(admin_url: URL) -> Iterator[sessionmaker[Session]]:
 
 @pytest.fixture
 def target(
-    ingestion: Ingestion,
-    e2e_factory: sessionmaker[Session],
+    request: pytest.FixtureRequest,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[Target]:
     if base := os.environ.get("E2E_BASE_URL"):  # a deployed demo, with dedicated smoke users
@@ -83,6 +82,9 @@ def target(
                      (env["E2E_ANALYST"], env["E2E_ANALYST_PASSWORD"]),
                      (env["E2E_MANAGER"], env["E2E_MANAGER_PASSWORD"]), live=True)  # fmt: skip
         return
+    # only now: a live run needs no database of its own (nor TEST_DATABASE_URL)
+    e2e_factory: sessionmaker[Session] = request.getfixturevalue("e2e_factory")
+    ingestion: Ingestion = request.getfixturevalue("ingestion")
     from ai_platform_gateway import hooks, set_gateway, set_guard
     from ai_platform_observability.recorder import unregister_recorders
     from ai_platform_observability.redaction import set_content_redactor
@@ -177,7 +179,12 @@ class Visitor:
         """No error is showing: no failed-action alert and no red note."""
         p = self.page
         assert p.locator("#app-alert").count() == 0, p.locator("#app-alert").inner_text()
-        assert p.locator(".note.bad").count() == 0, p.locator(".note.bad").first.inner_text()
+        # a red note is an error, except the seeded "suspicious rule" warning in the drafts list
+        red = p.evaluate(
+            """() => [...document.querySelectorAll('.note.bad')]
+                 .filter(e => !e.closest('#drafts')).map(e => e.textContent.trim().slice(0, 120))"""
+        )
+        assert red == [], red
 
     def pick_file(self, selector: str, code: str) -> None:
         """Choose the file of the client whose code starts the option's label."""

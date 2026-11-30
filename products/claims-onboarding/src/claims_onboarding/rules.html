@@ -48,11 +48,15 @@ App.ready(function (me) {
     var p; try { p = JSON.parse($("b_params").value || "{}"); } catch (e) { p = null; }
     return p && {field: $("b_field").value, type: $("b_type").value, params: p, severity: $("b_sev").value};
   }
+  var seq = 0;  // a response for a file the visitor has already moved away from is dropped
   async function load(id) {
+    var mine = ++seq;
     if (id) { fileId = id; }
     fileId = current();
     $("letter").innerHTML = ""; $("compare").innerHTML = "";
-    var f = await App.api("/files/" + encodeURIComponent(fileId)); fileStatus = f.ok ? f.body.status : null;
+    var f = await App.api("/files/" + encodeURIComponent(fileId));
+    if (mine !== seq) return;
+    fileStatus = f.ok ? f.body.status : null;
     $("run").disabled = ["under_review", "rules_run"].indexOf(fileStatus) < 0;
     $("run").title = $("run").disabled ? "Rules run on a file that is under review" : "";
     // say why the button is off, in words (a tooltip is invisible on a phone)
@@ -61,7 +65,9 @@ App.ready(function (me) {
       ready_for_signoff: "The rules passed: the file is ready for sign-off.", issues_sent: "A letter was approved and sent: the client resubmits a corrected file.",
       live: "This file is live.", accepted: "This file was accepted."}[fileStatus];
     $("runwhy").innerHTML = $("run").disabled && why ? "<span class='muted'>" + esc(why) + "</span>" : "";
-    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/rule-results"); if (!res.ok) return App.err($("out"), res);
+    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/rule-results");
+    if (mine !== seq) return;
+    if (!res.ok) return App.err($("out"), res);
     var rows = res.body.by_rule.slice().sort(function (a, b) { return (b.failed_rows > 0) - (a.failed_rows > 0) || (a.severity > b.severity ? 1 : -1); });
     if (!rows.length) { $("out").innerHTML = "<div class='note info'>Rules haven't run on this file yet.</div>"; drafts(); return; }
     var failing = rows.filter(function (r) { return r.failed_rows; }), blockers = failing.filter(function (r) { return r.severity === "blocker"; });

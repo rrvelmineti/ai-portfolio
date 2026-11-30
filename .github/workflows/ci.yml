@@ -79,7 +79,13 @@ jobs:
       - name: Mypy type check
         run: uv run mypy
 
+      # The browser test (products/claims-onboarding/tests/test_ui_e2e.py) needs Chromium.
+      - name: Install Chromium for the browser test
+        run: uv run playwright install --with-deps chromium
+
       - name: Pytest with coverage
+        env:
+          E2E_REQUIRE: "1"   # no browser means a failure here, not a skip
         run: uv run pytest
 
       # The number the README badge shows: the total from this very run, as JSON.
