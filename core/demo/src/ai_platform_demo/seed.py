@@ -11,8 +11,9 @@ import uuid
 from collections.abc import Mapping
 
 from ai_platform_auth.audit import audit
+from ai_platform_auth.errors import WeakPassword
 from ai_platform_auth.models import Role, Tenant, User
-from ai_platform_auth.passwords import hash_password
+from ai_platform_auth.passwords import hash_password, validate_password
 from ai_platform_common.config import get_env
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -39,14 +40,23 @@ class SeedError(RuntimeError):
 
 
 def read_passwords(environ: Mapping[str, str] | None = None) -> dict[str, str]:
-    """Password per demo username, from env vars. Raises if a required one is missing;
-    users whose optional variable is unset are left out."""
+    """Password per demo username, from env vars. Raises ``SeedError`` if a required one is
+    missing or any set one breaks the password policy (the message names the variable, never
+    the value); users whose optional variable is unset are left out."""
     missing = [var for _, _, var in DEMO_USERS
                if var not in OPTIONAL_PASSWORD_VARS and get_env(var, environ) is None]  # fmt: skip
     if missing:
         raise SeedError("missing env vars: " + ", ".join(missing))
-    return {name: str(pw) for name, _, var in DEMO_USERS
-            if (pw := get_env(var, environ)) is not None}  # fmt: skip
+    out: dict[str, str] = {}
+    for name, _, var in DEMO_USERS:
+        if (pw := get_env(var, environ)) is None:
+            continue
+        try:
+            validate_password(str(pw))
+        except WeakPassword as exc:  # name the variable; never the value
+            raise SeedError(f"{var} is not acceptable: {exc}") from None
+        out[name] = str(pw)
+    return out
 
 
 def seed(
