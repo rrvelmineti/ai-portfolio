@@ -65,11 +65,10 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
    - Engine agrees with all 26 answer keys; as-of = received date; four-eyes builder;
      AI suggestions scored as hits / false positives / unverified (ADR 0015)
 7. **Integrations:** issue letters, Slack webhook, HubSpot free CRM sync, an automation
-   flow via free n8n / GitHub Actions, and a chat assistant ("what's blocking client
-   X?") on our own gateway. Power Automate / Copilot Studio / Azure OpenAI only if a
-   free developer tenant is available; otherwise documented as the enterprise path
-   — In progress (7a letters and notifications, 7b HubSpot sync and 7c the assistant are
-   **Done**; the n8n flow isn't)
+   flow, and a chat assistant ("what's blocking client X?") on our own gateway. The
+   automation flow is GitHub Actions (7a, [ADR 0017](../../docs/decisions/0017-claims-letters-and-notifications.md));
+   n8n and Power Automate are documented there as alternatives. — **Done** (7a letters,
+   notifications and the Actions follow-up, 7b HubSpot sync, 7c the assistant)
    - 7c. The "What's blocking client X?" assistant on the Clients screen
      ([ADR 0019](../../docs/decisions/0019-claims-assistant.md),
      [results](docs/assistant-results.md)): read-only; code reads the data, the model only

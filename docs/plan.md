@@ -104,10 +104,12 @@ on the shared platform. Synthetic claims data only.
      - Engine agrees with all 26 answer keys; as-of = received date; four-eyes builder;
        AI suggestions scored as hits / false positives / unverified (ADR 0015)
   7. **Integrations:** issue letters, Slack webhook, HubSpot free CRM sync, an automation
-     flow via free n8n / GitHub Actions, and a chat assistant ("what's blocking client
-     X?") on our own gateway. Power Automate / Copilot Studio / Azure OpenAI only if a
-     free developer tenant is available; otherwise documented as the enterprise path
-     — In progress
+     flow, and a chat assistant ("what's blocking client X?") on our own gateway. The
+     automation flow was delivered with GitHub Actions in 7a (a follow-up issue due in three
+     business days); ADR 0017 records n8n and Power Automate as alternatives that fit when a
+     team already runs them, with the signed webhook as the integration point. Power Automate
+     / Copilot Studio / Azure OpenAI stay documented as the enterprise path unless a free
+     developer tenant is available — **Done**
      - 7a. Issue letters (manager-approved, HTML and PDF, PII-gated), resubmission
        comparison, Slack and signed webhooks with an outbox, a GitHub Actions follow-up
        issue due in 3 business days (ADR 0017) — **Done**
