@@ -8,7 +8,7 @@
 counts and <strong>masked</strong> example values. A blocker failure sends the file back to
 the client. New or AI-suggested rules are drafts until a second person approves them.</p>
 <div class="card row"><label>File <select id="pick"></select></label>
-<button id="run">Run rules</button> <span id="runwhy"></span> <button id="suggest" class="secondary">Suggest rules (AI)</button></div>
+<button id="run" disabled title="Loading the file list…">Run rules</button> <span id="runwhy"></span> <button id="suggest" class="secondary" disabled>Suggest rules (AI)</button></div>
 <div id="out" aria-live="polite"></div>
 <div id="compare" aria-live="polite"></div>
 <div id="letter" aria-live="polite"></div>
@@ -53,6 +53,7 @@ App.ready(function (me) {
     var mine = ++seq;
     if (id) { fileId = id; }
     fileId = current();
+    $("suggest").disabled = false;
     $("letter").innerHTML = ""; $("compare").innerHTML = "";
     var f = await App.api("/files/" + encodeURIComponent(fileId));
     if (mine !== seq) return;
