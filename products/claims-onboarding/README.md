@@ -79,7 +79,7 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
    call; schema and data drift become exceptions with reasons; a clean file is accepted by the
    system where the tenant allows it (`RECURRING_AUTO_ACCEPT_TENANTS`, off by default); a manager
    accepts the rest. Screen: Exceptions.
-9. **Showcase:** metrics dashboard, implementation kit, demo video, case study — Not started
+9. **Showcase:** metrics dashboard, implementation kit, case study, demo script — **Done** ([ADR 0021](../../docs/decisions/0021-showcase-and-guest-manager.md)); the video is recorded from `docs/demo-script.md`
 
 ## Phase 1: what exists now
 

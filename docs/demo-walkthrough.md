@@ -47,11 +47,12 @@ Tenant `demo`; type the user as `demo/<user>`. Passwords are the matching
 |---|---|---|
 | `demo-analyst` | analyst | the main path: mapping, rules; approved every seeded mapping |
 | `demo-reviewer` | analyst | the second person: approves or rejects the analyst's rule drafts |
-| `demo-admin` | manager | go-live sign-off |
+| `demo-manager` | manager | go-live sign-off, letter approval, accepting exceptions (a guest on the hosted demo) |
+| `demo-admin` | admin | everything, plus users, sources and subscribers; private |
 | `demo-viewer` | viewer | read-only |
 
 Sign-off is **manager-only**, so neither demo-analyst nor demo-reviewer can sign off; use
-demo-admin. Four-eyes also stops anyone who approved a file's mappings from signing it off,
+demo-manager (or demo-admin). Four-eyes also stops anyone who approved a file's mappings from signing it off,
 which is why the seeded mappings were approved by demo-analyst, not demo-admin.
 
 ## The story that's already there
@@ -125,8 +126,12 @@ To record again, run `scripts/demo_reset.sh` (or `.ps1`) first.
 - **Profile:** the same story runs in the **light** profile. The home footnote says so and
   links to `/ui/profiles`.
 - **Sign-in:** the card lists the guest logins.
-- **Sign-off:** step 9 (demo-admin) is only for the owner, because the manager login isn't
-  public.
+- **Sign-off:** use the public guest **`demo-manager`** for step 9 (it can sign off, approve
+  letters and accept exceptions; it can't manage users, sources or subscribers: ADR 0021).
+  `demo-admin` stays private.
+- **Recurring story:** Bluewater Benefits has a clean file the system accepted and an exception
+  waiting; the *Sample files* card on Intake has files for the other steps. The three-minute
+  script is [demo-script.md](demo-script.md).
 - **Reset:** the story is rebuilt every night.
 
 ## Notes

@@ -127,7 +127,7 @@ on the shared platform. Synthetic claims data only.
      by the system (default-off per tenant), a manager accepts the rest under four-eyes (ADR
      0020; results in `products/claims-onboarding/docs/recurring-results.md`) — **Done**
      - Follow-up: a recurring-exceptions intent for the assistant (needs a fresh held-out set)
-  9. **Showcase:** metrics dashboard, implementation kit, demo video, case study — Not started
+  9. **Showcase:** metrics dashboard, implementation kit, demo video, case study — **Done** except the video itself, which is recorded from [the script](demo-script.md) (ADR 0021): metrics screen, guest manager, results registry with a README-match test, implementation kit, case study, hosted-demo smoke walk, optional daily digest
 
 ## Query Desk
 

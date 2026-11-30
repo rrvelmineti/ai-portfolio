@@ -1,27 +1,118 @@
 # ai-portfolio
 
-Production-grade AI portfolio monorepo: one shared platform and four products
-(claims-onboarding, query-desk, rewards-advisor, meal-vision).
+[![CI](https://github.com/rrvelmineti/ai-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rrvelmineti/ai-portfolio/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Frrvelmineti%2Fai-portfolio%2Fbadges%2Fcoverage.json)](https://github.com/rrvelmineti/ai-portfolio/blob/badges/coverage.json)
+
+**Claims onboarding takes a health plan client's first claims file to go-live.** It masks personal data
+before any model sees it, suggests how each column maps to a standard layout, checks every row with
+versioned rules, writes the client a letter listing what to fix and needs a second person to sign
+off. After go-live, each weekly file reuses the approved mapping and only what *changed* reaches a
+person. Everything is synthetic data; every number below links to the document it came from.
+
+Built as the first of four products on one shared platform (auth and audit, a model gateway,
+guardrails, observability). **Only claims onboarding is built**; query-desk, rewards-advisor and
+meal-vision are planned and not started ([plan](docs/plan.md)).
+
+- **Live demo:** https://claims-onboarding-demo.onrender.com/ui (free host, sleeps when idle: the
+  first visit takes about a minute to wake)
+- **Case study (one page):** [docs/case-study.md](docs/case-study.md)
+- **Implementation kit** (what a real rollout would use): [docs/implementation-kit/](docs/implementation-kit/README.md)
+- **Demo video:** _link to be added after recording_; the 3-minute script is
+  [docs/demo-script.md](docs/demo-script.md)
+
+## Try it in two minutes
+
+The sign-in card on the demo lists the guest logins (tenant `demo`): `demo-viewer` reads,
+`demo-analyst` maps and checks, `demo-manager` makes the manager decisions (it can't manage users,
+sources or subscribers), `demo-reviewer` is a second analyst. The admin account is private
+([ADR 0021](docs/decisions/0021-showcase-and-guest-manager.md)).
+
+1. **Home**: sign in as `demo-analyst`. The numbers on the home screen are read from the committed
+   results, not typed.
+2. **Intake**: download a sample file from the *Sample files* card, create the client it names and
+   upload it. See the privacy report: columns and counts, never values.
+3. **Mapping**: ask for AI suggestions (a few free-tier calls; capped) and approve them.
+4. **Rules**: run the rules. The failures become a letter to the client; open the story's
+   Cedar Valley file to see one, and upload the corrected sample to see the comparison.
+5. **Sign-off**: sign in as `demo-manager`. Sign off Harborview Health Plan's file. Try the same as
+   `demo-analyst` first and see it refused: sign-off is for managers, and never for someone who
+   approved the file's mappings.
+6. **Exceptions**: Bluewater's weekly files. One was accepted by the system with no person; one
+   has a new column and waits for an analyst, then a manager.
+7. **Metrics**: live counts beside the evaluation results, each with its source.
+
+Limits: 15 AI calls per guest a day, 60 a day for everyone and 1,500 a month. Data is reset every
+night. Host and profile: [docs/deploy-profiles.md](docs/deploy-profiles.md),
+[ADR 0008](docs/decisions/0008-free-deployment.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  client["Client's claims file<br/>upload, SFTP or S3 folder"] --> intake
+  subgraph app["Claims onboarding app (FastAPI)"]
+    intake["Intake<br/>safety checks, parse,<br/>encrypt"] --> mask["Masking<br/>default-deny PII"]
+    mask --> map["Mapping<br/>heuristics + retrieval + 1 model call<br/>analyst approves"]
+    map --> rules["Rules<br/>versioned, run on every row"]
+    rules --> letter["Issue letter<br/>manager approves"]
+    rules --> signoff["Sign-off<br/>second person"]
+    signoff --> live(["Live"])
+    live --> recur["Recurring files<br/>carry mapping, check drift,<br/>only changes to a person"]
+  end
+  subgraph platform["Shared platform"]
+    gw["Model gateway<br/>PII masking, caps, call records"]
+    auth["Auth, roles, tenants, audit"]
+    obs["Observability<br/>llm_calls, metrics"]
+  end
+  map --> gw
+  rules -. suggestions .-> gw
+  gw --> models["Free-tier models<br/>Gemini, Groq"]
+  app --> auth
+  gw --> obs
+  letter --> out["Slack, webhooks,<br/>HubSpot stage"]
+  signoff --> out
+  app --> db[("Postgres + pgvector")]
+```
+
+Request path and deployments in [docs/architecture.md](docs/architecture.md).
+
+## Results
+
+Generated from the committed results documents by `scripts/render_results.py`; a test fails if this
+table and those documents disagree. Synthetic data, small held-out sets, one author: read the
+[case study's limits](docs/case-study.md) before the numbers.
+
+<!-- results:begin -->
+| Measure | Result | Basis | Source |
+|---|---:|---|---|
+| Mapping accuracy on suggestions (held-out) | **100%** | 97 held-out columns; 3.1% left for a person | [mapping-results.md](products/claims-onboarding/docs/mapping-results.md) |
+| Wrong and confident (held-out) | **0** | of 97 held-out columns | [mapping-results.md](products/claims-onboarding/docs/mapping-results.md) |
+| Mapping accuracy, hosted demo profile (held-out) | **100%** | 97 held-out columns; 1% left for a person | [mapping-results-light.md](products/claims-onboarding/docs/mapping-results-light.md) |
+| PII columns left unmasked | **0 of 208** | 158 development + 50 held-out columns, default-deny masking | [mapping-results.md](products/claims-onboarding/docs/mapping-results.md) |
+| PII recall, development set | **99.5% (961/966)** | all entity types combined; the set the detectors were tuned on | [guardrails-results.md](docs/guardrails-results.md) |
+| PII recall, held-out set | **76.9% (50/65)** | all entity types combined; unseen text, much smaller | [guardrails-results.md](docs/guardrails-results.md) |
+| Planted data errors found by the rules | **681 of 681** | across 26 files; 0 files disagree | [rules-results.md](products/claims-onboarding/docs/rules-results.md) |
+| Assistant routing, held-out (Gemini) | **90%** | 9 of 10 questions routed correctly | [assistant-results.md](products/claims-onboarding/docs/assistant-results.md) |
+| Assistant routing, held-out (Groq) | **88.9%** | 8 of 9 questions routed correctly | [assistant-results.md](products/claims-onboarding/docs/assistant-results.md) |
+| Unsupported or invented lines shown (held-out) | **0** | of 38 model-worded lines; unsupported-number rate 0% | [assistant-results.md](products/claims-onboarding/docs/assistant-results.md) |
+| Planted changes detected in recurring files | **24 of 24** | 20 in the week-2 files, 4 in the frozen files | [recurring-results.md](products/claims-onboarding/docs/recurring-results.md) |
+| Files with a planted change that were auto-accepted | **0** | of 14 files with planted changes | [recurring-results.md](products/claims-onboarding/docs/recurring-results.md) |
+| Clean recurring files auto-accepted | **3 of 3** | plus the near-limit file (rows x1.8): 1 of 1 | [recurring-results.md](products/claims-onboarding/docs/recurring-results.md) |
+| Estimated AI cost per file at paid rates | **$0.0021** | mapping suggestions only, 1830 input and 602 output tokens at Gemini 3.5 Flash-Lite list price (as of 2026-11-30); an estimate, the demo pays nothing | [prices.json](products/claims-onboarding/docs/prices.json) |
+| Estimated AI cost per 1,000 rows at paid rates | **$0.0038** | the same estimate spread over 536 rows, the mean of the frozen recurring files; an estimate | [prices.json](products/claims-onboarding/docs/prices.json) |
+<!-- results:end -->
+
+Estimated costs are an estimate at paid list prices ([`prices.json`](products/claims-onboarding/docs/prices.json));
+the demo runs on free tiers.
+
+## Repository
 
 - Working rules and stack: [`CLAUDE.md`](CLAUDE.md)
 - Phase plan and status: [`docs/plan.md`](docs/plan.md)
 - Changes: [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
-- Architecture: [`docs/architecture.md`](docs/architecture.md)
+- Decisions: [`docs/decisions/`](docs/decisions/)
 
-## Live demo
-
-**Claims onboarding demo: https://claims-onboarding-demo.onrender.com/ui**
-
-- **Host:** Render's free plan, in the **light** profile. Local models are replaced by API
-  calls, and some guardrail numbers are lower than the full profile's:
-  [docs/deploy-profiles.md](docs/deploy-profiles.md). Setup and trade-offs: ADR 0008 and
-  [docs/deploy-render.md](docs/deploy-render.md).
-- **First visit:** it sleeps when idle, so the first visit after 15 minutes takes about a
-  minute to wake.
-- **Sign-in:** the sign-in card lists the guest logins.
-- **Click path:** [docs/demo-walkthrough.md](docs/demo-walkthrough.md). The final go-live
-  sign-off needs the private manager login.
-- **Data:** synthetic only, reset every night.
+## More ways to run it
 
 The platform demo (AI questions with PII masking and injection blocking) isn't hosted; run
 it locally:
@@ -30,8 +121,8 @@ it locally:
 docker compose --profile demo up --build   # then open http://127.0.0.1:8080/
 ```
 
-- **Guest logins** (tenant `demo`): `demo-viewer`, `demo-analyst` and `demo-reviewer`.
-  Their passwords are shown on the demo's landing page. The admin account is not public.
+- **Guest logins** (tenant `demo`): `demo-viewer`, `demo-analyst`, `demo-reviewer` and `demo-manager`.
+  Their passwords are shown on the demo's landing page. The admin account is not public (ADR 0021 explains the guest manager).
 - **Try:** ask the AI a question containing a (synthetic) name or email and see it masked
   before the model sees it; try a prompt injection and see it blocked; request a refund
   as one guest and approve it as another.
