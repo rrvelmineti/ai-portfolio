@@ -397,3 +397,18 @@ def test_staff_text_cannot_forge_the_end_of_its_quote() -> None:
     assert "41" not in fx.without_quotes(f"Reason: {text}. Done.")
     assert fx.without_quotes("a «x» b «y» c").split() == ["a", "b", "c"]
     assert fx.oneline("a\n\tb   c") == "a b c" and len(fx.oneline("x" * 900, 50)) == 50
+
+
+def test_watch_folder_problems_are_listed_in_a_fixed_order(session: Session, org_a: Org) -> None:
+    """By client code then source name, never by a random id: the prompt, and so the cached
+    model answers an evaluation replays, depend on the order."""
+    for code in ("ZED", "MID", "ABE", "KAY", "QUE", "BOB"):
+        client = _client(session, org_a, code)
+        add_source(session, org_a, client, name="b-drop", error="E1")
+        add_source(session, org_a, client, name="a-drop", error="E2")
+    got = [f.key for f in fx.build_intake_problems(session, org_a.scope).blockers]
+    want = [f"source_error:{n}" for _ in range(6) for n in ("a-drop", "b-drop")]
+    assert got == want
+    texts = [f.text for f in fx.build_intake_problems(session, org_a.scope).blockers]
+    codes = [t.split("(code ")[1].split(")")[0] for t in texts]
+    assert codes == sorted(codes)

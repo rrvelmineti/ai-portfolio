@@ -301,8 +301,11 @@ class JsonCache:
 class ReplayGateway:
     """Stands in for the gateway when replaying: any real call is a cache miss."""
 
-    def complete(self, *_args: Any, **_kwargs: Any) -> Any:  # noqa: ANN401
-        raise ReplayMiss("a model answer isn't cached: run with RUN_LIVE=1 and --live --write")
+    def complete(self, prompt: Any, alias: str, **_kwargs: Any) -> Any:  # noqa: ANN401
+        text = str(prompt).split(")\n", 1)[-1]  # past the untrusted fence's header
+        seen = " ".join(text.split())[:80]
+        raise ReplayMiss(f"no cached model answer for alias {alias!r}, prompt {seen!r}: run "
+                         "with RUN_LIVE=1 and --live --write")  # fmt: skip
 
 
 # ---------------------------------------------------------------- running and scoring

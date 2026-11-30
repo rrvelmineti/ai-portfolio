@@ -381,9 +381,12 @@ def build_letters_pending(session: Session, scope: TenantScope) -> FactSheet:
 def build_intake_problems(session: Session, scope: TenantScope) -> FactSheet:
     sheet = FactSheet("intake_problems", "Watch-folder errors and rejected uploads")
     by_id = {c.id: c for c in clients(session, scope)}
-    for src in session.scalars(scope.apply(select(FileSource), FileSource)
-                               .where(FileSource.last_error.is_not(None))
-                               .order_by(FileSource.client_id, FileSource.name)):  # fmt: skip
+    broken = session.scalars(scope.apply(select(FileSource), FileSource)
+                             .where(FileSource.last_error.is_not(None))).all()  # fmt: skip
+    # by the client's code, then the source's name: never by a random id, so the same data
+    # always gives the same facts in the same order (prompts, and so the cache, depend on it)
+    for src in sorted(broken, key=lambda x: (by_id[x.client_id].code if x.client_id in by_id
+                                             else "", x.name)):  # fmt: skip
         owner = by_id.get(src.client_id)
         who = f"{owner.name} (code {owner.code})" if owner else "A client"
         sheet.add(
