@@ -41,7 +41,7 @@ def test_every_file_status_says_what_is_waiting_and_where_to_go() -> None:
     assert set(fx.STATUS_WAIT) == set(FileStatus)  # both ways
     for status, (wait, step, page) in fx.STATUS_WAIT.items():
         assert page in fx.PAGE
-        if status != FileStatus.LIVE:
+        if status not in (FileStatus.LIVE, FileStatus.ACCEPTED):
             assert wait and step
 
 

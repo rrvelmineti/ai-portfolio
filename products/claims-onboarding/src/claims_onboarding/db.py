@@ -55,4 +55,9 @@ CLAIMS_GRANTS: dict[str, tuple[str, ...]] = {
     # is append-plus-update (an object's outcome and where it was moved), never deleted
     "claims.file_sources": ("SELECT", "INSERT", "UPDATE"),
     "claims.source_objects": ("SELECT", "INSERT", "UPDATE"),
+    # recurring feeds (Phase 8): versions are written once; a check is updated as the file
+    # moves on (reasons, then accepted); a profile is written, and refreshed if rules re-run
+    "claims.client_mapping_versions": ("SELECT", "INSERT"),
+    "claims.recurring_checks": ("SELECT", "INSERT", "UPDATE"),
+    "claims.file_profiles": ("SELECT", "INSERT", "UPDATE"),
 }

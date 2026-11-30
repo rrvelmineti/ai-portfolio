@@ -1,0 +1,109 @@
+{
+  "files": [
+    {
+      "bytes": 90693,
+      "client": "CVH",
+      "key": {
+        "path": "client_02_cvh/week3.recurring.json",
+        "sha256": "c0d92400aad06c703909bf4d3fa04f1c29358b1a76289148fa7f2777b62cabc7"
+      },
+      "path": "client_02_cvh/week3.txt",
+      "rows": 598,
+      "scenario": "cvh-w3-clean",
+      "sha256": "80340621ea6b60935fdc1ed56347edfbad51cfc1247d31197992380ccc63e41b",
+      "week": 3
+    },
+    {
+      "bytes": 271861,
+      "client": "CVH",
+      "key": {
+        "path": "client_02_cvh/week4.recurring.json",
+        "sha256": "5b38430caad29ec8095e02457e39b2bd3b957dab214134f481036313ff070477"
+      },
+      "path": "client_02_cvh/week4.txt",
+      "rows": 1794,
+      "scenario": "cvh-w4-spike",
+      "sha256": "f8538a5a0850a1e1a64a5e72f1dd6d00e31f75af3bd6e50b192c1e118b115a00",
+      "week": 4
+    },
+    {
+      "bytes": 29204,
+      "client": "HHP",
+      "key": {
+        "path": "client_05_hhp/week3.recurring.json",
+        "sha256": "0a0ec5f5a48bb8d18aeb913d241a469cdc42a4ccc7bb2d4c81dd5ec619f1ca7f"
+      },
+      "path": "client_05_hhp/week3.csv",
+      "rows": 243,
+      "scenario": "hhp-w3-rename",
+      "sha256": "ddbdf43dbd11c36668bf28c3768adb66ce0b54ca46edede6048163da627b09f2",
+      "week": 3
+    },
+    {
+      "bytes": 29204,
+      "client": "HHP",
+      "key": {
+        "path": "client_05_hhp/week4.recurring.json",
+        "sha256": "35d553c17a16bd3e3be64630c503ae56361fdddf1f410b98a42a7fc8279084b4"
+      },
+      "path": "client_05_hhp/week4.csv",
+      "rows": 243,
+      "scenario": "hhp-w4-date",
+      "sha256": "d08d07765c7515593e72e00b233d883a16c60bce44fe55e7349c2641395e3bfe",
+      "week": 4
+    },
+    {
+      "bytes": 29150,
+      "client": "HHP",
+      "key": {
+        "path": "client_05_hhp/week5.recurring.json",
+        "sha256": "4c97bee871406f1d3431c358d8997a463ca9b47f81a68c9f5e7d5a20f2dc4f72"
+      },
+      "path": "client_05_hhp/week5.csv",
+      "rows": 243,
+      "scenario": "hhp-w5-clean",
+      "sha256": "8c691ae84262c28c4975a4490821670ef70634be779e4c8d3f109b940d18c0a3",
+      "week": 5
+    },
+    {
+      "bytes": 43613,
+      "client": "BWB",
+      "key": {
+        "path": "client_07_bwb/week3.recurring.json",
+        "sha256": "64dd1b3401113f0e8144ee38f8bcc38da54e842562635a1e705117abfc07902d"
+      },
+      "path": "client_07_bwb/week3.csv",
+      "rows": 308,
+      "scenario": "bwb-w3-added",
+      "sha256": "993aecb90894fdab44b379bdc8a6f09647b20a564ba73a58c8b72367dc734942",
+      "week": 3
+    },
+    {
+      "bytes": 42480,
+      "client": "BWB",
+      "key": {
+        "path": "client_07_bwb/week4.recurring.json",
+        "sha256": "d1354a8a20cefb4437ff8a39f466335c3d32dc24dc74df14679eb6be08d5cea6"
+      },
+      "path": "client_07_bwb/week4.csv",
+      "rows": 308,
+      "scenario": "bwb-w4-clean",
+      "sha256": "cad2fa39bfd57f4514c5e4ae7bc1190b2daa35974c49aa2ddbc0f30f20da4d3e",
+      "week": 4
+    },
+    {
+      "bytes": 76151,
+      "client": "BWB",
+      "key": {
+        "path": "client_07_bwb/week5.recurring.json",
+        "sha256": "de120266a8641789aa2edc2eb8351e933556766aaf1e5e9472dcedd40ef22662"
+      },
+      "path": "client_07_bwb/week5.csv",
+      "rows": 554,
+      "scenario": "bwb-w5-near-limit",
+      "sha256": "20de27fdf0d87ff0225d0c5bc061f2050e104def19714b574287eeb16582d132",
+      "week": 5
+    }
+  ],
+  "note": "Synthetic recurring files (Phase 8). Built on each client's week-2 schema; see claims_onboarding/synthetic/recurring.py for what is planted in which file."
+}

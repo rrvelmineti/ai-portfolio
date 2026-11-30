@@ -27,6 +27,7 @@ PAGES = {
     "/ui/rules": "rules.html",
     "/ui/signoff": "signoff.html",
     "/ui/profiles": "profiles.html",
+    "/ui/exceptions": "exceptions.html",
 }
 STATIC = {"app.css": "text/css; charset=utf-8", "app.js": "text/javascript; charset=utf-8"}
 _HTML = {path: (HERE / name).read_text(encoding="utf-8") for path, name in PAGES.items()}

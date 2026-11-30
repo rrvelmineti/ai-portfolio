@@ -25,6 +25,7 @@ status_to_stage:
   issues_sent: Issues sent
   ready_for_signoff: Ready for sign-off
   live: Live
+  accepted: Live  # a recurring file: the deal stays Live, only the counts update
 
 # Once a deal reaches this stage it never moves back: later files only update the counts
 # and the last-event time.

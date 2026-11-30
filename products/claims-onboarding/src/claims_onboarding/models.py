@@ -72,6 +72,9 @@ class FileStatus(StrEnum):
     ISSUES_SENT = "issues_sent"
     READY_FOR_SIGNOFF = "ready_for_signoff"
     LIVE = "live"
+    ACCEPTED = (
+        "accepted"  # a recurring file passed every check, or a manager cleared its exceptions
+    )
 
 
 class DictionaryStatus(StrEnum):
@@ -130,6 +133,18 @@ class Destination(StrEnum):
 class SignoffDecision(StrEnum):
     APPROVED = "approved"
     REJECTED = "rejected"
+
+
+class VersionKind(StrEnum):
+    ONBOARDING = "onboarding"  # the mappings of the file that went live
+    RECURRING = "recurring"  # the mappings after a recurring file's changes were accepted
+
+
+class RecurringOutcome(StrEnum):
+    AUTO_ACCEPTED = "auto_accepted"  # the system accepted it: every check passed
+    ACCEPTED = "accepted"  # a manager accepted it after reviewing the exceptions
+    EXCEPTION = "exception"  # a person has to look (the reasons say why)
+    REONBOARDING = "reonboarding"  # too many columns changed: full review, nothing carried
 
 
 class IntakeStatus(StrEnum):
@@ -751,6 +766,110 @@ class GoLiveSignoff(Base):
     reason: Mapped[str] = mapped_column(Text, nullable=False, default="")  # required to reject
     returned_to: Mapped[str | None] = mapped_column(String(20))  # rejected: where the file went
     signed_at: Mapped[datetime] = _created_at()
+
+
+class ClientMappingVersion(Base):
+    """The approved mapping of a client's feed at one point in time (Phase 8; ADR 0020).
+
+    v1 is written when the client's first file goes live; a later version when a manager
+    accepts a recurring file whose mappings changed. ``columns`` holds, per mapped target
+    field, the heading, its position and the *shape* of its masked samples ("9-9-9" for a
+    date written 2026-05-17): structure only, never a value."""
+
+    __tablename__ = "client_mapping_versions"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_client_mapping_versions_tenant_id"),
+        UniqueConstraint("tenant_id", "client_id", "version", name="uq_client_mapping_versions_v"),
+        CheckConstraint("version >= 1", name="ck_client_mapping_versions_version"),
+        CheckConstraint(_in("kind", VersionKind), name="ck_client_mapping_versions_kind"),
+        _fk("fk_client_mapping_versions_client", "client_id", "clients"),
+        _fk("fk_client_mapping_versions_file", "source_file_id", "files"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    source_file_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    columns: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class RecurringCheck(Base):
+    """What the checks found on one recurring file, and who accepted it (Phase 8).
+
+    Counts, rates, field names and column headings only: no value from a row. ``reasons`` is
+    the exception list a person sees; it is empty exactly when the file was auto-accepted."""
+
+    __tablename__ = "recurring_checks"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_recurring_checks_tenant_id"),
+        UniqueConstraint("tenant_id", "file_id", name="uq_recurring_checks_file"),
+        CheckConstraint(_in("outcome", RecurringOutcome), name="ck_recurring_checks_outcome"),
+        # an accepted file records who accepted it and when (the system user for an auto-accept)
+        CheckConstraint(
+            "(outcome IN ('auto_accepted', 'accepted'))"
+            " = (decided_by IS NOT NULL AND decided_at IS NOT NULL)",
+            name="ck_recurring_checks_decided",
+        ),
+        CheckConstraint(
+            "columns >= 0 AND carried >= 0 AND changed >= 0", name="ck_recurring_checks_counts"
+        ),  # fmt: skip
+        _fk("fk_recurring_checks_file", "file_id", "files"),
+        _fk("fk_recurring_checks_client", "client_id", "clients"),
+        _fk("fk_recurring_checks_version", "mapping_version_id", "client_mapping_versions"),
+        Index("ix_recurring_checks_outcome", "tenant_id", "outcome"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    file_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    mapping_version_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    mapping_version: Mapped[int] = mapped_column(Integer, nullable=False)  # for display
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
+    columns: Mapped[int] = mapped_column(Integer, nullable=False)  # columns in the file
+    carried: Mapped[int] = mapped_column(Integer, nullable=False)  # mappings carried, no model
+    changed: Mapped[int] = mapped_column(Integer, nullable=False)  # columns needing a person
+    schema_diff: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    drift: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    reasons: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    note: Mapped[str | None] = mapped_column(Text)  # a manager's note when accepting
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class FileProfile(Base):
+    """Counts that describe one file, the baseline later recurring files are compared with:
+    rows, and per mapped field the blank share and distinct count; how many rules failed.
+    Never a value (Phase 8)."""
+
+    __tablename__ = "file_profiles"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_file_profiles_tenant_id"),
+        UniqueConstraint("tenant_id", "file_id", name="uq_file_profiles_file"),
+        CheckConstraint(
+            "rows >= 0 AND rules_run >= 0 AND failing_rules >= 0", name="ck_file_profiles_counts"
+        ),  # fmt: skip
+        _fk("fk_file_profiles_file", "file_id", "files"),
+        _fk("fk_file_profiles_client", "client_id", "clients"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    file_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    client_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    rows: Mapped[int] = mapped_column(Integer, nullable=False)
+    fields: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    rules_run: Mapped[int] = mapped_column(Integer, nullable=False)
+    failing_rules: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = _created_at()
 
 
 class SourceKind(StrEnum):

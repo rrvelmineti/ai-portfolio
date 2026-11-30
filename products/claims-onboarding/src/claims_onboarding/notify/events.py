@@ -33,8 +33,10 @@ RECEIVED = "file.received"
 ISSUES_SENT = "file.issues_sent"
 READY_FOR_SIGNOFF = "file.ready_for_signoff"
 LIVE = "file.live"
+EXCEPTION = "file.exception"  # a recurring file needs a person (Phase 8): reason counts only
+DIGEST = "recurring.digest"  # the daily counts of recurring files (Phase 8)
 PING = "ping"  # a test delivery to one subscriber
-EVENT_TYPES = (RECEIVED, ISSUES_SENT, READY_FOR_SIGNOFF, LIVE)
+EVENT_TYPES = (RECEIVED, ISSUES_SENT, READY_FOR_SIGNOFF, LIVE, EXCEPTION, DIGEST)
 EVENT_FOR_STATUS = {
     FileStatus.ISSUES_SENT: ISSUES_SENT,
     FileStatus.READY_FOR_SIGNOFF: READY_FOR_SIGNOFF,
@@ -44,12 +46,18 @@ GITHUB_EVENTS = frozenset({ISSUES_SENT})
 PAYLOAD_KEYS = frozenset({
     "id", "type", "created", "tenant", "client_code", "file_id", "file_sequence", "status",
     "rows", "failed_blockers", "failed_warnings", "failed_rows", "link",
+    # Phase 8: reason kind -> count (fixed labels, never a heading or a value) and the digest counts
+    "reasons", "period_hours", "auto_accepted", "accepted_by_manager", "exceptions",
+    "reonboarding", "by_reason",
 })  # fmt: skip
-PAGE = {RECEIVED: "intake", ISSUES_SENT: "rules", READY_FOR_SIGNOFF: "signoff", LIVE: "signoff"}
+EXTRA_KEYS = frozenset({"reasons"})
+PAGE = {RECEIVED: "intake", ISSUES_SENT: "rules", READY_FOR_SIGNOFF: "signoff", LIVE: "signoff",
+        EXCEPTION: "exceptions"}  # fmt: skip
 
 
 def build_payload(session: Session, scope: TenantScope, event_type: str, file: ClaimsFile,
-                  config: NotifyConfig) -> dict[str, Any]:  # fmt: skip
+                  config: NotifyConfig,
+                  extra: dict[str, Any] | None = None) -> dict[str, Any]:  # fmt: skip
     client = service.get_client(session, scope, file.client_id)
     tenant = session.get(Tenant, scope.tenant_id)
     counts = dict(session.execute(
@@ -59,7 +67,7 @@ def build_payload(session: Session, scope: TenantScope, event_type: str, file: C
     failed_rows = session.scalar(select(func.coalesce(func.sum(RuleResult.failed_rows), 0)).where(
         RuleResult.tenant_id == scope.tenant_id, RuleResult.file_id == file.id))  # fmt: skip
     page = PAGE.get(event_type, "intake")
-    return {
+    payload = {
         "id": str(uuid.uuid4()),
         "type": event_type,
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -74,6 +82,8 @@ def build_payload(session: Session, scope: TenantScope, event_type: str, file: C
         "failed_rows": int(failed_rows or 0),
         "link": f"{config.base_url}/ui/{page}?file={file.id}",
     }
+    payload.update({k: v for k, v in (extra or {}).items() if k in EXTRA_KEYS})
+    return payload
 
 
 def destinations(session: Session, scope: TenantScope, event_type: str,
@@ -107,20 +117,52 @@ def emit_ping(session: Session, scope: TenantScope, sub: WebhookSubscription) ->
 
 
 def emit(session: Session, scope: TenantScope, event_type: str, file: ClaimsFile,
-         config: NotifyConfig | None = None) -> list[uuid.UUID]:  # fmt: skip
+         config: NotifyConfig | None = None,
+         extra: dict[str, Any] | None = None) -> list[uuid.UUID]:  # fmt: skip
     """Queue ``event_type`` for every destination, in the caller's transaction. The ids are
     remembered on the session so the notifier can deliver them once it commits."""
     config = config or NotifyConfig.from_env()
     where = destinations(session, scope, event_type, config)
     if not where:
         return []
-    payload = build_payload(session, scope, event_type, file, config)
+    payload = build_payload(session, scope, event_type, file, config, extra)
     ids = []
     for destination, subscription_id in where:
         row = OutboxEvent(
             id=uuid.uuid4(), tenant_id=scope.tenant_id, event_id=uuid.UUID(payload["id"]),
             event_type=event_type, destination=destination, subscription_id=subscription_id,
             payload=payload, status=OutboxStatus.PENDING, attempts=0,
+        )  # fmt: skip
+        session.add(row)
+        ids.append(row.id)
+    session.flush()
+    session.info.setdefault("notify_ids", []).extend(ids)
+    return ids
+
+
+def emit_digest(session: Session, scope: TenantScope, counts: dict[str, Any],
+                config: NotifyConfig | None = None) -> list[uuid.UUID]:  # fmt: skip
+    """Queue the daily digest: counts of recurring files and why some became exceptions.
+    No client, no file, no heading, no value."""
+    config = config or NotifyConfig.from_env()
+    where = destinations(session, scope, DIGEST, config)
+    if not where:
+        return []
+    tenant = session.get(Tenant, scope.tenant_id)
+    event_id = uuid.uuid4()
+    payload: dict[str, Any] = {
+        "id": str(event_id), "type": DIGEST,
+        "created": datetime.now(UTC).isoformat(timespec="seconds"),
+        "tenant": tenant.slug if tenant else "", "link": f"{config.base_url}/ui/exceptions",
+        **{k: counts[k] for k in ("period_hours", "auto_accepted", "accepted_by_manager",
+                                  "exceptions", "reonboarding", "by_reason") if k in counts},
+    }  # fmt: skip
+    ids = []
+    for destination, subscription_id in where:
+        row = OutboxEvent(
+            id=uuid.uuid4(), tenant_id=scope.tenant_id, event_id=event_id, event_type=DIGEST,
+            destination=destination, subscription_id=subscription_id, payload=payload,
+            status=OutboxStatus.PENDING, attempts=0,
         )  # fmt: skip
         session.add(row)
         ids.append(row.id)

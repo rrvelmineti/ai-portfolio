@@ -1,0 +1,21 @@
+# Limits for recurring files (Phase 8; ADR 0020). Override the file with RECURRING_CONFIG.
+# Every number here is a default a team may tune; nothing in it is a value from a claim.
+
+baseline:
+  max_files: 3        # compare with up to this many of the client's latest accepted files
+  min_files: 2        # fewer than this and a file is never auto-accepted (no baseline)
+
+schema:
+  max_changed_share: 0.30   # more than this share of columns changed: re-onboarding, full review
+  shape_min_share: 0.15     # a value shape seen in at least this share of a column's samples counts
+
+drift:
+  rows:
+    low: 0.5          # row count below 0.5x the baseline median is flagged
+    high: 2.0         # above 2x is flagged (1.8x is inside the limit)
+  blank_share_delta: 0.10     # a field's blank share moved by more than this (absolute)
+  distinct:
+    low: 0.5          # a low-cardinality field's distinct count outside 0.5x..2x the median
+    high: 2.0
+    max_checked: 50   # only fields whose baseline distinct count is at most this are checked
+  failed_rule_share_delta: 0.10   # share of rules failing rose by more than this (absolute)

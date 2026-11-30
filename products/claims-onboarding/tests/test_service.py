@@ -158,10 +158,11 @@ def test_full_lifecycle_to_live_is_audited_step_by_step(session: Session, org_a:
     assert actions[:2] == ["claims.client.created", "claims.file.registered"]
     assert actions.count("claims.mapping.suggested") == 4
     assert actions.count("claims.mapping.decided") == 4
-    assert actions[-3:] == [
+    assert actions[-4:] == [
         "claims.signoff.recorded",
         "claims.file.status_changed",
         "claims.client.live",
+        "claims.mapping.version_created",  # Phase 8: the first file to go live fixes mapping v1
     ]
     moves = session.execute(
         select(AuditLog.details, AuditLog.user_id)

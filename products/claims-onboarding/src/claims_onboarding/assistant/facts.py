@@ -128,10 +128,11 @@ STATUS_WAIT: dict[FileStatus, tuple[str, str, str]] = {
         "The file passed every blocker rule and is waiting for go-live sign-off.",
         "A manager signs off (not the person who approved the mappings).", "signoff"),
     FileStatus.LIVE: ("", "", "signoff"),
+    FileStatus.ACCEPTED: ("", "", "exceptions"),
 }  # fmt: skip
 
 PAGE = {"privacy": "privacy", "mapping": "mapping", "rules": "rules", "signoff": "signoff",
-        "intake": "intake"}  # fmt: skip
+        "intake": "intake", "exceptions": "exceptions"}  # fmt: skip
 
 
 def file_link(page: str, file_id: uuid.UUID) -> str:
@@ -195,8 +196,9 @@ def _status_facts(session: Session, scope: TenantScope, sheet: FactSheet, client
                   file: ClaimsFile, status: FileStatus) -> None:  # fmt: skip
     wait, step, page = STATUS_WAIT[status]
     link = file_link(page, file.id)
-    if status == FileStatus.LIVE:
-        sheet.add("live", "This file is live: nothing is waiting on it.", link=link)
+    if status in (FileStatus.LIVE, FileStatus.ACCEPTED):
+        done = "live" if status == FileStatus.LIVE else "accepted"
+        sheet.add(done, f"This file is {done}: nothing is waiting on it.", link=link)
         return
     if status in (FileStatus.MASKED, FileStatus.MAPPED):
         counts = Counter(session.scalars(scope.apply(select(ColumnMapping.status), ColumnMapping)

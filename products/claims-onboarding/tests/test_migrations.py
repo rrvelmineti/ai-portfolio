@@ -30,6 +30,9 @@ TABLES = {
     "file_sources",
     "source_objects",
     "file_rows",
+    "client_mapping_versions",
+    "recurring_checks",
+    "file_profiles",
 }
 
 

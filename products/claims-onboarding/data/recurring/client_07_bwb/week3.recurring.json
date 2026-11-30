@@ -1,0 +1,21 @@
+{
+  "as_of": "2026-11-15",
+  "baseline_rows": 308,
+  "client": "BWB",
+  "expected_outcome": "exception",
+  "expected_reasons": [
+    "schema_added"
+  ],
+  "kind": "added",
+  "note": "",
+  "planted_changes": [
+    {
+      "header": "Network Tier",
+      "kind": "added"
+    }
+  ],
+  "row_ratio": 1.0,
+  "rows": 308,
+  "scenario": "bwb-w3-added",
+  "week": 3
+}

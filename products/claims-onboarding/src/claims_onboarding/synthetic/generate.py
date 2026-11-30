@@ -36,7 +36,13 @@ if TYPE_CHECKING:  # Faker is a dev dependency: only generating needs it, not se
 __all__ = ["HELDOUT_DIR", "SYNTHETIC_DIR", "generate_all", "generate_heldout", "port_legacy"]
 
 SEED_BASE = 2026
-AS_OF = {1: date(2026, 11, 1), 2: date(2026, 11, 8)}
+AS_OF = {
+    1: date(2026, 11, 1),
+    2: date(2026, 11, 8),
+    3: date(2026, 11, 15),
+    4: date(2026, 11, 22),
+    5: date(2026, 11, 29),
+}  # weeks 3-5 are recurring files (Phase 8)
 LEGACY_AS_OF = date(2026, 11, 15)  # the original sample was measured on 15 Nov 2026
 # Real, public ICD-10-CM codes (CMS). Procedure codes are synthetic: Z + 4 digits.
 ICD10_CODES = ("E11.9", "I10", "J06.9", "M54.50", "Z00.00", "R51.9", "K21.9", "F41.1",
@@ -157,6 +163,18 @@ def _wrong_format(rng: random.Random, value: date, label: str) -> str:
 # ---------------------------------------------------------------- one file
 
 
+@dataclass(frozen=True)
+class Planted:
+    """Changes planted into a recurring file, week 3 onward (Phase 8). Everything else about
+    the file is the client's week-2 schema and a fresh, error-free set of rows."""
+
+    rows: int | None = None  # row count (default: the client's week 2)
+    rename: tuple[str, str] | None = None  # (current header, new header) of a mapped column
+    add_column: tuple[str, str] | None = None  # (header, "extra:<kind>"), appended
+    service_date_format: str | None = None  # service_date written in this format label
+    errors: bool = False  # True: plant row errors as in weeks 1-2
+
+
 @dataclass
 class Built:
     data: bytes
@@ -166,12 +184,18 @@ class Built:
     rows: int
 
 
-def _columns(client: Client, week: int) -> list[tuple[str, str]]:
+def _columns(client: Client, week: int, planted: Planted | None = None) -> list[tuple[str, str]]:
     cols = list(client.columns)
-    if week == 2:
+    if week >= 2:  # from week 2 on, the feed has the week-2 schema
         old, new = client.week2_rename
         cols = [(new if h == old else h, t) for h, t in cols]
-        cols.append(client.week2_new_column)
+        h, kind = client.week2_new_column
+        cols.append((h, kind if kind.startswith("extra:") else f"extra:{kind}"))
+    if planted is not None and planted.rename is not None:
+        old, new = planted.rename
+        cols = [(new if h == old else h, t) for h, t in cols]
+    if planted is not None and planted.add_column is not None:
+        cols.append(planted.add_column)
     return cols
 
 
@@ -187,7 +211,7 @@ def _plan(client: Client, week: int, rng: random.Random, mapped: set[str]) -> Er
     return plan
 
 
-def build_file(client: Client, week: int) -> Built:
+def build_file(client: Client, week: int, planted: Planted | None = None) -> Built:
     seed = SEED_BASE * 1000 + client.number * 10 + week
     from faker import Faker
 
@@ -195,12 +219,16 @@ def build_file(client: Client, week: int) -> Built:
     fake = Faker(client.faker_locale)
     fake.seed_instance(seed)
     as_of = AS_OF[week]
-    columns = _columns(client, week)
+    columns = _columns(client, week, planted)
     mapped = {t for _, t in columns if not t.startswith("extra:")}
     n = client.rows_week1 if week == 1 else client.rows_week2
+    if planted is not None and planted.rows is not None:
+        n = planted.rows
     fmt, style = client.date_format, client.amount_style
+    service_fmt = (planted.service_date_format if planted is not None
+                   and planted.service_date_format else fmt)  # fmt: skip
     procedures = [f"Z{rng.randrange(10_000):04d}" for _ in range(12)]
-    first_id = 1 if week == 1 else 500_000
+    first_id = 1 if week == 1 else 500_000 + (week - 2) * 100_000
 
     values: list[dict[str, str]] = []
     canon: list[dict[str, Any]] = []
@@ -216,7 +244,8 @@ def build_file(client: Client, week: int) -> Built:
             "claim_id": client.claim_id.format(n=first_id + i),
             "member_id": client.member_id.format(n=rng.randrange(10**6, 10**7)),
             "member_dob": format_date(dob, fmt), "provider_npi": synthetic_npi(rng),
-            "service_date": format_date(service, fmt), "paid_date": format_date(paid_on, fmt),
+            "service_date": format_date(service, service_fmt),
+            "paid_date": format_date(paid_on, fmt),
             "diagnosis_code": rng.choice(ICD10_CODES), "procedure_code": rng.choice(procedures),
             "place_of_service": rng.choice(PLACES), "billed_amount": money(billed, style),
             "allowed_amount": money(allowed, style), "paid_amount": money(paid, style),
@@ -228,7 +257,7 @@ def build_file(client: Client, week: int) -> Built:
         values.append(row)
         canon.append({"service": service, "billed": billed})
 
-    plan = _plan(client, week, rng, mapped)
+    plan = {} if planted is not None and not planted.errors else _plan(client, week, rng, mapped)
     start = max(1, n // 4)  # duplicates copy from rows before this; planted rows come after
     targets = rng.sample(range(start, n), sum(plan.values()))
     errors: list[dict[str, Any]] = []

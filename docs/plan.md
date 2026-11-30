@@ -122,7 +122,11 @@ on the shared platform. Synthetic claims data only.
        writes, other organisations and off-topic are refused (ADR 0019; results in
        `products/claims-onboarding/docs/assistant-results.md`) — **Done**
   8. **Recurring feeds:** reapply approved mappings and rules to the next file, flag only
-     changes — Not started
+     changes: unchanged columns carry their approved mapping with no model call, drift in the
+     schema and in the data goes to an exceptions queue with reasons, a clean file is accepted
+     by the system (default-off per tenant), a manager accepts the rest under four-eyes (ADR
+     0020; results in `products/claims-onboarding/docs/recurring-results.md`) — **Done**
+     - Follow-up: a recurring-exceptions intent for the assistant (needs a fresh held-out set)
   9. **Showcase:** metrics dashboard, implementation kit, demo video, case study — Not started
 
 ## Query Desk
