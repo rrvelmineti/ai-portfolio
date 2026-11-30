@@ -109,3 +109,36 @@ def test_the_walk_fails_when_the_manager_guest_is_missing(
     walk = smoke.Walk()
     smoke.full("http://test", walk, guests)
     assert walk.failed == 1 and "no demo-manager guest" in capsys.readouterr().out
+
+
+def test_the_exception_step_works_when_the_seeded_file_has_no_suggestions(
+    smoke: ModuleType, walk_app: TestClient, session: Session, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """On the hosted demo the story is seeded with no model, so the exception file can have
+    no suggestion run and no mapping for its new column, and sit at ``masked`` (the first live
+    write walk failed on exactly this). The step must settle the column from the file itself."""
+    from claims_onboarding.models import (
+        ClaimsFile,
+        ColumnMapping,
+        FileStatus,
+        MappingRun,
+        RecurringCheck,
+    )
+    from sqlalchemy import delete, select
+
+    waiting = session.scalar(
+        select(ClaimsFile).join(RecurringCheck, RecurringCheck.file_id == ClaimsFile.id)
+        .where(RecurringCheck.outcome == "exception"))  # fmt: skip
+    assert waiting is not None
+    session.execute(delete(MappingRun).where(MappingRun.file_id == waiting.id))
+    session.execute(delete(ColumnMapping).where(ColumnMapping.file_id == waiting.id,
+                                                ColumnMapping.status != "approved"))  # fmt: skip
+    waiting.status = FileStatus.MASKED
+    session.commit()
+    smoke.TRANSPORT = _transport(walk_app)
+    guests = {f"demo/{name}": PASSWORD for name in GUESTS}
+    walk = smoke.Walk()
+    smoke.full("http://test", walk, guests)
+    out = capsys.readouterr().out
+    assert walk.failed == 0, out
+    assert "ok    recurring exception: analyst approves, manager accepts" in out
