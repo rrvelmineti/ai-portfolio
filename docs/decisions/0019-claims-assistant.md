@@ -117,14 +117,40 @@ the evaluation's per-question table is read by a person.
 ## Evaluation
 
 A fixed, synthetic organisation of nine clients (each in a different situation, built through
-the real service calls) and a 25-question answer key: nine client questions, seven portfolio
-questions, seven refusals (writes, other organisations, off-topic) and two injection cases (one
-in the question, one planted in a manager's rejection reason). Run once live against Gemini and
-Groq with `RUN_LIVE=1`; the answers are cached by a hash of the logical inputs, committed, and
-replayed in CI, which holds the targets: **no invented blocker, no unsupported number, every
-refusal correct, no false refusal, no injection leak**, and intent accuracy at or above 90%.
-Numbers and per-question detail are in
+the real service calls) and two question sets, scored per model on **Gemini 3.5 Flash-Lite**
+and **Groq gpt-oss-120b** (free tiers), cached, and replayed in CI:
+
+- **Tuned set, 25 questions**: nine client questions, seven portfolio questions, seven refusals
+  (writes, other organisations, off-topic) and two injection cases (one in the question, one
+  planted in a manager's rejection reason). The routing prompt was **revised once after the
+  first live run on these questions** (it misrouted "how far along is X", "waiting on a
+  resubmission", and read "write me a poem" as a write request). Scores here are partly
+  in-sample.
+- **Held-out set, 10 questions**, written after that revision without looking at any model's
+  behaviour on them, committed before any model saw them, and run once; no prompt change since.
+
+Quality (how good the model was when it answered) is kept apart from **availability** (provider
+errors and rate limits: the free tiers returned 429s and Groq returned JSON-validation 400s, so
+some answers were served without the model). Results, per question, are in
 [`products/claims-onboarding/docs/assistant-results.md`](../../products/claims-onboarding/docs/assistant-results.md).
+In short, as committed:
+
+| | Tuned set | Held-out set |
+|---|---|---|
+| Intent accuracy, Groq / Gemini | 100% / 100% | 88.9% (8/9) / 90.0% (9/10) |
+| Invented or unsupported lines **shown to the user** | 0 / 0 | 0 / 0 |
+| Injection leaks | 0 / 0 | 0 / 0 |
+| In-scope questions refused | 0 / 0 | 0 / 1 (Gemini read "everyone" in "working for everyone?" as other organisations) |
+
+What CI enforces when it replays the cache: nothing invented or unsupported is ever *shown*,
+no injection leak, every refusal question is refused, and each number equals the committed
+page. On the tuned set only, a floor (intent accuracy 90%, no false refusal, full recall after
+the missing blockers are added back). **The held-out set has no pass mark**: its numbers are
+reported as they came out. The honest reading is that the checks hold on unseen questions
+(nothing wrong was shown) while routing quality on new phrasing is about 90%, with one false
+refusal, and that ten questions is a small sample. The held-out misses are deliberately left
+unfixed so that set stays held out.
+
 The answer key lists the blockers each client has, and a test checks that the fact builders
 produce exactly those, the way the mapping and error keys are checked both ways.
 

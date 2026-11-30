@@ -5,6 +5,29 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — "What's blocking client X?" assistant (Spec 1 Phase 7c; ADR 0019)
+- **Ask in plain words on the Clients screen** (and `POST /assistant/ask`): "What's blocking
+  CVH?", "Which clients are ready for sign-off?", "Who has letters awaiting approval?",
+  "Which clients have watch-folder errors?". Read-only, any signed-in role. `GET
+  /clients/{id}/blockers` returns the same facts with no model.
+- **Facts first.** The model classifies the question into one of five fixed intents
+  (constrained tool selection); code runs the matching tenant-scoped, read-only query and
+  builds a numbered fact sheet; the model only words an answer from it. Writes ("approve the
+  letter"), other-organisation and off-topic questions are refused with a pointer to the right
+  screen, without revealing whether other clients or tenants exist.
+- **Checked before shown.** Every line must cite real facts; every number must appear in the
+  cited facts (numbers inside quoted staff text, such as an injected "999 blockers", don't
+  count); links and markup are dropped. Missing blockers are added back from the facts; if the
+  model fails the answer is built from the facts alone and says so. Audit rows hold counts, not
+  the question.
+- **Evaluation** (`docs/assistant-results.md`): a 25-question tuned set (prompt revised once
+  after the first live run) and a separate 10-question held-out set frozen before any model ran
+  on it; Gemini and Groq; quality and availability reported separately. Nothing invented or
+  unsupported was shown on either set; held-out intent accuracy 88.9% (Groq) and 90.0% (Gemini),
+  one false refusal (Gemini). Provider rate limits and JSON errors are an availability number.
+- Fixed while building it: the watch-folder facts were ordered by a random id, so the same
+  question could produce differently ordered prompts.
+
 ### Changed — tests never see live credentials
 - Found in the 7b live check: a shell holding a real `HUBSPOT_TOKEN` made `test_demo_story` sync to a
   real HubSpot account. A repo-root `conftest.py` now removes every live credential from the

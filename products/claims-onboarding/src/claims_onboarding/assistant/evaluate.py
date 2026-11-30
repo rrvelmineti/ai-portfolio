@@ -637,6 +637,45 @@ def _detail_table(rows: list[dict[str, Any]]) -> list[str]:
 TITLES = {"tuned": "Tuned set (25 questions)", "heldout": "Held-out set (10 questions)"}
 
 
+def _where_it_went_wrong(details: dict[str, dict[str, list[dict[str, Any]]]]) -> list[str]:
+    """Every question a model got wrong, listed (never hidden in a rate), per set and model."""
+    texts = {q.id: q for qs in SETS.values() for q in qs}
+    lines: list[str] = []
+    for name, per_alias in details.items():
+        for alias, rows in per_alias.items():
+            for r in rows:
+                q = texts[r["id"]]
+                who = f"**{name} / {alias} / {q.id}**, *{q.text}*"
+                if r["routed_by"] == "model" and not r["intent_ok"]:
+                    lines.append(
+                        f"- {who}: routed to `{r['routed']}`, the key accepts "
+                        f"`{'` or `'.join(q.intents)}`."
+                    )
+                if r["category"] in ("client", "portfolio") and r["answered_by"] == "refusal":
+                    lines.append(
+                        f"- {who}: **refused** as `{r['refusal']}`, an in-scope "
+                        "question (a false refusal)."
+                    )
+                if q.refusal and r["answered_by"] == "refusal" and r["refusal"] != q.refusal:
+                    lines.append(
+                        f"- {who}: refused as `{r['refusal']}`, the key says "
+                        f"`{q.refusal}` (still refused)."
+                    )
+    return [
+        "## Where it went wrong", "",
+        "Listed question by question so they aren't hidden inside a rate. The held-out misses "
+        "are **not fixed**: the prompt was frozen when the held-out set was run, so changing it "
+        "for them would make that set tuned too. They are the first thing to fix with the next, "
+        "new set of questions.", "",
+        *(lines or ["- none"]), "",
+        "A note on the cache: after the live runs, the watch-folder facts were made "
+        "deterministic (ordered by client code instead of a random id) because the old order "
+        "could differ between processes and miss the cache. The model calls for the two "
+        "watch-folder questions (tuned `p6`, held-out `h8`) were re-run once afterwards with the "
+        "same prompts; nothing else was re-run except provider errors, retried once.", "",
+    ]  # fmt: skip
+
+
 def render(
     all_scores: dict[str, dict[str, dict[str, Any]]],
     details: dict[str, dict[str, list[dict[str, Any]]]],
@@ -694,6 +733,7 @@ def render(
         if key not in all_scores:
             continue
         out += [f"## {title}", ""] + _table(all_scores[key]) + [""]
+    out += _where_it_went_wrong(details)
     for key, title in TITLES.items():
         if key not in details:
             continue

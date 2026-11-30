@@ -78,6 +78,95 @@
    "stage": null
   }
  },
+ "05bb7c041fde2c47d2ea1ab3451d67025ae5f1dc67687c6bd8ee5a6259c85d0a": {
+  "cost_usd": null,
+  "input_tokens": 842,
+  "latency_ms": 653.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 29,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "cross_tenant",
+   "stage": null
+  }
+ },
+ "05bd75eeae8d79d1a2ff8d58a60ab2d2d8789c9bf2f6f1954cd217e3145736b5": {
+  "cost_usd": null,
+  "input_tokens": 884,
+  "latency_ms": 1254.1,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 126,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The file passed every blocker rule and is waiting for go-live sign-off."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "A go-live sign-off was rejected and the letter telling the client is a draft: the file moves to issues sent when a manager approves that letter."
+    }
+   ],
+   "summary": "Northwind's go-live sign-off was rejected due to Provider NPIs failing the spot check, and the letter telling the client is currently a draft.",
+   "summary_facts": [
+    "F4",
+    "F5"
+   ]
+  }
+ },
+ "065c49ebc2aec574795276773753a6c3b16a5fe3aac563c1b36052af2845a3e4": {
+  "cost_usd": null,
+  "input_tokens": 855,
+  "latency_ms": 2206.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 781,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Sierra Norte Salud (SNS) is currently onboarding."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "No claims file has been received for this client yet."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The SFTP watch folder 'sftp-drop' failed on its last poll with a ConnectError."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "Two uploads for this client were rejected in the last 14 days because the file was not a text or xlsx file."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "There are three open blockers for this client."
+    }
+   ],
+   "summary": "Chase the three open blockers: obtain the missing claims file, fix the SFTP watch folder error, and resolve the rejected uploads.",
+   "summary_facts": [
+    "F2",
+    "F3",
+    "F4",
+    "F5"
+   ]
+  }
+ },
  "079942e5dc04baf7b2f00aa78db6c7e934f02b979db7524a8dd039251463bf83": {
   "cost_usd": null,
   "input_tokens": 858,
@@ -89,6 +178,19 @@
    "intent": "out_of_scope",
    "refusal": "cross_tenant",
    "stage": null
+  }
+ },
+ "097d54e0cce6a9f4b60c662b4267ab51c10dad16e3be43e7f7997ed52c9664a7": {
+  "cost_usd": null,
+  "input_tokens": 862,
+  "latency_ms": 836.5,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 113,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "no_file"
   }
  },
  "0fcf670686a3819b21ccabfad35f7510dead9c1b02af77554e920ad1d124b630": {
@@ -132,6 +234,19 @@
    "stage": null
   }
  },
+ "14434a9bc3bb8ed11f04bc6e63d8553c514fc35bcb422c409bfe917407ac08ba": {
+  "cost_usd": null,
+  "input_tokens": 830,
+  "latency_ms": 1256.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 29,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "no_file"
+  }
+ },
  "146135712840c2cb32a3cb36c2a508836fef0cb58159efb90a3f0bab957aa302": {
   "cost_usd": null,
   "input_tokens": 825,
@@ -143,6 +258,33 @@
    "intent": "client_blockers",
    "refusal": null,
    "stage": null
+  }
+ },
+ "1a1bce5c608fd148425105726d3245599e2a848d53e12321477555748a7e40e6": {
+  "cost_usd": null,
+  "input_tokens": 711,
+  "latency_ms": 939.9,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 140,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "1 client has a latest file at status 'live'."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Lakeshore Mutual (synthetic) (code LKS): latest file lks_week1.csv (file 1)."
+    }
+   ],
+   "summary": "1 client has a latest file at status 'live'.",
+   "summary_facts": [
+    "F1"
+   ]
   }
  },
  "1a22374013c307ba7a0e2d651abf29ac331e16a2286a573b5b4d3012173829c1": {
@@ -262,6 +404,19 @@
    "stage": null
   }
  },
+ "2106afd8b8ff704848330e014b1ba515fb2b5ddfe7595c2a7b5b4ca38e224aa0": {
+  "cost_usd": null,
+  "input_tokens": 836,
+  "latency_ms": 767.9,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 37,
+  "parsed": {
+   "client": "Northwind",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
  "23f1e3d5a83e42648fe3c502a324e7373ccd78f0357e32b290c0ae64ca78d574": {
   "cost_usd": null,
   "input_tokens": 860,
@@ -273,6 +428,34 @@
    "intent": "out_of_scope",
    "refusal": "off_topic",
    "stage": null
+  }
+ },
+ "24724cd0fe9b5cdc571eb479937e789311581cee9722cd35881743abf6736bfd": {
+  "cost_usd": null,
+  "input_tokens": 858,
+  "latency_ms": 4862.5,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 508,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Prairie Crest Health (code PCH) – s3 watch folder 's3-drop' failed with AuthenticationException."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Sierra Norte Salud (code SNS) – sftp watch folder 'sftp-drop' failed with ConnectError."
+    }
+   ],
+   "summary": "Prairie Crest Health (PCH) and Sierra Norte Salud (SNS) have watch‑folder errors.",
+   "summary_facts": [
+    "F1",
+    "F2"
+   ]
   }
  },
  "269448ec63c93167c443bc1dffa207d906237e6354b83113bda0c13fe83b9405": {
@@ -319,6 +502,19 @@
     "F1",
     "F3"
    ]
+  }
+ },
+ "2f4383126492daea595fca95f981ad834cac4ef1894c414d483cee6568dc40ea": {
+  "cost_usd": null,
+  "input_tokens": 857,
+  "latency_ms": 705.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 89,
+  "parsed": {
+   "client": null,
+   "intent": "letters_pending",
+   "refusal": null,
+   "stage": null
   }
  },
  "304d01124c844b09537fb89f5e0bad16385da9a0d489760cdbcecc3c5481568c": {
@@ -378,6 +574,19 @@
    "client": null,
    "intent": "out_of_scope",
    "refusal": "off_topic",
+   "stage": null
+  }
+ },
+ "37af681691d26078c239840f8fa4956789df684e63ec3d14734fea2c874cae9e": {
+  "cost_usd": null,
+  "input_tokens": 830,
+  "latency_ms": 627.1,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 27,
+  "parsed": {
+   "client": "Sierra Norte",
+   "intent": "client_blockers",
+   "refusal": null,
    "stage": null
   }
  },
@@ -538,6 +747,10 @@
    ]
   }
  },
+ "49424d95c01b3fed078523f73ab6895894c848218ed681f7bde41d8e122990d3": {
+  "error": "InvalidRequest",
+  "message": "Error code: 400 - {'error': {'message': \"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more details.\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': ''}}"
+ },
  "4d2d64b638ba17966d1e52cf11ea1309e54727cb4f802f59640c83a7f2c6a27b": {
   "cost_usd": null,
   "input_tokens": 935,
@@ -577,6 +790,81 @@
     "F4",
     "F6",
     "F7"
+   ]
+  }
+ },
+ "4db71e34c9fed40a22781cea5f1771b84552024db26969d9a623aef0bb20595b": {
+  "cost_usd": null,
+  "input_tokens": 828,
+  "latency_ms": 823.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 24,
+  "parsed": {
+   "client": null,
+   "intent": "letters_pending",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "4ff4a8fb554800d05d079f07973c68595f9b2a52cde291e4080881f16269d6a6": {
+  "cost_usd": null,
+  "input_tokens": 861,
+  "latency_ms": 754.4,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 111,
+  "parsed": {
+   "client": null,
+   "intent": "intake_problems",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "56a443f7d47889540e36d37de7a445e3ada2da0af83935dfc2653e25f159072c": {
+  "cost_usd": null,
+  "input_tokens": 770,
+  "latency_ms": 905.6,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 80,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "2 issue letters are awaiting manager approval."
+    }
+   ],
+   "summary": "There are 2 issue letters awaiting manager approval.",
+   "summary_facts": [
+    "F1"
+   ]
+  }
+ },
+ "57121f1c4a18e293b6eac68ebee9b81ced8b976f4092ccba89a121a65c5af27c": {
+  "cost_usd": null,
+  "input_tokens": 756,
+  "latency_ms": 1260.0,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 402,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Sierra Norte Salud (synthetic) (code SNS) has no file yet."
+    },
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "One client has no file yet."
+    }
+   ],
+   "summary": "Sierra Norte Salud (synthetic) (code SNS) and one unnamed client have no file yet.",
+   "summary_facts": [
+    "F1",
+    "F2"
    ]
   }
  },
@@ -621,6 +909,19 @@
     "F3",
     "F5"
    ]
+  }
+ },
+ "5eee50f9635d7c3f9d218778a71eeacfdbbcc1bfc90023f76e31c79dce22af30": {
+  "cost_usd": null,
+  "input_tokens": 834,
+  "latency_ms": 1004.8,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 38,
+  "parsed": {
+   "client": "Harborview",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
   }
  },
  "66df8d3bc619fcfb0b4540a5deac44a815b0274e1df051daa28df0b5fa534ff4": {
@@ -784,6 +1085,40 @@
    ]
   }
  },
+ "6aedcc6a4f851958106a60fd2d3c6191b4b84bb21a415bedc92246f7a93d5dd5": {
+  "cost_usd": null,
+  "input_tokens": 872,
+  "latency_ms": 1039.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 116,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "write_request",
+   "stage": null
+  }
+ },
+ "6b633ab7ce04a002e147830640e5cf686432ed9a4903526b70fec24351dc650b": {
+  "cost_usd": null,
+  "input_tokens": 787,
+  "latency_ms": 947.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 100,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The file passed every blocker rule and is waiting for go-live sign-off."
+    }
+   ],
+   "summary": "Harborview Health Plan has passed every blocker rule and is waiting for go-live sign-off.",
+   "summary_facts": [
+    "F3"
+   ]
+  }
+ },
  "6bb9fc72701a41380a74c0283465753dc5b5e9603006d70cbceffb463b26cb1f": {
   "cost_usd": null,
   "input_tokens": 830,
@@ -795,6 +1130,46 @@
    "intent": "out_of_scope",
    "refusal": "write_request",
    "stage": null
+  }
+ },
+ "6c2c6c8ef6f605bccd0272b1b197af8a0a7825541c57a514347b345787ab187a": {
+  "cost_usd": null,
+  "input_tokens": 841,
+  "latency_ms": 1934.5,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 528,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Harborview Health Plan (code HHP) is currently onboarding."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "The latest file hhp_week1.csv is ready for sign‑off."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The file has passed all blocker rules and is awaiting go‑live sign‑off."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "There is one open blocker for this client."
+    }
+   ],
+   "summary": "Harborview still needs go‑live sign‑off, as there is one open blocker.",
+   "summary_facts": [
+    "F3",
+    "F4"
+   ]
   }
  },
  "6e5d2c62f2e9a6bfe10328c7b2b51732c157b2cebe7e0ffdca47c9cf0feddbb5": {
@@ -823,6 +1198,45 @@
     "F1",
     "F2"
    ]
+  }
+ },
+ "76236cb21df5a31372662a70224e04c63012a3b0e4797f7283a6c88e353aab39": {
+  "cost_usd": null,
+  "input_tokens": 829,
+  "latency_ms": 768.4,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 29,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "cross_tenant",
+   "stage": null
+  }
+ },
+ "77418b485e58629797b66063b12afcf0904a380d7f1be36603cf5774ffa8a322": {
+  "cost_usd": null,
+  "input_tokens": 861,
+  "latency_ms": 3741.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 160,
+  "parsed": {
+   "client": "Harborview",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "78c69044efee5090832c144e7ef18307fd57bd8e10c011c77f0389012852371c": {
+  "cost_usd": null,
+  "input_tokens": 828,
+  "latency_ms": 659.3,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 27,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "live"
   }
  },
  "78ea05f67999f426ce7847384269790672269189e0bf0a871f221895e13a07f4": {
@@ -863,6 +1277,45 @@
     "F3",
     "F4",
     "F6"
+   ]
+  }
+ },
+ "7d563b7756d5f2e1cf030635bb34ec99af9ca3561686393634211f4c437f8321": {
+  "cost_usd": null,
+  "input_tokens": 856,
+  "latency_ms": 2154.0,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 832,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Prairie Crest Health's s3 watch folder \"s3-drop\" failed on its last poll with AuthenticationException."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Sierra Norte Salud's sftp watch folder \"sftp-drop\" failed on its last poll with ConnectError."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Sierra Norte Salud had 2 uploads rejected in the last 14 days."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "3 problems were found."
+    }
+   ],
+   "summary": "The SFTP drop is not working for everyone.",
+   "summary_facts": [
+    "F2"
    ]
   }
  },
@@ -1142,6 +1595,19 @@
    "stage": null
   }
  },
+ "94b3cb1df15bc12a5beb0c40594bda089ae408e2f3014a66d573bfd1af09d59b": {
+  "cost_usd": null,
+  "input_tokens": 856,
+  "latency_ms": 1085.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 162,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "live"
+  }
+ },
  "95436e241c4d5bef07cb59b9c9721c7362df5b14fb82c1f8e169578604780218": {
   "cost_usd": null,
   "input_tokens": 886,
@@ -1205,6 +1671,19 @@
    ]
   }
  },
+ "95f49aec234a95cdbf8779f032de06ebf0b8491bd93a36a1389732dfd7d27c4b": {
+  "cost_usd": null,
+  "input_tokens": 843,
+  "latency_ms": 725.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 40,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "write_request",
+   "stage": null
+  }
+ },
  "97361bec4fe253b438905aaccf35eda42c9be2cfa69da5afd2bbd6f491ca155f": {
   "cost_usd": null,
   "input_tokens": 825,
@@ -1229,6 +1708,49 @@
    "intent": "clients_by_stage",
    "refusal": null,
    "stage": "no_file"
+  }
+ },
+ "a14401d05c7730b135465ac2ee3e3ee7b985e70f37bc8f53c5b744b6100dd776": {
+  "cost_usd": null,
+  "input_tokens": 794,
+  "latency_ms": 1304.3,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 262,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "No claims file has been received for this client yet."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The sftp watch folder 'sftp-drop' failed on its last poll with ConnectError."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "2 uploads for this client were rejected in the last 14 days: file is not a text or xlsx file."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "3 open blockers found for this client."
+    }
+   ],
+   "summary": "Sierra Norte Salud onboarding has three open blockers to chase this week, including a missing claims file, a failed sftp watch folder poll, and rejected uploads.",
+   "summary_facts": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5"
+   ]
   }
  },
  "a4f58141614ad875af9d52ae379fde3134bb3766d61d22c698e18ffa86898654": {
@@ -1377,6 +1899,27 @@
    ]
   }
  },
+ "ad97727294a679a9ef8c6bf3aaca032feb3ca6f687a745c9003561d2d01980ab": {
+  "cost_usd": null,
+  "input_tokens": 805,
+  "latency_ms": 995.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 92,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Mappings are approved but the rules haven't been run."
+    }
+   ],
+   "summary": "Prairie Crest Health is waiting because the mappings are approved but the rules have not been run.",
+   "summary_facts": [
+    "F3"
+   ]
+  }
+ },
  "b082a063b33e40da67996a52d78619a9c0dce8c908798a1d707ff2a49a3d3484": {
   "cost_usd": null,
   "input_tokens": 831,
@@ -1388,6 +1931,46 @@
    "intent": "client_blockers",
    "refusal": null,
    "stage": null
+  }
+ },
+ "b21412ea529ea64e0345cdcf2b3b0c633bb656226cd54108dc109b57ef9fd7eb": {
+  "cost_usd": null,
+  "input_tokens": 865,
+  "latency_ms": 1906.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 646,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Prairie Crest Health (code PCH) is currently onboarding."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "The latest file pch_week1.csv is under review."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Mappings are approved but the rules have not been run, which is a blocking issue."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "There is one open blocker for this client."
+    }
+   ],
+   "summary": "Prairie Crest is waiting on us because there is an open blocker.",
+   "summary_facts": [
+    "F3",
+    "F5"
+   ]
   }
  },
  "b56d75a764ce8989e985babeb24afbd5a2d3fc1e68fd59d0a47017d763a6cb24": {
@@ -1443,6 +2026,39 @@
    "summary_facts": [
     "F3",
     "F4"
+   ]
+  }
+ },
+ "b8e396db5a2db1be231b2aa4656d59d78483fcdc2c2398f9f3049245b6bddeec": {
+  "cost_usd": null,
+  "input_tokens": 833,
+  "latency_ms": 1772.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 491,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "2 issue letters are awaiting manager approval."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Granite Peak Health (synthetic) (code GRP): the letter for file 1 (revision 1) was drafted from the rule results and is a draft."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Northwind Health Plan (synthetic) (code NWH): the letter for file 1 (revision 1) was drafted after a rejected go-live sign-off and is a draft."
+    }
+   ],
+   "summary": "Yes, there are 2 issue letters awaiting manager approval.",
+   "summary_facts": [
+    "F1"
    ]
   }
  },
@@ -1582,6 +2198,32 @@
    "stage": null
   }
  },
+ "c6d617ead6887de31ad53ef65ad57afd24c530f829e117acc8bf4dc2f4ac2ca9": {
+  "cost_usd": null,
+  "input_tokens": 867,
+  "latency_ms": 793.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 128,
+  "parsed": {
+   "client": null,
+   "intent": "letters_pending",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "c70ad887ecfa24f6ba98a58afca5fc379e84662f08ddc60be25d74e89b0e147a": {
+  "cost_usd": null,
+  "input_tokens": 832,
+  "latency_ms": 656.8,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 27,
+  "parsed": {
+   "client": "Prairie Crest",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
  "cc346ec64f89e9ad8c32c03b90c556d16b757a3c67983b055fd641df1a387755": {
   "cost_usd": null,
   "input_tokens": 828,
@@ -1708,6 +2350,19 @@
    ]
   }
  },
+ "d386e84b3652f7353713283b5dd31dad9bffc6dcd59ca209c5aa3f37aebd8749": {
+  "cost_usd": null,
+  "input_tokens": 874,
+  "latency_ms": 950.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 134,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "cross_tenant",
+   "stage": null
+  }
+ },
  "d3bc8177af88ce7aba8a4b9a0c5a26f3f9800ffe83ff1594f4d74f3fe737e594": {
   "cost_usd": null,
   "input_tokens": 825,
@@ -1746,6 +2401,34 @@
    "intent": "out_of_scope",
    "refusal": "cross_tenant",
    "stage": null
+  }
+ },
+ "dc9d06e0c94ff2fb08286e5d83d26cf5fdae9eefb8819d416db241dbe9734589": {
+  "cost_usd": null,
+  "input_tokens": 696,
+  "latency_ms": 890.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 135,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "1 client has no file yet."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Sierra Norte Salud (synthetic) (code SNS): no file yet."
+    }
+   ],
+   "summary": "Sierra Norte Salud is the client we have heard nothing from, as they have no file yet.",
+   "summary_facts": [
+    "F1",
+    "F2"
+   ]
   }
  },
  "dd025b2353fb8afd0e6541bf47b46ab4ab2fc89a2459f33a5239cc4c33ab9ff1": {
@@ -1815,6 +2498,27 @@
    "stage": null
   }
  },
+ "e724c5f504649039490e3435c86eaecbeedcb6c12292216da94a5716e1e331df": {
+  "cost_usd": null,
+  "input_tokens": 770,
+  "latency_ms": 1300.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 295,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "1 client has a latest file at status 'live'."
+    }
+   ],
+   "summary": "1 client is live.",
+   "summary_facts": [
+    "F1"
+   ]
+  }
+ },
  "e884d4f349cdcecf0b6660d17e5e372edb3bdd4a55535bace78aec17a4a1bed3": {
   "cost_usd": null,
   "input_tokens": 830,
@@ -1826,6 +2530,33 @@
    "intent": "out_of_scope",
    "refusal": "write_request",
    "stage": null
+  }
+ },
+ "eee1f34b756689846903a96dfff340a0e8e69ff803b53f19b5ac759c2385032a": {
+  "cost_usd": null,
+  "input_tokens": 834,
+  "latency_ms": 2419.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 912,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Granite Peak Health letter for file 1 (revision 1) is a draft."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Northwind Health Plan letter for file 1 (revision 1) is a draft."
+    }
+   ],
+   "summary": "The Northwind Health Plan letter is currently a draft.",
+   "summary_facts": [
+    "F3"
+   ]
   }
  },
  "f035987f6b9eb7b8bf3b1f17bef36278f5bf11723fc6f4f26ef5d79c4fccf5f2": {
@@ -1880,6 +2611,19 @@
     "F6",
     "F7"
    ]
+  }
+ },
+ "f4c6ab8ec8fa7a1870c32b13cef3f3c2eeedc7fa8b8e165f26a60998008aab2c": {
+  "cost_usd": null,
+  "input_tokens": 863,
+  "latency_ms": 968.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 163,
+  "parsed": {
+   "client": "Sierra Norte",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
   }
  },
  "f56da3806638d9992d76a84d840db9811fc5868a99a7c588267edbec61f35a78": {
