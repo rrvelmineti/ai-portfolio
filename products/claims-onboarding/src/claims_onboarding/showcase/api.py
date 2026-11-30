@@ -1,0 +1,51 @@
+"""``GET /stats`` (viewer and up): live counts plus the committed evaluation results."""
+
+# no `from __future__ import annotations`: FastAPI resolves the local Annotated aliases below
+
+from dataclasses import asdict
+from typing import Annotated, Any
+
+from ai_platform_auth import Auth, Role, TenantScope, User
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
+from sqlalchemy.orm import Session
+
+from claims_onboarding.showcase import results as registry
+from claims_onboarding.showcase.metrics import live_metrics
+from claims_onboarding.showcase.samples import SAMPLES, read_sample
+
+
+def build_showcase_router(auth: Auth) -> APIRouter:
+    router = APIRouter(tags=["showcase"])
+    SessionDep = Annotated[Session, Depends(auth.get_session, scope="function")]  # noqa: N806
+    ScopeDep = Annotated[TenantScope, Depends(auth.get_tenant_scope)]  # noqa: N806
+    Viewer = Annotated[User, Depends(auth.require_role(Role.VIEWER))]  # noqa: N806
+
+    @router.get("/stats")
+    def stats(_user: Viewer, scope: ScopeDep, session: SessionDep) -> dict[str, Any]:
+        """Live numbers for this tenant (counts only) and the committed results, each with
+        the repo path of the doc it comes from."""
+        try:
+            evaluation = [asdict(r) for r in registry.build()]
+        except (FileNotFoundError, KeyError):  # docs not shipped in this image
+            evaluation = []
+        return {"live": live_metrics(session, scope), "evaluation": evaluation}
+
+    @router.get("/samples")
+    def samples(_user: Viewer) -> list[dict[str, str]]:
+        """The synthetic sample files a visitor can download and upload."""
+        return [asdict(s) for s in SAMPLES]
+
+    @router.get("/samples/{name}")
+    def sample(name: str, _user: Viewer) -> Response:
+        found = read_sample(name)
+        if found is None:
+            raise HTTPException(404, "no such sample")
+        _s, data, filename = found
+        return Response(
+            data,
+            media_type="application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    return router
