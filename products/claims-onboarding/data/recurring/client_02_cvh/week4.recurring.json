@@ -1,0 +1,23 @@
+{
+  "as_of": "2026-11-22",
+  "baseline_rows": 598,
+  "client": "CVH",
+  "expected_outcome": "exception",
+  "expected_reasons": [
+    "drift_rows"
+  ],
+  "kind": "spike",
+  "note": "",
+  "planted_changes": [
+    {
+      "baseline": 598,
+      "kind": "row_spike",
+      "ratio": 3.0,
+      "rows": 1794
+    }
+  ],
+  "row_ratio": 3.0,
+  "rows": 1794,
+  "scenario": "cvh-w4-spike",
+  "week": 4
+}

@@ -1,0 +1,14 @@
+{
+  "as_of": "2026-11-15",
+  "baseline_rows": 598,
+  "client": "CVH",
+  "expected_outcome": "auto_accepted",
+  "expected_reasons": [],
+  "kind": "clean",
+  "note": "",
+  "planted_changes": [],
+  "row_ratio": 1.0,
+  "rows": 598,
+  "scenario": "cvh-w3-clean",
+  "week": 3
+}

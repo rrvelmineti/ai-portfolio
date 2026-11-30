@@ -1,0 +1,14 @@
+{
+  "as_of": "2026-11-29",
+  "baseline_rows": 308,
+  "client": "BWB",
+  "expected_outcome": "auto_accepted",
+  "expected_reasons": [],
+  "kind": "near_limit",
+  "note": "near the 2x row limit but inside it: must still be auto-accepted",
+  "planted_changes": [],
+  "row_ratio": 1.8,
+  "rows": 554,
+  "scenario": "bwb-w5-near-limit",
+  "week": 5
+}

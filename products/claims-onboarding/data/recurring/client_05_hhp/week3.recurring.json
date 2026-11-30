@@ -1,0 +1,23 @@
+{
+  "as_of": "2026-11-15",
+  "baseline_rows": 243,
+  "client": "HHP",
+  "expected_outcome": "exception",
+  "expected_reasons": [
+    "schema_renamed"
+  ],
+  "kind": "rename",
+  "note": "",
+  "planted_changes": [
+    {
+      "field": "provider_npi",
+      "from": "NPI",
+      "kind": "renamed",
+      "to": "Rendering NPI"
+    }
+  ],
+  "row_ratio": 1.0,
+  "rows": 243,
+  "scenario": "hhp-w3-rename",
+  "week": 3
+}
