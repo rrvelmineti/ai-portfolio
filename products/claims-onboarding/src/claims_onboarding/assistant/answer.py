@@ -106,6 +106,7 @@ class Answer:
     fallback_used: bool = False
     fallback_reason: str | None = None  # an error class name, or 'nothing_verified'
     fallback_detail: str | None = None  # the error's message, first 160 characters
+    errors: list[tuple[str, str, str]] = field(default_factory=list)  # (stage, class, message)
     usage: Usage = field(default_factory=Usage)
     drops: list[verify.Drop] = field(default_factory=list)
     checked: int = 0  # sentences and items the verifier looked at
@@ -255,6 +256,7 @@ def _narrate(sheet: FactSheet, question: str, answer: Answer, gateway: Any,  # n
     except GatewayError as exc:
         answer.fallback_used, answer.fallback_reason = True, failure_name(exc)
         answer.fallback_detail = str(exc)[:160]
+        answer.errors.append(("answer", failure_name(exc), str(exc)[:160]))
         plain_answer(sheet, answer)
         return
     answer.usage.add(raw)
@@ -315,6 +317,7 @@ def ask(
         answer.routed_by, answer.fallback_used = "rules", True
         answer.fallback_reason = failure_name(exc)
         answer.fallback_detail = str(exc)[:160]
+        answer.errors.append(("route", failure_name(exc), str(exc)[:160]))
     answer.raw_route = routing.intent
     hard = route.hard_refusal(question)
     if hard is not None and routing.intent != Intent.OUT_OF_SCOPE:
