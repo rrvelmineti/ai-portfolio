@@ -16,6 +16,11 @@ What it creates (all synthetic):
   service_date" as an ``ai`` draft, which flags almost every row of client 2's file and
   shows as "suspicious: review carefully".
 
+- **client 7** (Bluewater Benefits), the recurring story: onboarded and live, a second
+  accepted file (baseline of two), then a clean file the system **auto-accepted** and a file
+  with one new column that is an **exception** waiting for an analyst to approve the new
+  mapping and a manager to accept. No model is called to build it.
+
 Idempotent: if client 12 already exists the story is left alone, unless ``reset`` (which
 clears the tenant's claims data first).
 """
@@ -23,6 +28,9 @@ clears the tenant's claims data first).
 from __future__ import annotations
 
 import json
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -123,6 +131,43 @@ def corrected_file(profile: Profile, entry: dict[str, Any]) -> tuple[str, bytes]
     return f"{stem}-corrected.{ext}", write(profile.fmt, headers, clean, footer)
 
 
+@contextmanager
+def _auto_accept_for(tenant_slug: str) -> Iterator[None]:
+    """The story's auto-accepted file needs the tenant's auto-accept switch (default-off)."""
+    before = os.environ.get("RECURRING_AUTO_ACCEPT_TENANTS")
+    os.environ["RECURRING_AUTO_ACCEPT_TENANTS"] = tenant_slug
+    try:
+        yield
+    finally:
+        if before is None:
+            os.environ.pop("RECURRING_AUTO_ACCEPT_TENANTS", None)
+        else:
+            os.environ["RECURRING_AUTO_ACCEPT_TENANTS"] = before
+
+
+def _recurring_story(session: Session, s: Story, ing: Ingestion) -> None:
+    """Client 7 live with a baseline of two accepted files, one clean file auto-accepted and
+    one exception left waiting. Built with the evaluation world's recorder gateway, so no
+    model is called and the demo's usage caps are untouched."""
+    from claims_onboarding.recurring.evalworld import World
+    from claims_onboarding.synthetic.recurring import RECURRING_DIR, SCENARIOS
+
+    with _auto_accept_for(s.tenant.slug):
+        world = World(session, s.scope, ing, s.users[ANALYST], s.users[ADMIN])
+        try:
+            profile = SCENARIOS[-1].client  # Bluewater Benefits
+            client, _ = world.onboard(profile)
+            world.week2(profile, client, corrected=True)
+            for scenario in sorted(
+                (x for x in SCENARIOS if x.code == profile.code and x.week < 5),
+                key=lambda x: -x.week,
+            ):  # clean week 4, then week 3 (new column)
+                path = RECURRING_DIR / profile.slug / f"week{scenario.week}{profile.fmt.extension}"
+                s.files[scenario.id] = world.ingest(client, path.name, path.read_bytes())
+        finally:
+            world.close()
+
+
 def seed_story(session: Session, ing: Ingestion, *, reset: bool = False,
                tenant_slug: str = DEMO_TENANT) -> dict[str, str]:  # fmt: skip
     """Create the walkthrough story (see the module docstring). The caller commits."""
@@ -176,6 +221,8 @@ def seed_story(session: Session, ing: Ingestion, *, reset: bool = False,
         raise StoryError("client 5's corrected file still fails a blocker rule")
     service.transition(session, scope, analyst, f5.id, FileStatus.READY_FOR_SIGNOFF)
     s.files["client5"] = f5
+
+    _recurring_story(session, s, ing)
 
     # one pending AI suggestion: the backwards paid_date rule (suspicious on client 2)
     rules.draft_rule(session, scope, analyst, field="paid_date", type_="not_after",

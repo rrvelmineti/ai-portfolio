@@ -12,6 +12,9 @@ Synthetic data only.</p>
 <div class="row" style="margin-top:10px"><label>Client <select id="client"></select></label>
 <label>File <input id="file" type="file" accept=".csv,.txt,.tsv,.xlsx"></label>
 <button id="upload">Upload</button></div></details>
+<details class="card" id="samples" hidden><summary>Sample files to try (synthetic)</summary>
+<p class="muted">No file of your own? Download one, then upload it above for the client named.</p>
+<div id="samplelist"></div></details>
 <div id="watch" class="card" hidden aria-live="polite"></div>
 <div id="out" aria-live="polite"></div>
 <details class="card" id="ovr" hidden><summary>Parse settings for this client (re-parses this file)</summary>
@@ -96,6 +99,14 @@ App.ready(async function () {
   }
   var cs = await App.clientMap();
   watchCard();
+  (async function samples() {
+    var r = await App.api("/samples"); if (!r.ok || !r.body.length) return;
+    $("samplelist").innerHTML = "<table><thead><tr><th>File</th><th>Upload to client</th><th>Step</th><th></th></tr></thead><tbody>" +
+      r.body.map(function (x) { return "<tr><td>" + esc(x.label) + "</td><td><code>" + esc(x.client_code) + "</code> " + esc(x.client_name) +
+        "</td><td>" + esc(x.step) + "</td><td><button class='secondary dl' data-n='" + esc(x.name) + "'>Download</button></td></tr>"; }).join("") + "</tbody></table>";
+    $("samples").hidden = false;
+    document.querySelectorAll(".dl").forEach(function (b) { b.onclick = function () { App.download("/samples/" + encodeURIComponent(b.dataset.n), b.dataset.n + ".txt"); }; });
+  })();
   $("client").innerHTML = Object.keys(cs).map(function (id) { var x = cs[id];
     return "<option value='" + esc(id) + "'>" + esc(x.code + " · " + x.name.replace(" (synthetic)", "")) + "</option>"; }).join("");
   App.filePicker($("pick"), ["masked", "received"], async function (id) {
