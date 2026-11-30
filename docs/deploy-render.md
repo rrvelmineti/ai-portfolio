@@ -156,7 +156,7 @@ the service.
 | Workflow | Needs | What it does |
 |---|---|---|
 | **Deploy demo** | `DEPLOY_ENABLED`, `DEMO_BASE_URL` | rebuilds the whole seeded story (`seed_walkthrough.py --reset`), backfills mapping versions, deploys, then walks the story read-only on the live URL (`scripts/smoke_story.py`) |
-| **Smoke story** | `DEPLOY_ENABLED`, `DEMO_BASE_URL` | run by hand after a deploy: walks every step including the writes as the guest analyst and guest manager, then rebuilds the story |
+| **Smoke story** | `DEPLOY_ENABLED`, `DEMO_BASE_URL` | run by hand after a deploy: walks every step including the writes as the guest analyst and guest manager (new client, issue letter approved by the manager, resubmission with comparison, sign-off, exception accepted, auto-accept), then rebuilds the story |
 | **Demo reset** | `DEMO_RESET_ENABLED` | nightly; also rebuilds the story |
 | **Recurring digest** | `DIGEST_ENABLED`, optional secret `SLACK_WEBHOOK_URL` | daily counts-only digest. Ships disabled. Without the webhook it queues nothing for Slack |
 
