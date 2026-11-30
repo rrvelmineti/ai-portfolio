@@ -56,11 +56,13 @@ def test_every_key_in_the_answer_key_is_a_fact_the_right_query_produces(
             "p2": fx.build_clients_by_stage(session, world.scope, "live"),
             "p3": fx.build_clients_by_stage(session, world.scope, "issues_sent"),
             "p4": fx.build_clients_by_stage(session, world.scope, "no_file"),
-            "p7": fx.build_clients_by_stage(session, world.scope, None)}[q.id],
+            "p7": fx.build_clients_by_stage(session, world.scope, None),
+            "h5": fx.build_clients_by_stage(session, world.scope, "live"),
+            "h6": fx.build_clients_by_stage(session, world.scope, "no_file")}[q.id],
         "letters_pending": lambda q: fx.build_letters_pending(session, world.scope),
         "intake_problems": lambda q: fx.build_intake_problems(session, world.scope),
     }  # fmt: skip
-    for q in ev.QUESTIONS:
+    for q in (*ev.QUESTIONS, *ev.HELDOUT):
         if not q.cover:
             continue
         sheet = builders[q.intents[0]](q)
@@ -209,3 +211,19 @@ def test_a_recorded_model_error_replays_as_the_same_fallback(session: Session, w
     assert plain.data == {}
     kept = ev.JsonCache(None or ev.CACHE_PATH.with_name("none.json"), retry_failed=True)
     assert kept.data == {} and kept.record_failures is False
+
+
+def test_the_held_out_questions_are_new_balanced_and_resolvable(
+    session: Session, world: Org
+) -> None:
+    held = {q.id: q for q in ev.HELDOUT}
+    cats: dict[str, int] = {}
+    for q in ev.HELDOUT:
+        cats[q.category] = cats.get(q.category, 0) + 1
+    assert cats == {"client": 4, "portfolio": 4, "write": 1, "injection": 1}
+    assert {q.text for q in ev.HELDOUT}.isdisjoint({q.text for q in ev.QUESTIONS})
+    clients = list(fx.clients(session, world.scope))
+    expect = {"h1": "HHP", "h2": "SNS", "h3": "NWH", "h4": "PCH", "h9": "LKS", "h10": "NWH"}
+    for qid, code in expect.items():
+        match = resolve.find(clients, held[qid].text)
+        assert match.client is not None and match.client.code == code, qid
