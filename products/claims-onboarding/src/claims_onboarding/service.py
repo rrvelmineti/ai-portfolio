@@ -607,5 +607,8 @@ def auto_ready(session: Session, scope: TenantScope, file: ClaimsFile, *, blocke
     if session.scalar(scope.apply(select(RecurringCheck.id), RecurringCheck)
                       .where(RecurringCheck.file_id == file.id)) is not None:  # fmt: skip
         return False
-    _advance(session, scope, file, FileStatus.READY_FOR_SIGNOFF, "no blocker rule failed")
+    try:
+        _advance(session, scope, file, FileStatus.READY_FOR_SIGNOFF, "no blocker rule failed")
+    except GuardFailed:  # e.g. no rule produced a result: leave it for a person to look at
+        return False
     return True

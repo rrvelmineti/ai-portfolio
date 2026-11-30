@@ -311,10 +311,7 @@ def test_http_suggest_view_and_bulk_decide(http: TestClient, org_a: Org, org_b: 
         files={"file": ("week1.csv", (SYNTHETIC_DIR / entry["path"]).read_bytes())},
     )
     fid = up.json()["file_id"]
-    assert (
-        http.post(f"/files/{fid}/transitions", headers=analyst, json={"to": "masked"}).status_code
-        == 200
-    )
+    assert http.get(f"/files/{fid}", headers=analyst).json()["status"] == "masked"  # by upload
     url = f"/files/{fid}/suggestions"
     assert http.post(url, headers=viewer, json={}).status_code == 403
     assert http.post(url, headers=other, json={}).status_code == 404

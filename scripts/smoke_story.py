@@ -213,6 +213,15 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
         )
         return report
 
+    order = ["received", "masked", "mapped", "under_review", "rules_run"]
+
+    def move(fid: str, to: str) -> None:
+        """Take a file to ``to`` unless the app already did (it masks on upload and moves a file
+        to review once every column has a decision)."""
+        now = analyst.call("GET", f"/files/{fid}")["status"]
+        if now in order and order.index(now) < order.index(to):
+            analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": to})
+
     def approve_suggestions(fid: str) -> int:
         """The analyst approves every column the suggestions are confident about (heuristics,
         retrieval and, when a call was allowed, the model). Rules need at least one."""
@@ -235,7 +244,7 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
         report = upload(client["id"], "okb-week1.txt", sample("okb-week1"))
         state["okb"] = report["file_id"]
         analyst.call("GET", f"/files/{state['okb']}/privacy-report")
-        analyst.call("POST", f"/files/{state['okb']}/transitions", json_body={"to": "masked"})
+        move(state["okb"], "masked")
         return "uploaded, masked, privacy report read"
 
     walk.step("new client: upload, masking, privacy report", new_client)
@@ -261,9 +270,9 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
         fid = state["okb"]
         status = analyst.call("GET", f"/files/{fid}")["status"]
         if status == "masked":
-            analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "mapped"})
+            move(fid, "mapped")
         mapped = approve_suggestions(fid)
-        analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "under_review"})
+        move(fid, "under_review")
         run = analyst.call("POST", f"/files/{fid}/rules/run")
         if not run.get("failing_blockers"):
             raise Fail("no blocker failed, so there is nothing to put in a letter")
@@ -298,7 +307,7 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
         report = upload(issues["client_id"], "cvh-week1-corrected.txt",
                         sample("cvh-week1-corrected"), previous_file_id=issues["id"])  # fmt: skip
         fid = report["file_id"]
-        analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "masked"})
+        move(fid, "masked")
         status, _ = analyst.raw(
             "POST", f"/files/{fid}/suggestions", json_body={"alias": "gemini-35-flash-lite"}
         )
@@ -306,9 +315,9 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
             raise Fail(f"suggestions answered HTTP {status}")
         view = analyst.call("GET", f"/files/{fid}")
         if view["status"] == "masked":
-            analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "mapped"})
+            move(fid, "mapped")
         mapped = approve_suggestions(fid)
-        analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "under_review"})
+        move(fid, "under_review")
         analyst.call("POST", f"/files/{fid}/rules/run")
         cmp = analyst.call("GET", f"/files/{fid}/comparison")
         if cmp["previous_file_id"] != issues["id"] or "fixed" not in cmp["summary"]:
@@ -340,7 +349,7 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
         fid = item["file_id"]
         detail = analyst.call("GET", f"/files/{fid}")
         if detail["status"] == "masked":
-            analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "mapped"})
+            move(fid, "mapped")
         by_column: dict[str, list[dict[str, Any]]] = {}
         for mapping in detail["mappings"]:
             by_column.setdefault(mapping["file_column_id"], []).append(mapping)
@@ -365,7 +374,7 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
             raise Fail("the exception file had no changed column to settle")
         after = analyst.call("GET", f"/files/{fid}")["status"]
         if after == "mapped":
-            analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "under_review"})
+            move(fid, "under_review")
         analyst.call("POST", f"/files/{fid}/rules/run")
         done = manager.call(
             "POST",

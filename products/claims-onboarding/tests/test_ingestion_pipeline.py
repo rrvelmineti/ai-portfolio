@@ -243,7 +243,16 @@ def test_overrides_reparse_and_are_reused_for_the_next_file(
             session, org_a.scope, org_a.analyst, result.file.id, {"header_line": 99}, ingestion
         )
     service.transition(session, org_a.scope, org_a.analyst, result.file.id, FileStatus.MASKED)
-    with pytest.raises(Conflict, match="only a file at received"):
+    # a masked file with no mappings can still be re-parsed (and is masked again)...
+    pipeline.reparse(session, org_a.scope, org_a.analyst, result.file.id, {}, ingestion)
+    # ...but not once a column has a mapping, and not once it is mapped
+    column = service.file_columns(session, org_a.scope, result.file.id)[0]
+    service.suggest_mapping(session, org_a.scope, org_a.analyst, result.file.id,
+                            file_column_id=column.id, target_field="claim_id")  # fmt: skip
+    with pytest.raises(Conflict, match="already has mappings"):
+        pipeline.reparse(session, org_a.scope, org_a.analyst, result.file.id, {}, ingestion)
+    service.transition(session, org_a.scope, org_a.analyst, result.file.id, FileStatus.MAPPED)
+    with pytest.raises(Conflict, match="only a file at received or masked"):
         pipeline.reparse(session, org_a.scope, org_a.analyst, result.file.id, {}, ingestion)
 
 

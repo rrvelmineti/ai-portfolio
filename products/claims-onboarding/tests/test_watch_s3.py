@@ -254,5 +254,5 @@ def _check(session: Session, org: Org, entries: list[dict[str, Any]], source: st
     intakes = session.scalars(select(Intake).where(Intake.tenant_id == org.tenant.id)).all()
     assert {i.source for i in intakes} == {source} and {i.status for i in intakes} == {"accepted"}
     files = session.scalars(select(ClaimsFile).where(ClaimsFile.tenant_id == org.tenant.id)).all()
-    assert {f.status for f in files} == {"received"}
+    assert {f.status for f in files} == {"masked"}  # masked on arrival (the privacy report)
     assert sorted(f.row_count or 0 for f in files) == sorted(e["rows"] for e in entries)

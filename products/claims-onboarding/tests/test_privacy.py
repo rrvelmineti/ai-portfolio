@@ -424,5 +424,7 @@ def test_http_privacy_report_and_corrections(http: TestClient, org_a: Org, org_b
     fixed = http.patch(patch, headers=analyst, json={"columns": {header: "NONE"}})
     assert fixed.status_code == 200
     assert fixed.json()["report"]["columns"][0]["method"] == "correction"
-    moved = http.post(f"/files/{fid}/transitions", headers=analyst, json={"to": "masked"})
-    assert moved.status_code == 200 and moved.json()["status"] == "masked"
+    # the upload already masked the file (its privacy report exists); the correction kept it so
+    assert http.get(f"/files/{fid}", headers=analyst).json()["status"] == "masked"
+    again = http.post(f"/files/{fid}/transitions", headers=analyst, json={"to": "masked"})
+    assert again.status_code == 409
