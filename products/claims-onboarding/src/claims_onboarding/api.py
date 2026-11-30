@@ -130,13 +130,14 @@ class SuggestionRow(BaseModel):
     candidates: list[tuple[str, float]]
     reason: str
     sources: dict[str, Any]
+    carried_from_version: int | None = None  # a recurring file's column carried, not suggested
     mapping: dict[str, Any] | None
 
 
 class SuggestionsOut(BaseModel):
     file_id: uuid.UUID
     file_status: str
-    run: dict[str, Any]
+    run: dict[str, Any] | None  # None: nothing was suggested (a recurring file's carried columns)
     columns: list[SuggestionRow]
 
 

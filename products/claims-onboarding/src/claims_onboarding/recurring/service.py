@@ -142,6 +142,13 @@ def get_check(session: Session, scope: TenantScope, file_id: uuid.UUID) -> Recur
                            .where(RecurringCheck.file_id == file_id)).first()  # fmt: skip
 
 
+def changed_positions(check: RecurringCheck) -> list[int]:
+    """Positions of the columns a person has to settle: renamed and new headings."""
+    return sorted(c["position"] for c in check.schema_diff.get("columns", [])
+                  if c.get("kind") in (schema_mod.RENAMED, schema_mod.ADDED)
+                  and c.get("position") is not None)  # fmt: skip
+
+
 def file_column_infos(session: Session, scope: TenantScope, file: ClaimsFile,
                       limits: Limits) -> list[FileColumnInfo]:  # fmt: skip
     """Each of the file's columns: heading, position and the shapes of its masked samples."""
@@ -548,6 +555,11 @@ def _item(check: RecurringCheck, file: ClaimsFile, client: Client) -> dict[str, 
         "status": str(file.status), "outcome": str(check.outcome),
         "mapping_version": check.mapping_version, "columns": check.columns,
         "carried": check.carried, "changed": check.changed,
+        # unchanged columns the approved mapping left unmapped (outside the standard layout):
+        # nothing to carry and nothing to settle
+        "not_in_layout": max(0, int(check.schema_diff.get("counts", {}).get("unchanged", 0))
+                             + int(check.schema_diff.get("counts", {}).get("format_changed", 0))
+                             - check.carried),
         "reasons": with_steps(check.reasons), "decided_at": check.decided_at,
         "link": f"/ui/exceptions?file={file.id}",
         "parse_settings": {"date_format": client.date_format, "amount_style": client.amount_style},

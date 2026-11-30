@@ -573,14 +573,28 @@ def columns_all_decided(session: Session, scope: TenantScope, file_id: uuid.UUID
     """Every column has a decision: an approved mapping (a target, or "unmapped"), or only
     rejected ones (an explicit no). A column with a suggestion still waiting, or with no
     mapping at all (an abstention), is undecided."""
-    columns = list(session.scalars(scope.apply(select(FileColumn.id), FileColumn)
+    from claims_onboarding.models import RecurringCheck  # noqa: PLC0415
+
+    columns = list(session.scalars(scope.apply(select(FileColumn), FileColumn)
                                    .where(FileColumn.file_id == file_id)))  # fmt: skip
     if not columns:
         return False
-    states: dict[uuid.UUID, set[str]] = {c: set() for c in columns}
+    states: dict[uuid.UUID, set[str]] = {c.id: set() for c in columns}
     for mapping in session.scalars(scope.apply(select(ColumnMapping), ColumnMapping)
                                    .where(ColumnMapping.file_id == file_id)):  # fmt: skip
         states[mapping.file_column_id].add(str(mapping.status))
+    check = session.scalar(scope.apply(select(RecurringCheck), RecurringCheck)
+                           .where(RecurringCheck.file_id == file_id))  # fmt: skip
+    if check is not None:
+        # a recurring file: only its changed columns need a decision; an unchanged column the
+        # approved mapping left unmapped has nothing to settle
+        from claims_onboarding.recurring.service import changed_positions  # noqa: PLC0415
+
+        changed = set(changed_positions(check))
+        states = {c.id: states[c.id] for c in columns
+                  if states[c.id] or c.position in changed}  # fmt: skip
+        if not states:
+            return False
     return all(st and (MappingStatus.APPROVED in st or st == {str(MappingStatus.REJECTED)})
                for st in states.values())  # fmt: skip
 
