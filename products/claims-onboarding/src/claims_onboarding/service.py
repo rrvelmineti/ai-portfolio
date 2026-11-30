@@ -524,4 +524,7 @@ def sign_off(
             session.flush()
             _audit(session, scope, actor, "claims.client.live", "claims_client", client.id,
                    file_id=file.id)  # fmt: skip
+        from claims_onboarding.recurring import service as recurring  # noqa: PLC0415 - cycle
+
+        recurring.on_signoff_approved(session, scope, actor, file)  # v1, or a re-onboarding's next
     return signoff

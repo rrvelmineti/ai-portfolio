@@ -110,11 +110,20 @@ def run(
     alias: str = llm_module.DEFAULT_ALIAS,
     gateway: Any = None,  # noqa: ANN401 - a Gateway (tests pass a fake)
     embedder: Embedder | None = None,
+    only_columns: Sequence[int] | None = None,
 ) -> MappingRun:
     file = service.get_file(session, scope, file_id)
     if file.status != FileStatus.MASKED:
         raise Conflict(f"suggestions are made for a masked file (this one is {file.status})")
     context = build_model_context(session, scope, file.id)
+    positions = list(range(len(context["headers"])))
+    if only_columns is not None:  # recurring files (Phase 8): only the renamed and new columns
+        positions = sorted({i for i in only_columns if 0 <= i < len(positions)})
+        context = {
+            "headers": [context["headers"][i] for i in positions],
+            "sample_rows": [[row[i] if i < len(row) else "" for i in positions]
+                            for row in context["sample_rows"]],
+        }  # fmt: skip
     dictionary = load_dictionary()
     emb = embedder or get_embedder()
     index = PgIndex(session, scope, dictionary, emb) if "retrieval" in signals else None
@@ -127,7 +136,7 @@ def run(
         if s.decision != "suggest" or s.target is None:
             continue
         mapping = service.suggest_mapping(
-            session, scope, actor, file.id, file_column_id=columns[s.column].id,
+            session, scope, actor, file.id, file_column_id=columns[positions[s.column]].id,
             target_field=s.target, confidence=round(s.confidence, 3), model=record.config[:200],
         )  # fmt: skip
         mapping.reason, mapping.sources, mapping.run_id = s.reason, s.sources, record.id

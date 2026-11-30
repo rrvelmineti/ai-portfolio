@@ -230,6 +230,9 @@ def ingest(
         rows=len(parsed.rows),
         near_duplicate_of=report.get("near_duplicate_of"),
     )
+    from claims_onboarding.recurring import service as recurring  # noqa: PLC0415 - import cycle
+
+    recurring.on_ingested(session, scope, file, ing)  # a no-op unless the client has a version
     return IntakeResult(intake, file)
 
 

@@ -279,6 +279,12 @@ def run_rules(
         from claims_onboarding.letters import compare  # noqa: PLC0415 - import cycle
 
         compare.compute(session, scope, file.id)
+    from claims_onboarding.recurring import service as recurring  # noqa: PLC0415 - import cycle
+
+    # every file gets a counts-only profile; a recurring file is also checked and may be accepted
+    recurring.after_rules(session, scope, actor, file, originals, rows=n_rows,
+                          rules_run=len(definitions) - len(skipped), failing=blockers + warnings,
+                          blockers=blockers)  # fmt: skip
     recommended = FileStatus.ISSUES_SENT if blockers else FileStatus.READY_FOR_SIGNOFF
     _audit(
         session,

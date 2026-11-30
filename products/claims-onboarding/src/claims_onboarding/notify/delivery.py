@@ -49,9 +49,21 @@ FINAL_STATUSES = frozenset(range(400, 500)) - {408, 429}
 
 def slack_message(payload: dict[str, Any]) -> dict[str, Any]:
     """Counts and a link; never row data."""
+    if payload["type"] == "recurring.digest":
+        by = ", ".join(f"{k} x{v}" for k, v in sorted(payload.get("by_reason", {}).items()))
+        line = (
+            f"Claims onboarding, last {payload.get('period_hours', 24)} hours: "
+            f"{payload.get('auto_accepted', 0)} recurring files auto-accepted, "
+            f"{payload.get('exceptions', 0)} exceptions"
+            f"{f' ({by})' if by else ''}, {payload.get('reonboarding', 0)} re-onboarding"
+        )
+        return {"text": f"{line}. <{payload['link']}|Open>"}
     kind = str(payload["type"]).removeprefix("file.").replace("_", " ")
     line = (f"Claims onboarding: {payload['client_code']} file {payload['file_sequence']}: "
             f"{kind}")  # fmt: skip
+    if payload.get("reasons"):
+        why = ", ".join(f"{k} x{v}" for k, v in sorted(payload["reasons"].items()))
+        line += f" ({why})"
     if payload["failed_blockers"] or payload["failed_warnings"]:
         line += (f" ({payload['failed_blockers']} blocking and {payload['failed_warnings']} "
                  f"warning rules failed on {payload['failed_rows']} rows)")  # fmt: skip
