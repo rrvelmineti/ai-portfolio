@@ -91,11 +91,11 @@ def test_landing_lists_only_guests() -> None:
         "demo-manager",
     }  # ADR 0021; never the admin
     env = {"DEMO_VIEWER_PASSWORD": "viewer-pw-<b>", "DEMO_ADMIN_PASSWORD": "admin-secret-pw"}
-    assert [pw for _, pw in guest_logins(env)] == ["viewer-pw-<b>", None, None]
+    assert [pw for _, pw in guest_logins(env)] == ["viewer-pw-<b>", None, None, None]
     page = render_landing(UsageCaps(), env, usage={"today": 4, "this_month": 9})
     assert "viewer-pw-&lt;b&gt;" in page and "viewer-pw-<b>" not in page  # escaped
     assert "admin-secret-pw" not in page and "demo-admin" not in page
-    assert page.count("not available") == 2
+    assert page.count("not available") == 3  # reviewer and manager
     assert "15 per guest per day" in page and "1500 per month" in page
     assert "4 of 60 today" in page
     assert '<option value="demo-viewer">' in page
