@@ -52,6 +52,8 @@ from claims_onboarding.status import (
 )
 
 MAX_REASON = 1000
+WORKFLOW_USERNAME = "system:workflow"  # the non-login actor of automatic status moves
+UNUSABLE_PASSWORD_HASH = "!"  # noqa: S105 - no password ever verifies against it
 # Files can receive mapping suggestions and decisions only while being mapped/reviewed.
 MAPPING_STATUSES = frozenset({FileStatus.MASKED, FileStatus.MAPPED, FileStatus.UNDER_REVIEW})
 
@@ -528,3 +530,82 @@ def sign_off(
 
         recurring.on_signoff_approved(session, scope, actor, file)  # v1, or a re-onboarding's next
     return signoff
+
+
+# ---------------------------------------------------------------- automatic status moves
+#
+# A visitor (or analyst) shouldn't have to press a button to say "now it is masked", "now it is
+# under review" or "now it is ready for sign-off": each is a fact the data already shows. They
+# are moved by the non-login ``system:workflow`` user, through ``transition`` (so the same guards
+# and audit row), with a reason that says they were automatic. Nothing here touches the letter,
+# sign-off or accept edges, and four-eyes is unaffected: the system user approves no mapping.
+
+
+def workflow_user(session: Session, tenant_id: uuid.UUID) -> User:
+    """The ``system:workflow`` account (it can never sign in), created if missing."""
+    user = session.scalar(select(User).where(User.tenant_id == tenant_id,
+                                             User.username == WORKFLOW_USERNAME))  # fmt: skip
+    if user is None:
+        user = User(id=uuid.uuid4(), tenant_id=tenant_id, username=WORKFLOW_USERNAME,
+                    email="system-workflow@example.invalid",
+                    password_hash=UNUSABLE_PASSWORD_HASH,
+                    role=Role.ANALYST, is_active=False)  # fmt: skip
+        session.add(user)
+        session.flush()
+    return user
+
+
+def _advance(session: Session, scope: TenantScope, file: ClaimsFile, target: FileStatus,
+             reason: str) -> None:  # fmt: skip
+    transition(session, scope, workflow_user(session, scope.tenant_id), file.id, target,
+               reason=f"automatic: {reason}")  # fmt: skip
+
+
+def auto_mask(session: Session, scope: TenantScope, file: ClaimsFile) -> bool:
+    """``received -> masked`` once the privacy report exists (intake makes it)."""
+    if file.status != FileStatus.RECEIVED:
+        return False
+    _advance(session, scope, file, FileStatus.MASKED, "the privacy report exists")
+    return True
+
+
+def columns_all_decided(session: Session, scope: TenantScope, file_id: uuid.UUID) -> bool:
+    """Every column has a decision: an approved mapping (a target, or "unmapped"), or only
+    rejected ones (an explicit no). A column with a suggestion still waiting, or with no
+    mapping at all (an abstention), is undecided."""
+    columns = list(session.scalars(scope.apply(select(FileColumn.id), FileColumn)
+                                   .where(FileColumn.file_id == file_id)))  # fmt: skip
+    if not columns:
+        return False
+    states: dict[uuid.UUID, set[str]] = {c: set() for c in columns}
+    for mapping in session.scalars(scope.apply(select(ColumnMapping), ColumnMapping)
+                                   .where(ColumnMapping.file_id == file_id)):  # fmt: skip
+        states[mapping.file_column_id].add(str(mapping.status))
+    return all(st and (MappingStatus.APPROVED in st or st == {str(MappingStatus.REJECTED)})
+               for st in states.values())  # fmt: skip
+
+
+def auto_review(session: Session, scope: TenantScope, file: ClaimsFile) -> bool:
+    """``masked``/``mapped -> under_review`` once every column has a decision."""
+    if file.status not in (FileStatus.MASKED, FileStatus.MAPPED):
+        return False
+    if not columns_all_decided(session, scope, file.id):
+        return False
+    if file.status == FileStatus.MASKED:
+        _advance(session, scope, file, FileStatus.MAPPED, "every column has a decision")
+    _advance(session, scope, file, FileStatus.UNDER_REVIEW, "every column has a decision")
+    return True
+
+
+def auto_ready(session: Session, scope: TenantScope, file: ClaimsFile, *, blockers: int) -> bool:
+    """``rules_run -> ready_for_signoff`` when no blocker rule failed. Not for a recurring file:
+    its way on is the recurring accept path (auto-accept, or a manager accepts)."""
+    from claims_onboarding.models import RecurringCheck  # noqa: PLC0415
+
+    if file.status != FileStatus.RULES_RUN or blockers:
+        return False
+    if session.scalar(scope.apply(select(RecurringCheck.id), RecurringCheck)
+                      .where(RecurringCheck.file_id == file.id)) is not None:  # fmt: skip
+        return False
+    _advance(session, scope, file, FileStatus.READY_FOR_SIGNOFF, "no blocker rule failed")
+    return True

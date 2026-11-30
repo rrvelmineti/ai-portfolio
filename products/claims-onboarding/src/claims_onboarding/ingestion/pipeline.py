@@ -45,6 +45,7 @@ from claims_onboarding.ingestion.storage import ObjectStore, store_from_env
 from claims_onboarding.models import (
     ClaimsFile,
     Client,
+    ColumnMapping,
     FileColumn,
     FileRow,
     FileStatus,
@@ -116,8 +117,13 @@ def ingest(
     ing: Ingestion,
     *,
     previous_file_id: uuid.UUID | None = None,
+    auto_advance: bool = False,
 ) -> IntakeResult:
-    """Run one file through intake. The caller commits (rejections are committed too)."""
+    """Run one file through intake. The caller commits (rejections are committed too).
+
+    ``auto_advance``: an accepted file moves ``received -> masked`` by itself (the privacy report
+    exists), audited as the system workflow user. The upload and the watch folder ask for it;
+    the seed and the evaluations that script every step themselves don't."""
     client = service.get_client(session, scope, client_id)
     data = incoming.data
     sha = hashlib.sha256(data).hexdigest()
@@ -233,6 +239,8 @@ def ingest(
     from claims_onboarding.recurring import service as recurring  # noqa: PLC0415 - import cycle
 
     recurring.on_ingested(session, scope, file, ing)  # a no-op unless the client has a version
+    if auto_advance:
+        service.auto_mask(session, scope, file)  # a recurring file was masked by the line above
     return IntakeResult(intake, file)
 
 
@@ -366,8 +374,17 @@ def reparse(
     """Parse a ``received`` file again with overrides; save them on the client for its next
     files. Its columns and rows are replaced (nothing references them yet at ``received``)."""
     file = service.get_file(session, scope, file_id)
-    if file.status != FileStatus.RECEIVED:
-        raise Conflict(f"only a file at received can be re-parsed (this one is {file.status})")
+    if file.status not in (FileStatus.RECEIVED, FileStatus.MASKED):
+        raise Conflict(
+            f"only a file at received or masked can be re-parsed (this one is {file.status})"
+        )
+    if file.status == FileStatus.MASKED and session.scalar(
+            scope.apply(select(func.count()).select_from(ColumnMapping), ColumnMapping)
+            .where(ColumnMapping.file_id == file.id)):  # fmt: skip
+        raise Conflict(
+            "this file already has mappings, so it can't be re-parsed: its columns "
+            "would change under them"
+        )
     if file.storage_key is None or file.wrapped_key is None or file.intake_id is None:
         raise Conflict("this file was registered without its contents, so it can't be re-parsed")
     if file.raw_deleted_at is not None:

@@ -487,7 +487,8 @@ def _process(session: Session, scope: TenantScope, source_id: uuid.UUID, client_
     else:
         try:
             outcome = ingest(session, scope, poller, client_id,
-                             replace(incoming, received_by=poller.id), ing)  # fmt: skip
+                             replace(incoming, received_by=poller.id), ing,
+                             auto_advance=True)  # fmt: skip
         except (
             OSError,
             BotoCoreError,
