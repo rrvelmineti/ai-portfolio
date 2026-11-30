@@ -42,6 +42,7 @@ from claims_onboarding.models import (
 )
 from claims_onboarding.models import ClientStatus as CS
 from claims_onboarding.status import (
+    ACCEPT_ONLY,
     LETTER_ONLY,
     NEEDS_REASON,
     REJECTION_TARGETS,
@@ -235,6 +236,10 @@ def transition(
             "this move happens only when a manager approves "
             "the file's issue letter (POST /files/{id}/letter/approve)",
         )
+    if (current, target) in ACCEPT_ONLY:
+        raise InvalidTransition(current, target, "this move happens only through the recurring "
+                                "accept path (the checks passed, or a manager accepts the "
+                                "exceptions)")  # fmt: skip
     if target == FileStatus.LIVE or (current, target) in SIGNOFF_ONLY:
         raise InvalidTransition(current, target, "this move happens only through a go-live "
                                 "sign-off (POST /files/{id}/signoff)")  # fmt: skip

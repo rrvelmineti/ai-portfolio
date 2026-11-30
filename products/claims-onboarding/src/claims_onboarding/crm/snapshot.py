@@ -29,7 +29,7 @@ PAGE = {
     FileStatus.RECEIVED: "intake", FileStatus.MASKED: "privacy", FileStatus.MAPPED: "mapping",
     FileStatus.UNDER_REVIEW: "mapping", FileStatus.RULES_RUN: "rules",
     FileStatus.ISSUES_SENT: "rules", FileStatus.READY_FOR_SIGNOFF: "signoff",
-    FileStatus.LIVE: "signoff",
+    FileStatus.LIVE: "signoff", FileStatus.ACCEPTED: "exceptions",
 }  # fmt: skip
 
 

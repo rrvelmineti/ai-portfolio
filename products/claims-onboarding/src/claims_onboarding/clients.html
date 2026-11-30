@@ -27,7 +27,8 @@ App.ready(async function () {
   files.body.forEach(function (f) { if (!latest[f.client_id]) latest[f.client_id] = f; });
   var NEXT = {received: ["/ui/intake", "Intake"], masked: ["/ui/privacy", "Privacy report"],
     mapped: ["/ui/mapping", "Mapping"], under_review: ["/ui/rules", "Rules"], rules_run: ["/ui/rules", "Rules"],
-    issues_sent: ["/ui/rules", "Rule results"], ready_for_signoff: ["/ui/signoff", "Sign-off"], live: ["/ui/signoff", "Sign-off"]};
+    issues_sent: ["/ui/rules", "Rule results"], ready_for_signoff: ["/ui/signoff", "Sign-off"], live: ["/ui/signoff", "Sign-off"],
+    accepted: ["/ui/exceptions", "Recurring file"]};
   var rows = Object.keys(cs).map(function (id) { return cs[id]; }).sort(function (a, b) {
     return (latest[b.id] ? 1 : 0) - (latest[a.id] ? 1 : 0) || (a.code > b.code ? 1 : -1); });
   var h = "<div class='scroll'><table><thead><tr><th>Client</th><th>Client status</th><th>Latest file</th><th>Rows</th><th>File status</th><th></th></tr></thead><tbody>";

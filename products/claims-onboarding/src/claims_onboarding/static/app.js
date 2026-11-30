@@ -5,11 +5,11 @@
   var KEY = "claims_token";
   var STEPS = [["/ui", "Home"], ["/ui/clients", "Clients"], ["/ui/intake", "Intake"],
     ["/ui/privacy", "Privacy report"], ["/ui/mapping", "Mapping"], ["/ui/rules", "Rules"],
-    ["/ui/signoff", "Sign-off"]];
+    ["/ui/signoff", "Sign-off"], ["/ui/exceptions", "Exceptions"]];
   var STATUS = {received: ["Received", ""], masked: ["Masked", "info"], mapped: ["Mapped", "info"],
     under_review: ["Under review", "info"], rules_run: ["Rules run", "info"],
     issues_sent: ["Issues sent", "bad"], ready_for_signoff: ["Ready for sign-off", "warn"],
-    live: ["Live", "ok"], rejected: ["Rejected", "bad"], onboarding: ["Onboarding", "info"],
+    live: ["Live", "ok"], accepted: ["Accepted", "ok"], rejected: ["Rejected", "bad"], onboarding: ["Onboarding", "info"],
     active: ["Live", "ok"], approved: ["Approved", "ok"], suggested: ["Suggested", "info"],
     draft: ["Draft", "warn"], retired: ["Retired", ""], accepted: ["Accepted", "ok"],
     duplicate: ["Duplicate", "warn"]};
