@@ -1,6 +1,6 @@
 # Walk the whole demo story on the live URL, including the steps that change data (a new
-# client, a resubmission, sign-off by the guest manager, an exception accepted, a clean file
-# auto-accepted), then rebuild the seeded story so the demo is clean again.
+# client, an issue letter drafted, edited and approved by the manager, a resubmission and its
+# comparison, sign-off by the guest manager, an exception accepted, a clean file auto-accepted), then rebuild the seeded story so the demo is clean again.
 #
 # Run by hand after a deploy (Actions -> Smoke story -> Run workflow). Runs only when the
 # repository variable DEPLOY_ENABLED is "true". The guests' own logins come from the live

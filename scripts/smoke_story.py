@@ -9,8 +9,9 @@ recurring file accepted by the system, a recurring exception waiting), that the 
 has live numbers and the committed results, and that the sample files download.
 
 ``--full`` also walks the write steps as the guest analyst and guest manager (new client,
-upload and masking, a resubmission and its comparison, sign-off to live, approving a new column
-and accepting the exception, a recurring file auto-accepted). It changes the demo's data, so
+upload and masking, an issue letter drafted, edited and approved, a resubmission with its
+comparison, sign-off to live, approving a new column and accepting the exception, a recurring
+file auto-accepted). It changes the demo's data, so
 run ``scripts/seed_walkthrough.py --reset`` afterwards (the workflow does).
 
 Guest logins come from the instance's own sign-in card (``/ui/guests``), so no secret is needed.
@@ -31,6 +32,11 @@ from collections.abc import Callable
 from typing import Any
 
 WAKE_SECONDS = 240  # a sleeping free-plan host takes about a minute to wake
+
+# A test swaps this for an in-process transport: (method, url path, headers, body) -> (status,
+# bytes). None means a real HTTP request.
+Transport = Callable[[str, str, dict[str, str], bytes | None], tuple[int, bytes]]
+TRANSPORT: Transport | None = None
 
 
 class Fail(Exception):
@@ -69,6 +75,8 @@ class Session:
             )
             data = ("".join(parts) + head).encode() + content + f"\r\n--{boundary}--\r\n".encode()
             headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
+        if TRANSPORT is not None:
+            return TRANSPORT(method, path, headers, data)
         req = urllib.request.Request(self.base + path, data=data, headers=headers, method=method)  # noqa: S310
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310 - the given URL
@@ -205,6 +213,21 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
         )
         return report
 
+    def approve_suggestions(fid: str) -> int:
+        """The analyst approves every column the suggestions are confident about (heuristics,
+        retrieval and, when a call was allowed, the model). Rules need at least one."""
+        suggested = analyst.call("GET", f"/files/{fid}/suggestions")["columns"]
+        approvals = [{"file_column_id": c["file_column_id"], "action": "approve"}
+                     for c in suggested if c["decision"] == "suggest" and c.get("mapping")
+                     and c["mapping"].get("status") == "suggested"]  # fmt: skip
+        if not approvals and suggested:  # none confident (a cap, no model): map one by hand
+            approvals = [{"file_column_id": suggested[0]["file_column_id"], "action": "edit",
+                          "target": "claim_id"}]  # fmt: skip
+        if not approvals:
+            raise Fail("the file has no columns to map")
+        analyst.call("POST", f"/files/{fid}/mapping-decisions", json_body={"decisions": approvals})
+        return len(approvals)
+
     def new_client() -> str:
         client = clients.get("OKB") or analyst.call(
             "POST", "/clients", json_body={"code": "OKB", "name": "Oakmont Benefits Administration"}
@@ -231,14 +254,73 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
 
     walk.step("new client: AI mapping suggestions (or the cap)", ai_mapping)
 
+    def letter_approval() -> str:
+        """The new client's file has no mappings approved, so its rules fail the required-field
+        blockers: the analyst drafts the issue letter and edits its wording, and a manager who
+        wrote none of it approves, which moves the file to issues_sent."""
+        fid = state["okb"]
+        status = analyst.call("GET", f"/files/{fid}")["status"]
+        if status == "masked":
+            analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "mapped"})
+        mapped = approve_suggestions(fid)
+        analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "under_review"})
+        run = analyst.call("POST", f"/files/{fid}/rules/run")
+        if not run.get("failing_blockers"):
+            raise Fail("no blocker failed, so there is nothing to put in a letter")
+        draft = analyst.call("POST", f"/files/{fid}/letter")
+        if draft["status"] != "draft":
+            raise Fail(f"the letter is {draft['status']}, not a draft")
+        wording = "Please correct the items listed below and send the file again."
+        edited = analyst.call("PATCH", f"/files/{fid}/letter", json_body={"summary": wording})
+        if edited["content"]["summary"] != wording or edited["revision"] <= draft["revision"]:
+            raise Fail("the edited wording wasn't kept as a new revision")
+        status, _ = analyst.raw("POST", f"/files/{fid}/letter/approve")
+        if status != 403:  # the author (and any analyst) must be refused
+            raise Fail(f"the analyst's own approval answered HTTP {status}, not 403")
+        approved = manager.call("POST", f"/files/{fid}/letter/approve")
+        after = manager.call("GET", f"/files/{fid}")["status"]
+        if approved["status"] != "approved" or after != "issues_sent":
+            raise Fail(f"letter {approved['status']}, file {after}")
+        if "demo-manager" in approved["editors"] or approved["approved_by"] != "demo-manager":
+            raise Fail("the approver must be the manager, who wrote none of the letter")
+        return (
+            f"{mapped} columns mapped; drafted and edited by the analyst, approved by the "
+            "manager, file issues_sent"
+        )
+
+    walk.step("issue letter: draft, edit, approve (manager), file to issues_sent", letter_approval)
+
     def resubmission() -> str:
-        issues = next(f for f in analyst.call("GET", "/files") if f["status"] == "issues_sent")
+        """Upload the corrected file as the next version of the issues_sent file, map it from the
+        suggestions that came back, run the rules and read the comparison with the first file."""
+        issues = next(f for f in analyst.call("GET", "/files") if f["status"] == "issues_sent"
+                      and f["client_id"] == clients["CVH"]["id"])  # fmt: skip
         report = upload(issues["client_id"], "cvh-week1-corrected.txt",
                         sample("cvh-week1-corrected"), previous_file_id=issues["id"])  # fmt: skip
-        state["resub"] = report["file_id"]
-        return "resubmission accepted at intake"
+        fid = report["file_id"]
+        analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "masked"})
+        status, _ = analyst.raw(
+            "POST", f"/files/{fid}/suggestions", json_body={"alias": "gemini-35-flash-lite"}
+        )
+        if status not in (201, 429):  # 429: the demo's usage caps are on
+            raise Fail(f"suggestions answered HTTP {status}")
+        view = analyst.call("GET", f"/files/{fid}")
+        if view["status"] == "masked":
+            analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "mapped"})
+        mapped = approve_suggestions(fid)
+        analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "under_review"})
+        analyst.call("POST", f"/files/{fid}/rules/run")
+        cmp = analyst.call("GET", f"/files/{fid}/comparison")
+        if cmp["previous_file_id"] != issues["id"] or "fixed" not in cmp["summary"]:
+            raise Fail("the comparison doesn't point at the first file")
+        counts = cmp["summary"]
+        return (
+            f"{mapped} columns mapped; compared with file {cmp['previous_sequence']}: "
+            f"{counts['fixed']} fixed, {counts['still_open']} still open, "
+            f"{counts['new']} new"
+        )
 
-    walk.step("issue letter route: resubmission uploaded", resubmission)
+    walk.step("resubmission: upload, rules, comparison with the first file", resubmission)
 
     def signoff() -> str:
         ready = next(f for f in analyst.call("GET", "/files") if f["status"] == "ready_for_signoff")
