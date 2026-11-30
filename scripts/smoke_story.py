@@ -279,7 +279,7 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
         draft = analyst.call("POST", f"/files/{fid}/letter")
         if draft["status"] != "draft":
             raise Fail(f"the letter is {draft['status']}, not a draft")
-        wording = "Please correct the items listed below and send the file again."
+        wording = "Please correct the items listed below and send the corrected file by Friday."
         edited = analyst.call("PATCH", f"/files/{fid}/letter", json_body={"summary": wording})
         if edited["content"]["summary"] != wording or edited["revision"] <= draft["revision"]:
             raise Fail("the edited wording wasn't kept as a new revision")

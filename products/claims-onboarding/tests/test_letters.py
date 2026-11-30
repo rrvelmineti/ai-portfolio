@@ -360,3 +360,50 @@ def test_letter_endpoints_roles_downloads_and_tenants(
     pdf = http.get(f"{url}.pdf", headers=viewer)
     assert pdf.content.startswith(b"%PDF") and pdf.headers["content-type"] == "application/pdf"
     assert uuid.UUID(str(fid))  # (the id is a plain UUID in every URL above)
+
+
+# ---------------------------------------------------------------- the date gate (ADR 0022)
+
+
+@pytest.mark.parametrize("text", [
+    "Please send the corrected file by Friday.",
+    "We need the file next week.",
+    "Please resend within 5 business days.",
+    "Send it by the end of the month, or in two weeks.",
+    "The deadline is tomorrow morning.",
+    "Files received in March were fine.",
+])  # fmt: skip
+def test_weekdays_months_and_relative_deadlines_are_not_personal_data(text: str) -> None:
+    from claims_onboarding.letters.service import pii_findings
+
+    assert "DATE_TIME" not in pii_findings(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Please send the corrected file by 3/4/2026.",
+    "The claim was paid on March 3, 2026.",
+    "The service date was 2026-05-17.",
+    "The member was born on 12 May 1980.",
+])  # fmt: skip
+def test_explicit_dates_are_still_blocked(text: str) -> None:
+    from claims_onboarding.letters.service import pii_findings
+
+    assert "DATE_TIME" in pii_findings(text) or "DATE_OF_BIRTH" in pii_findings(text)
+
+
+def test_other_personal_data_is_still_blocked_next_to_a_deadline() -> None:
+    from claims_onboarding.letters.service import pii_findings
+
+    found = pii_findings("Email jane.doe@example.com the corrected file by Friday.")
+    assert "EMAIL" in found and "DATE_TIME" not in found
+
+
+@pytest.mark.parametrize("phrase,ok", [
+    ("Friday", True), ("next Friday", True), ("March", True), ("end of the month", True),
+    ("5 business days", True), ("March 3", False), ("3rd", False), ("2026", False),
+    ("12/05/2026", False), ("Friday 12 June", False),
+])  # fmt: skip
+def test_the_time_phrase_allowlist(phrase: str, ok: bool) -> None:
+    from claims_onboarding.letters.service import benign_time_phrase
+
+    assert benign_time_phrase(phrase) is ok
