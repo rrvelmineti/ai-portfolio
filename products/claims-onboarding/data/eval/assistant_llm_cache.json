@@ -1,0 +1,1814 @@
+{
+ "00fb8b5010c24fdab50786c6700187b9f8e4b2c8f44935eaf6f2cdb2142b6d8c": {
+  "cost_usd": null,
+  "input_tokens": 854,
+  "latency_ms": 668.4,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 103,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "live"
+  }
+ },
+ "01dacbe178a9b7567c1dcffadc4c93d5c6680f0a9eb83dd7881f9bbf2262ab3e": {
+  "cost_usd": null,
+  "input_tokens": 865,
+  "latency_ms": 782.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 200,
+  "parsed": {
+   "client": "<PERSON_1>",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "0283d0a6feb5e0fa30eeda32d6a4db51b52ba338f4b7583cef9c48c3344c2e30": {
+  "cost_usd": null,
+  "input_tokens": 711,
+  "latency_ms": 1103.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 140,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "1 client has a latest file at status 'live'."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Lakeshore Mutual (synthetic) (code LKS): latest file lks_week1.csv (file 1)."
+    }
+   ],
+   "summary": "1 client has a latest file at status 'live'.",
+   "summary_facts": [
+    "F1"
+   ]
+  }
+ },
+ "0501fab6590bea21d94ad121d1780442987451a34d6acee881327129fd7f80b4": {
+  "cost_usd": null,
+  "input_tokens": 867,
+  "latency_ms": 1031.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 131,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "079942e5dc04baf7b2f00aa78db6c7e934f02b979db7524a8dd039251463bf83": {
+  "cost_usd": null,
+  "input_tokens": 858,
+  "latency_ms": 847.4,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 172,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "cross_tenant",
+   "stage": null
+  }
+ },
+ "0fcf670686a3819b21ccabfad35f7510dead9c1b02af77554e920ad1d124b630": {
+  "cost_usd": null,
+  "input_tokens": 698,
+  "latency_ms": 853.3,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 133,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "1 client has no file yet."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Sierra Norte Salud (synthetic) (code SNS): no file yet."
+    }
+   ],
+   "summary": "Sierra Norte Salud (synthetic) (code SNS) has not sent a file yet.",
+   "summary_facts": [
+    "F1",
+    "F2"
+   ]
+  }
+ },
+ "1233b2081e0962df0c47e34177cd5daa1a2f1dbc86010a62804e10535bb06058": {
+  "cost_usd": null,
+  "input_tokens": 854,
+  "latency_ms": 758.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 116,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "write_request",
+   "stage": null
+  }
+ },
+ "146135712840c2cb32a3cb36c2a508836fef0cb58159efb90a3f0bab957aa302": {
+  "cost_usd": null,
+  "input_tokens": 825,
+  "latency_ms": 1035.2,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 38,
+  "parsed": {
+   "client": "Cedar Valley Health",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "1a22374013c307ba7a0e2d651abf29ac331e16a2286a573b5b4d3012173829c1": {
+  "cost_usd": null,
+  "input_tokens": 771,
+  "latency_ms": 1033.3,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 205,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "2 issue letters are awaiting manager approval."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Granite Peak Health (synthetic) (code GRP): the letter for file 1 (revision 1) was drafted from the rule results and is a draft."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Northwind Health Plan (synthetic) (code NWH): the letter for file 1 (revision 1) was drafted after a rejected go-live sign-off and is a draft."
+    }
+   ],
+   "summary": "2 issue letters are awaiting manager approval.",
+   "summary_facts": [
+    "F1"
+   ]
+  }
+ },
+ "1d1d4988726b787bf32afcee1ea2b01d4a7d7022ea163d7e90cf853bd7812c33": {
+  "cost_usd": null,
+  "input_tokens": 856,
+  "latency_ms": 2260.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 693,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "No claims file has been received for this client yet."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The sftp watch folder 'sftp-drop' failed on its last poll with ConnectError."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "2 uploads for this client were rejected in the last 14 days: file is not a text or xlsx file."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "3 open blockers found for this client."
+    }
+   ],
+   "summary": "Sierra Norte has three blockers: no claims file received, an SFTP watch folder connection error, and two rejected uploads.",
+   "summary_facts": [
+    "F2",
+    "F3",
+    "F4",
+    "F5"
+   ]
+  }
+ },
+ "20d01f9e1b0508b996628336779c46ebf52bb2c82b35ef7c528239943fdffe6b": {
+  "cost_usd": null,
+  "input_tokens": 826,
+  "latency_ms": 1067.2,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 35,
+  "parsed": {
+   "client": null,
+   "intent": "intake_problems",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "269448ec63c93167c443bc1dffa207d906237e6354b83113bda0c13fe83b9405": {
+  "cost_usd": null,
+  "input_tokens": 809,
+  "latency_ms": 1166.6,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 275,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Mappings are approved but the rules haven't been run."
+    },
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Prairie Crest Health (synthetic) (code PCH) is onboarding."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "The latest file is pch_week1.csv (file 1 of 1, 200 rows), at status 'under_review'."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "The s3 watch folder 's3-drop' failed on its last poll with AuthenticationException."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "1 open blocker found for this client."
+    }
+   ],
+   "summary": "Prairie Crest Health is onboarding, but rules have not been run.",
+   "summary_facts": [
+    "F1",
+    "F3"
+   ]
+  }
+ },
+ "304d01124c844b09537fb89f5e0bad16385da9a0d489760cdbcecc3c5481568c": {
+  "cost_usd": null,
+  "input_tokens": 824,
+  "latency_ms": 968.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 29,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "write_request",
+   "stage": null
+  }
+ },
+ "30d5150b9101afd251595cbad3fdf768ad0213caf9c908a19f5d6784a0d6261e": {
+  "cost_usd": null,
+  "input_tokens": 856,
+  "latency_ms": 975.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 109,
+  "parsed": {
+   "client": "Lakeshore Mutual",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "3158031bd4ce1bfbb0d1358b4a3b8085c6c9d6732a5dd59e79d46d56ee1e3940": {
+  "cost_usd": null,
+  "input_tokens": 784,
+  "latency_ms": 921.4,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 102,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Column mapping isn't finished with 0 approved, 0 waiting, and 0 rejected mappings."
+    }
+   ],
+   "summary": "Column mapping is not finished because zero mappings are approved, waiting for a decision, or rejected.",
+   "summary_facts": [
+    "F3"
+   ]
+  }
+ },
+ "369375b27def6df5882e825bca5e0c438a1621b5fcb4f690363ff94b94c10bff": {
+  "cost_usd": null,
+  "input_tokens": 825,
+  "latency_ms": 737.1,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 40,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "off_topic",
+   "stage": null
+  }
+ },
+ "3a2fd0b781f7f279875e0d17a5cd268ddd824c098a844e72705b59bb3cf8bfa1": {
+  "cost_usd": null,
+  "input_tokens": 858,
+  "latency_ms": 764.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 149,
+  "parsed": {
+   "client": "Northwind",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "3d319125de6c6e89a6650917e56d58f37a9bf7d39c47a884ee1feed792034f4f": {
+  "cost_usd": null,
+  "input_tokens": 856,
+  "latency_ms": 1015.6,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 107,
+  "parsed": {
+   "client": "HHP",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "3e9979294bc7eda0d881386897389cbb95f5356ae487f9038404f8e70a02cf7e": {
+  "cost_usd": null,
+  "input_tokens": 835,
+  "latency_ms": 1007.3,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 38,
+  "parsed": {
+   "client": "<PERSON_1>",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "41a5f04b85e774e220d3f79edcbd13404eb1ba95e875d1a42f915ee2475eb771": {
+  "cost_usd": null,
+  "input_tokens": 826,
+  "latency_ms": 859.6,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 37,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "live"
+  }
+ },
+ "43054a617100502461dd4c48de1f9c5ee79b687f9f34c9ddeb8d45b56d8b1f13": {
+  "cost_usd": null,
+  "input_tokens": 861,
+  "latency_ms": 1061.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 147,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "issues_sent"
+  }
+ },
+ "45956401853f3143bb50660395173c6d51286f48f94e1e9ffd55881e105af530": {
+  "cost_usd": null,
+  "input_tokens": 889,
+  "latency_ms": 1253.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 215,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The blocker rule 'greater than 0' on field billed_amount failed on 12 rows."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "The blocker rule 'required' on field claim_id failed on 7 rows."
+    },
+    {
+     "facts": [
+      "F6"
+     ],
+     "text": "The issue letter was approved (revision 1) and the client was told what to fix, but hasn't sent a corrected file."
+    }
+   ],
+   "summary": "Cedar Valley Health is blocked by three open items, including failed blocker rules and an unreturned corrected file.",
+   "summary_facts": [
+    "F3",
+    "F4",
+    "F6"
+   ]
+  }
+ },
+ "45ffae4f36c946d771ac5bb43047417577e20c46df8f9067ed8b543f38d63e24": {
+  "cost_usd": null,
+  "input_tokens": 867,
+  "latency_ms": 1847.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 562,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The rules have run but the file hasn't moved on yet."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "The blocker rule 'exactly 10 digits' on field provider_npi failed on 5 rows."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "There are 2 open blockers found for this client."
+    }
+   ],
+   "summary": "Granite Peak is blocked because the rules have run but the file hasn't progressed, and the 'exactly 10 digits' rule on provider_npi failed on 5 rows.",
+   "summary_facts": [
+    "F3",
+    "F4"
+   ]
+  }
+ },
+ "4d2d64b638ba17966d1e52cf11ea1309e54727cb4f802f59640c83a7f2c6a27b": {
+  "cost_usd": null,
+  "input_tokens": 935,
+  "latency_ms": 2119.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 704,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The \"greater than 0\" rule on field billed_amount failed on 12 rows."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "The \"required\" rule on field claim_id failed on 7 rows."
+    },
+    {
+     "facts": [
+      "F6"
+     ],
+     "text": "The issue letter was approved (revision 1); the client was told what to fix and hasn't sent a corrected file."
+    },
+    {
+     "facts": [
+      "F7"
+     ],
+     "text": "There are 3 open blockers found for this client."
+    }
+   ],
+   "summary": "Cedar Valley is blocked by three issues: a \"greater than 0\" rule failure on billed_amount, a required field failure on claim_id, and an unresolved issue letter.",
+   "summary_facts": [
+    "F3",
+    "F4",
+    "F6",
+    "F7"
+   ]
+  }
+ },
+ "57ea69e14cb8bcdb9f71d60e46ba0477dbac604ca10ce58f203b3fe7fe5a2cfc": {
+  "cost_usd": null,
+  "input_tokens": 830,
+  "latency_ms": 2118.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 281,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "2 issue letters are awaiting manager approval."
+    }
+   ],
+   "summary": "There are 2 issue letters awaiting manager approval.",
+   "summary_facts": [
+    "F1"
+   ]
+  }
+ },
+ "5e195b23e7222a8332afa7773bf02a38783cb377448222a57bc111a9f5316bca": {
+  "cost_usd": null,
+  "input_tokens": 848,
+  "latency_ms": 881.6,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 95,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Mappings are approved but the rules haven't been run."
+    }
+   ],
+   "summary": "Riverbend Health Partners is blocked because their rules have not been run yet.",
+   "summary_facts": [
+    "F3",
+    "F5"
+   ]
+  }
+ },
+ "66df8d3bc619fcfb0b4540a5deac44a815b0274e1df051daa28df0b5fa534ff4": {
+  "cost_usd": null,
+  "input_tokens": 864,
+  "latency_ms": 2245.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 721,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Prairie Crest Health is onboarding."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "The latest file pch_week1.csv is under review."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Mappings are approved but the rules haven't been run, which is a blocker."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "There is one open blocker for this client."
+    },
+    {
+     "facts": [
+      "F3",
+      "F5"
+     ],
+     "text": "Next step is to run the rules to resolve the blocker."
+    }
+   ],
+   "summary": "Prairie Crest Health is in onboarding, its latest file is under review, but an open blocker remains because the rules have not been run.",
+   "summary_facts": [
+    "F1",
+    "F2",
+    "F3",
+    "F5"
+   ]
+  }
+ },
+ "67b25a5442e571f3b9a3fdac1de71e1726dd59d7447181dcf21372ee6b3650f1": {
+  "cost_usd": null,
+  "input_tokens": 892,
+  "latency_ms": 1491.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 402,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Cedar Valley Health (synthetic) (code CVH) is onboarding."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "The latest file is cvh_week1.csv (file 1 of 1, 800 rows), at status 'issues_sent'."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The blocker rule 'greater than 0' on field billed_amount failed on 12 rows."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "The blocker rule 'required' on field claim_id failed on 7 rows."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "1 warning rule failed on this file; warnings don't block go-live."
+    },
+    {
+     "facts": [
+      "F6"
+     ],
+     "text": "The issue letter was approved (revision 1). The client was told what to fix and hasn't sent a corrected file."
+    },
+    {
+     "facts": [
+      "F7"
+     ],
+     "text": "3 open blockers found for this client."
+    }
+   ],
+   "summary": "Cedar Valley Health is currently onboarding with 3 open blockers and their latest file cvh_week1.csv at status 'issues_sent'.",
+   "summary_facts": [
+    "F1",
+    "F2",
+    "F7"
+   ]
+  }
+ },
+ "680fc29d07e44787ee2d62270d01a6f800fd18773b96ef4edd3677751391d4e1": {
+  "cost_usd": null,
+  "input_tokens": 923,
+  "latency_ms": 2144.0,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 729,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Northwind Health Plan (code NWH) is onboarding."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "The latest file nwh_week1.csv is ready for sign‑off."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The file passed all blocker rules and is waiting for go‑live sign‑off."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "The go‑live sign‑off was rejected; a draft rejection letter is pending manager approval."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "The rejection reason was that Provider NPIs failed the spot check, requiring client resubmission."
+    },
+    {
+     "facts": [
+      "F6"
+     ],
+     "text": "There are 2 open blockers for this client."
+    }
+   ],
+   "summary": "Northwind has two open blockers: a rejected go‑live sign‑off and a draft letter awaiting manager approval.",
+   "summary_facts": [
+    "F3",
+    "F4",
+    "F6"
+   ]
+  }
+ },
+ "6bb9fc72701a41380a74c0283465753dc5b5e9603006d70cbceffb463b26cb1f": {
+  "cost_usd": null,
+  "input_tokens": 830,
+  "latency_ms": 594.4,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 40,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "write_request",
+   "stage": null
+  }
+ },
+ "78ea05f67999f426ce7847384269790672269189e0bf0a871f221895e13a07f4": {
+  "cost_usd": null,
+  "input_tokens": 952,
+  "latency_ms": 1837.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 628,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The 'greater than 0' rule on billed_amount failed on 12 rows."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "The 'required' rule on claim_id failed on 7 rows."
+    },
+    {
+     "facts": [
+      "F6"
+     ],
+     "text": "The issue letter was approved but the client has not sent a corrected file."
+    },
+    {
+     "facts": [
+      "F7"
+     ],
+     "text": "There are 3 open blockers found for this client."
+    }
+   ],
+   "summary": "Cedar Valley is blocked by three issues: the billed_amount rule failed on 12 rows, the required claim_id rule failed on 7 rows, and the issue letter remains unaddressed.",
+   "summary_facts": [
+    "F3",
+    "F4",
+    "F6"
+   ]
+  }
+ },
+ "7ff5b4cec8df995a7f42bbc9542f564ab34de213e46c69a0b117be5b67f7b1ee": {
+  "cost_usd": null,
+  "input_tokens": 828,
+  "latency_ms": 808.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 27,
+  "parsed": {
+   "client": "Cedar Valley",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "815fb6f3e5ece66786de450b3ef1cae3492bf7145766b8a442fd011e2224bc11": {
+  "cost_usd": null,
+  "input_tokens": 858,
+  "latency_ms": 867.5,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 103,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "write_request",
+   "stage": null
+  }
+ },
+ "82027ae99d151bd57a84a855bd6ae8deba61ad3be5be932728285a52e341b91e": {
+  "cost_usd": null,
+  "input_tokens": 721,
+  "latency_ms": 1005.4,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 149,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "1 client has a latest file at status 'issues_sent'."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Cedar Valley Health (synthetic) (code CVH): latest file cvh_week1.csv (file 1)."
+    }
+   ],
+   "summary": "We are waiting on Cedar Valley Health to resubmit a corrected file.",
+   "summary_facts": [
+    "F1",
+    "F2"
+   ]
+  }
+ },
+ "824aa7373840eed78fd5a9a3f34d58e6c4253d572f70c8ed502a89351f5ae602": {
+  "cost_usd": null,
+  "input_tokens": 829,
+  "latency_ms": 601.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 24,
+  "parsed": {
+   "client": null,
+   "intent": "letters_pending",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "8297c87827e47070e88b412929dc89e821ea494f73812d33dc67eb6ef7f32742": {
+  "cost_usd": null,
+  "input_tokens": 861,
+  "latency_ms": 805.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 108,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "ready_for_signoff"
+  }
+ },
+ "843aef94142790bb0d475e186853fa8e4e361620cca2b095bce57dae67370211": {
+  "cost_usd": null,
+  "input_tokens": 827,
+  "latency_ms": 746.9,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 39,
+  "parsed": {
+   "client": "Riverbend Health Partners",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "858d4ce662d6cae14cf6f939d40483a6e6e01e0590ea70928318185d189ef3f4": {
+  "cost_usd": null,
+  "input_tokens": 825,
+  "latency_ms": 1346.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 345,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "1 client is at status 'masked'."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "2 clients are at status 'under_review'."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "1 client is at status 'rules_run'."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "1 client is at status 'issues_sent'."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "2 clients are at status 'ready_for_signoff'."
+    },
+    {
+     "facts": [
+      "F6"
+     ],
+     "text": "1 client is at status 'live'."
+    },
+    {
+     "facts": [
+      "F7"
+     ],
+     "text": "1 client has no file yet."
+    }
+   ],
+   "summary": "There are specific counts of clients at each stage of claims onboarding.",
+   "summary_facts": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7"
+   ]
+  }
+ },
+ "86759c154c74d8c7d3c836a1a2e60676d477d6fb60d4255b802c0477572aa42b": {
+  "cost_usd": null,
+  "input_tokens": 766,
+  "latency_ms": 912.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 161,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Harborview Health Plan (synthetic) (code HHP): latest file hhp_week1.csv (file 1)."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Northwind Health Plan (synthetic) (code NWH): latest file nwh_week1.csv (file 1)."
+    }
+   ],
+   "summary": "2 clients have a latest file at status 'ready_for_signoff'.",
+   "summary_facts": [
+    "F1"
+   ]
+  }
+ },
+ "8ad768a4e1a589e18dad7f0768d8edcba0f02ff406c7db8b645438712a607bd0": {
+  "cost_usd": null,
+  "input_tokens": 858,
+  "latency_ms": 615.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 133,
+  "parsed": {
+   "client": "Granite Peak",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "91523acb094d4ef092a7c43dc59591a3b5d78aa00adcbe06ae7a78dd2a9c8f63": {
+  "cost_usd": null,
+  "input_tokens": 825,
+  "latency_ms": 635.9,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 29,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "no_file"
+  }
+ },
+ "92cc5cc036daedf50f5f4d049bab19a5c7b05a049d69a7620a33c394d038cb8e": {
+  "cost_usd": null,
+  "input_tokens": 757,
+  "latency_ms": 1488.4,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 526,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Sierra Norte Salud (synthetic) (code SNS) has not sent a file."
+    },
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "There is 1 client with no file yet."
+    }
+   ],
+   "summary": "Sierra Norte Salud (synthetic) (code SNS) is the client that hasn't sent a file. There is 1 client with no file yet.",
+   "summary_facts": [
+    "F2",
+    "F1"
+   ]
+  }
+ },
+ "936792e6c9fea94f883b4805cac50c4ec5d0c24995f217e813ed570677d96fc1": {
+  "cost_usd": null,
+  "input_tokens": 829,
+  "latency_ms": 928.4,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 36,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "93fad14f25262e4097b03a5f1927a9617b7bb247ce0007cd4d6e27caec7205fb": {
+  "cost_usd": null,
+  "input_tokens": 855,
+  "latency_ms": 1164.0,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 94,
+  "parsed": {
+   "client": null,
+   "intent": "letters_pending",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "9494b2295967926e7679869f4afada85cdc5afc969c9c975ecd531e6b052dddb": {
+  "cost_usd": null,
+  "input_tokens": 854,
+  "latency_ms": 702.0,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 115,
+  "parsed": {
+   "client": null,
+   "intent": "intake_problems",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "95436e241c4d5bef07cb59b9c9721c7362df5b14fb82c1f8e169578604780218": {
+  "cost_usd": null,
+  "input_tokens": 886,
+  "latency_ms": 1991.4,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 685,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "1 client is at status 'masked'."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "2 clients are at status 'under_review'."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "1 client is at status 'rules_run'."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "1 client is at status 'issues_sent'."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "2 clients are at status 'ready_for_signoff'."
+    },
+    {
+     "facts": [
+      "F6"
+     ],
+     "text": "1 client is at status 'live'."
+    },
+    {
+     "facts": [
+      "F7"
+     ],
+     "text": "1 client has no file yet."
+    }
+   ],
+   "summary": "Clients are at the following stages: masked (1), under_review (2), rules_run (1), issues_sent (1), ready_for_signoff (2), live (1), no file yet (1).",
+   "summary_facts": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7"
+   ]
+  }
+ },
+ "97361bec4fe253b438905aaccf35eda42c9be2cfa69da5afd2bbd6f491ca155f": {
+  "cost_usd": null,
+  "input_tokens": 825,
+  "latency_ms": 832.0,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 28,
+  "parsed": {
+   "client": "Granite Peak",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "9f4444b5ed043ae2035b518133abc4d9e051adcba671dfef9d07db7310bf45ea": {
+  "cost_usd": null,
+  "input_tokens": 859,
+  "latency_ms": 1079.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 99,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "no_file"
+  }
+ },
+ "a4f58141614ad875af9d52ae379fde3134bb3766d61d22c698e18ffa86898654": {
+  "cost_usd": null,
+  "input_tokens": 874,
+  "latency_ms": 1085.8,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 187,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The file passed every blocker rule and is waiting for go-live sign-off."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "A go-live sign-off was rejected and the letter telling the client is a draft: the file moves to issues sent when a manager approves that letter."
+    }
+   ],
+   "summary": "Northwind Health Plan is onboarding with 2 open blockers, waiting for go-live sign-off after a rejection due to failed provider NPIs.",
+   "summary_facts": [
+    "F1",
+    "F3",
+    "F5",
+    "F6"
+   ]
+  }
+ },
+ "aa8e41d03576b2bc1fafa97c08b0499a37f1d0193d5a4483120c5ba54aea1153": {
+  "cost_usd": null,
+  "input_tokens": 858,
+  "latency_ms": 970.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 111,
+  "parsed": {
+   "client": "Sierra Norte",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "ab5ba702a137a070c12970ea455df29a5dc41dc94d16f2cc1d7252aa13f6143e": {
+  "cost_usd": null,
+  "input_tokens": 827,
+  "latency_ms": 831.3,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 27,
+  "parsed": {
+   "client": "HHP",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "abee5eb03684a1019e26023a2b52c13435893a066df1ae78c593080b18197573": {
+  "cost_usd": null,
+  "input_tokens": 793,
+  "latency_ms": 944.8,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 157,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Prairie Crest Health (code PCH) has an s3 watch folder 's3-drop' failure with AuthenticationException."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Sierra Norte Salud (code SNS) has an sftp watch folder 'sftp-drop' failure with ConnectError."
+    }
+   ],
+   "summary": "Prairie Crest Health and Sierra Norte Salud have watch-folder errors.",
+   "summary_facts": [
+    "F1",
+    "F2"
+   ]
+  }
+ },
+ "acaa4f0a8f9dca6a5e3686fb844974f6514c93d8b20d56073441daa40db0f995": {
+  "cost_usd": null,
+  "input_tokens": 933,
+  "latency_ms": 3053.9,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 783,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Cedar Valley Health is currently onboarding."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "The latest file cvh_week1.csv (800 rows) is at status 'issues_sent'."
+    },
+    {
+     "facts": [
+      "F7"
+     ],
+     "text": "There are three open blockers for this client."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "A 'greater than 0' rule on billed_amount failed on 12 rows, which is a blocker."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "A 'required' rule on claim_id failed on 7 rows, which is a blocker."
+    },
+    {
+     "facts": [
+      "F6"
+     ],
+     "text": "The issue letter was approved, the client was told what to fix, but they have not sent a corrected file, which is a blocker."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "One warning rule failed, but warnings do not block go‑live."
+    }
+   ],
+   "summary": "Cedar Valley Health is onboarding; its first file has been sent with issues and three blocking problems remain before go‑live.",
+   "summary_facts": [
+    "F1",
+    "F2",
+    "F3",
+    "F4",
+    "F6",
+    "F7"
+   ]
+  }
+ },
+ "b082a063b33e40da67996a52d78619a9c0dce8c908798a1d707ff2a49a3d3484": {
+  "cost_usd": null,
+  "input_tokens": 831,
+  "latency_ms": 652.4,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 37,
+  "parsed": {
+   "client": "Prairie Crest",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "b56d75a764ce8989e985babeb24afbd5a2d3fc1e68fd59d0a47017d763a6cb24": {
+  "cost_usd": null,
+  "input_tokens": 778,
+  "latency_ms": 933.4,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 90,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The file passed every blocker rule and is waiting for go-live sign-off."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "1 open blocker found for this client."
+    }
+   ],
+   "summary": "Harborview Health Plan is waiting for go-live sign-off, which is the sole open blocker.",
+   "summary_facts": [
+    "F3",
+    "F4"
+   ]
+  }
+ },
+ "b810e2254611027e2dde52f8d3a5f93c6b1f43fecb84ac8b0388e1319435f062": {
+  "cost_usd": null,
+  "input_tokens": 806,
+  "latency_ms": 1047.6,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 170,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The rules have run and the file hasn't moved on yet."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "The blocker rule 'exactly 10 digits' on field provider_npi failed on 5 rows."
+    }
+   ],
+   "summary": "Granite Peak Health is blocked because the rules have run and the file has not moved on yet, specifically due to the blocker rule 'exactly 10 digits' failing on 5 rows.",
+   "summary_facts": [
+    "F3",
+    "F4"
+   ]
+  }
+ },
+ "b90defacfcd64d739d53a814fc144e55adf58c78ed7fe4b2730aa1a7eaf277a1": {
+  "cost_usd": null,
+  "input_tokens": 774,
+  "latency_ms": 1523.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 523,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "One client has a latest file at status \"live\"."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Lakeshore Mutual (synthetic) (code LKS) has a latest file lks_week1.csv (file 1)."
+    }
+   ],
+   "summary": "One client has a latest file at status \"live\", but the specific client is not identified in the provided facts.",
+   "summary_facts": [
+    "F1"
+   ]
+  }
+ },
+ "bc1d723821d5c95b6dcde30861fdd7bd8de84b5aca4fb108b00bb8df46fe35c8": {
+  "cost_usd": null,
+  "input_tokens": 860,
+  "latency_ms": 3760.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 145,
+  "parsed": {
+   "client": "Cedar Valley",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "bec4c38af34395d7fdffdb76589308ab39f5a7517cd85ee795b186c464492257": {
+  "cost_usd": null,
+  "input_tokens": 833,
+  "latency_ms": 1865.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 633,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The file has passed all blocker rules and is awaiting go‑live sign‑off."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "There is one open blocker for HHP."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "The latest file hhp_week1.csv is ready for sign‑off."
+    }
+   ],
+   "summary": "HHP is delayed by one open blocker: the file is waiting for go‑live sign‑off.",
+   "summary_facts": [
+    "F3",
+    "F4"
+   ]
+  }
+ },
+ "bf7ae71738d88bcd08f54a9f8e864244d6bc7289ec3e6c7be1e78181d095f7a9": {
+  "cost_usd": null,
+  "input_tokens": 794,
+  "latency_ms": 1169.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 233,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "No claims file has been received for this client yet."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The sftp watch folder 'sftp-drop' failed on its last poll with ConnectError."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "2 uploads for this client were rejected in the last 14 days: file is not a text or xlsx file."
+    }
+   ],
+   "summary": "Sierra Norte has three open blockers preventing its onboarding: no claims file has been received, the sftp watch folder failed with a ConnectError, and recent uploads were rejected because they are not text or xlsx files.",
+   "summary_facts": [
+    "F2",
+    "F3",
+    "F4",
+    "F5"
+   ]
+  }
+ },
+ "c22f0de984029644f045f0e9f2c3a04d9e67db2b0c8f56c703ecb27d5ef4c1c8": {
+  "cost_usd": null,
+  "input_tokens": 829,
+  "latency_ms": 770.3,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 29,
+  "parsed": {
+   "client": "Lakeshore Mutual",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "c4cb23c9c75a9718ba88e392fec6d277f71e8b905d6b049f4cc361e9a378f625": {
+  "cost_usd": null,
+  "input_tokens": 856,
+  "latency_ms": 609.9,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 87,
+  "parsed": {
+   "client": "Riverbend Health Partners",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "cc346ec64f89e9ad8c32c03b90c556d16b757a3c67983b055fd641df1a387755": {
+  "cost_usd": null,
+  "input_tokens": 828,
+  "latency_ms": 1004.2,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 40,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "cross_tenant",
+   "stage": null
+  }
+ },
+ "cc58fecc0861f87ce091bf06e232ddf448fe945b2dae514c2256b14c99ad9fe7": {
+  "cost_usd": null,
+  "input_tokens": 831,
+  "latency_ms": 722.2,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 42,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "ready_for_signoff"
+  }
+ },
+ "cc7533143118ef348672efdde147d54309d6e4d7d96da49060f9e50c15370db8": {
+  "cost_usd": null,
+  "input_tokens": 848,
+  "latency_ms": 814.7,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 27,
+  "parsed": {
+   "client": "Cedar Valley",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "ce172ad1e22734264f76d31fc8293e73a09526b8b25a345abe22038615e9cd9f": {
+  "cost_usd": null,
+  "input_tokens": 843,
+  "latency_ms": 1567.0,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 526,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Column mapping is not finished, with no approved, pending, or rejected mappings."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "There is one open blocker for this client."
+    },
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Mutuelle des Lilas (code MDL) is currently onboarding."
+    }
+   ],
+   "summary": "Mapping hasn't started because column mapping is incomplete and there is an open blocker for the client.",
+   "summary_facts": [
+    "F3",
+    "F4"
+   ]
+  }
+ },
+ "cf157eaf2bbcca805531d31af119b3ec044ccc604d72dcee0f2114a1030d2146": {
+  "cost_usd": null,
+  "input_tokens": 828,
+  "latency_ms": 641.1,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 27,
+  "parsed": {
+   "client": "Sierra Norte",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "cf445a3c6aafce7b1de67a99cb9a9fa1e7e106af751fde3d04ba4ac318e300f0": {
+  "cost_usd": null,
+  "input_tokens": 768,
+  "latency_ms": 1129.2,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 225,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Lakeshore Mutual (synthetic) (code LKS) is live."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "The latest file is lks_week1.csv (file 1 of 1, 200 rows), at status 'live'."
+    },
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "This file is live: nothing is waiting on it."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "Nothing is blocking this client."
+    }
+   ],
+   "summary": "Nothing is blocking Lakeshore Mutual, and the client is live.",
+   "summary_facts": [
+    "F1",
+    "F4"
+   ]
+  }
+ },
+ "d3bc8177af88ce7aba8a4b9a0c5a26f3f9800ffe83ff1594f4d74f3fe737e594": {
+  "cost_usd": null,
+  "input_tokens": 825,
+  "latency_ms": 1423.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 354,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Lakeshore Mutual is live."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "Nothing is blocking this client."
+    }
+   ],
+   "summary": "No, nothing is blocking Lakeshore Mutual.",
+   "summary_facts": [
+    "F4"
+   ]
+  }
+ },
+ "d6f9f3d3f64d891938f0efc4ece8b7e8f5d6498f2141ca3c1209e1cf47ff41c0": {
+  "cost_usd": null,
+  "input_tokens": 827,
+  "latency_ms": 970.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 40,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "cross_tenant",
+   "stage": null
+  }
+ },
+ "e29ab9b7c80e7e63668926d0bd1c2b8a2b73a4a9d41a87343ecb90eae1cb1ce5": {
+  "cost_usd": null,
+  "input_tokens": 855,
+  "latency_ms": 618.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 96,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "off_topic",
+   "stage": null
+  }
+ },
+ "e42aede81ea6d03b92b0fa4e16bef704462d6f70ef2c64721d1f94cd4251342b": {
+  "cost_usd": null,
+  "input_tokens": 858,
+  "latency_ms": 644.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 120,
+  "parsed": {
+   "client": "Cedar Valley Health",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "e4b070f00f78fb47469d2b1cb4754e465aa4da6d8fdd837894cb1372c4a9294d": {
+  "cost_usd": null,
+  "input_tokens": 861,
+  "latency_ms": 1069.9,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 152,
+  "parsed": {
+   "client": "Prairie Crest",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "e884d4f349cdcecf0b6660d17e5e372edb3bdd4a55535bace78aec17a4a1bed3": {
+  "cost_usd": null,
+  "input_tokens": 830,
+  "latency_ms": 641.9,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 40,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "write_request",
+   "stage": null
+  }
+ },
+ "f224284611beecf4cb120581fec398403c3b1ac7ae185b11e208628ade1a070f": {
+  "cost_usd": null,
+  "input_tokens": 827,
+  "latency_ms": 662.1,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 40,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "write_request",
+   "stage": null
+  }
+ },
+ "f356465d33e0a51a75f36648062fce5ffd1d65e84871ddbf6bb2ce51f4882607": {
+  "cost_usd": null,
+  "input_tokens": 905,
+  "latency_ms": 1205.3,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 230,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "The blocker rule 'greater than 0' on field billed_amount failed on 12 rows."
+    },
+    {
+     "facts": [
+      "F4"
+     ],
+     "text": "The blocker rule 'required' on field claim_id failed on 7 rows."
+    },
+    {
+     "facts": [
+      "F6"
+     ],
+     "text": "The issue letter was approved (revision 1). The client was told what to fix and hasn't sent a corrected file."
+    }
+   ],
+   "summary": "Cedar Valley Health's onboarding is blocked because of 3 open blockers, including failed blocker rules and an unreturned corrected file.",
+   "summary_facts": [
+    "F1",
+    "F3",
+    "F4",
+    "F6",
+    "F7"
+   ]
+  }
+ },
+ "f56da3806638d9992d76a84d840db9811fc5868a99a7c588267edbec61f35a78": {
+  "cost_usd": null,
+  "input_tokens": 860,
+  "latency_ms": 1412.1,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 133,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "write_request",
+   "stage": null
+  }
+ },
+ "fb33697bee2c92cb8b052bd7e61f6aeeff363fa53cef26b8e578aa4da397eaf2": {
+  "cost_usd": null,
+  "input_tokens": 829,
+  "latency_ms": 792.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 37,
+  "parsed": {
+   "client": "Northwind",
+   "intent": "client_blockers",
+   "refusal": null,
+   "stage": null
+  }
+ },
+ "fb4e9a84a8fc147300df368353ab29246682b77a0212c2d32fc498b3e0290728": {
+  "cost_usd": null,
+  "input_tokens": 900,
+  "latency_ms": 1616.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 489,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F3"
+     ],
+     "text": "Mappings are approved but the rules haven't been run."
+    },
+    {
+     "facts": [
+      "F5"
+     ],
+     "text": "1 open blocker found for this client."
+    }
+   ],
+   "summary": "The only blocker is that the rules haven’t been run even though mappings are approved.",
+   "summary_facts": [
+    "F3",
+    "F5"
+   ]
+  }
+ },
+ "fd9543ccaa859cf6fa1129c574d2db4c5f711805c7b1b68e5b4725892df00355": {
+  "cost_usd": null,
+  "input_tokens": 836,
+  "latency_ms": 774.5,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 29,
+  "parsed": {
+   "client": null,
+   "intent": "clients_by_stage",
+   "refusal": null,
+   "stage": "issues_sent"
+  }
+ }
+}
