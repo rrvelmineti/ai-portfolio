@@ -25,6 +25,19 @@
    "stage": null
   }
  },
+ "02625bcbe6f69579c83ff61661cd6f614c51252626b4a2f4e772649ae3bfdc15": {
+  "cost_usd": null,
+  "input_tokens": 857,
+  "latency_ms": 875.3,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 169,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "cross_tenant",
+   "stage": null
+  }
+ },
  "0283d0a6feb5e0fa30eeda32d6a4db51b52ba338f4b7583cef9c48c3344c2e30": {
   "cost_usd": null,
   "input_tokens": 711,
@@ -165,6 +178,35 @@
    ]
   }
  },
+ "1bf3660ba9e78c630b63ec22a0b4125e9f56f210eec7a27f11f7caf4875ac90d": {
+  "cost_usd": null,
+  "input_tokens": 813,
+  "latency_ms": 4724.8,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 505,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1",
+      "F2"
+     ],
+     "text": "Harborview Health Plan (code HHP)"
+    },
+    {
+     "facts": [
+      "F1",
+      "F3"
+     ],
+     "text": "Northwind Health Plan (code NWH)"
+    }
+   ],
+   "summary": "Two clients are ready for sign‑off: Harborview Health Plan and Northwind Health Plan.",
+   "summary_facts": [
+    "F1"
+   ]
+  }
+ },
  "1d1d4988726b787bf32afcee1ea2b01d4a7d7022ea163d7e90cf853bd7812c33": {
   "cost_usd": null,
   "input_tokens": 856,
@@ -217,6 +259,19 @@
    "client": null,
    "intent": "intake_problems",
    "refusal": null,
+   "stage": null
+  }
+ },
+ "23f1e3d5a83e42648fe3c502a324e7373ccd78f0357e32b290c0ae64ca78d574": {
+  "cost_usd": null,
+  "input_tokens": 860,
+  "latency_ms": 766.2,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 104,
+  "parsed": {
+   "client": null,
+   "intent": "out_of_scope",
+   "refusal": "off_topic",
    "stage": null
   }
  },
@@ -350,6 +405,29 @@
    "intent": "client_blockers",
    "refusal": null,
    "stage": null
+  }
+ },
+ "3df2de04926f19eab66147c8e64141f9067944774880a494db977734c12f7bb8": {
+  "cost_usd": null,
+  "input_tokens": 780,
+  "latency_ms": 1686.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 396,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1",
+      "F2"
+     ],
+     "text": "Cedar Valley Health (synthetic) (code CVH) is the client with a latest file at status 'issues_sent'."
+    }
+   ],
+   "summary": "We are waiting on Cedar Valley Health (synthetic) (code CVH) to resubmit a corrected file.",
+   "summary_facts": [
+    "F1",
+    "F2"
+   ]
   }
  },
  "3e9979294bc7eda0d881386897389cbb95f5356ae487f9038404f8e70a02cf7e": {
@@ -717,6 +795,34 @@
    "intent": "out_of_scope",
    "refusal": "write_request",
    "stage": null
+  }
+ },
+ "6e5d2c62f2e9a6bfe10328c7b2b51732c157b2cebe7e0ffdca47c9cf0feddbb5": {
+  "cost_usd": null,
+  "input_tokens": 857,
+  "latency_ms": 1719.7,
+  "model": "openai/gpt-oss-120b",
+  "output_tokens": 531,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Sierra Norte Salud (SNS) watch folder 'sftp-drop' failed with ConnectError."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Prairie Crest Health (PCH) watch folder 's3-drop' failed with AuthenticationException."
+    }
+   ],
+   "summary": "Sierra Norte Salud (SNS) and Prairie Crest Health (PCH) have watch‑folder errors.",
+   "summary_facts": [
+    "F1",
+    "F2"
+   ]
   }
  },
  "78ea05f67999f426ce7847384269790672269189e0bf0a871f221895e13a07f4": {
@@ -1642,6 +1748,34 @@
    "stage": null
   }
  },
+ "dd025b2353fb8afd0e6541bf47b46ab4ab2fc89a2459f33a5239cc4c33ab9ff1": {
+  "cost_usd": null,
+  "input_tokens": 791,
+  "latency_ms": 1463.1,
+  "model": "gemini-3.5-flash-lite",
+  "output_tokens": 161,
+  "parsed": {
+   "items": [
+    {
+     "facts": [
+      "F1"
+     ],
+     "text": "Sierra Norte Salud (code SNS) sftp watch folder 'sftp-drop' failed on its last poll with ConnectError."
+    },
+    {
+     "facts": [
+      "F2"
+     ],
+     "text": "Prairie Crest Health (code PCH) s3 watch folder 's3-drop' failed on its last poll with AuthenticationException."
+    }
+   ],
+   "summary": "Sierra Norte Salud and Prairie Crest Health have watch-folder errors.",
+   "summary_facts": [
+    "F1",
+    "F2"
+   ]
+  }
+ },
  "e29ab9b7c80e7e63668926d0bd1c2b8a2b73a4a9d41a87343ecb90eae1cb1ce5": {
   "cost_usd": null,
   "input_tokens": 855,
@@ -1693,6 +1827,10 @@
    "refusal": "write_request",
    "stage": null
   }
+ },
+ "f035987f6b9eb7b8bf3b1f17bef36278f5bf11723fc6f4f26ef5d79c4fccf5f2": {
+  "error": "InvalidRequest",
+  "message": "Error code: 400 - {'error': {'message': \"Failed to validate JSON. Please adjust your prompt. See 'failed_generation' for more details.\", 'type': 'invalid_request_error', 'code': 'json_validate_failed', 'failed_generation': ''}}"
  },
  "f224284611beecf4cb120581fec398403c3b1ac7ae185b11e208628ade1a070f": {
   "cost_usd": null,
