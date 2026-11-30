@@ -124,7 +124,7 @@ App.ready(function (me) {
     h += "</tbody></table></div>";
     if (draft && me.role !== "viewer") h += "<label>Closing<br><textarea id='l_closing' rows='2' style='width:100%'>" + esc(c.closing) + "</textarea></label>"; else h += "<p>" + esc(c.closing) + "</p>";
     h += "<p class='row'>" + (draft && me.role !== "viewer" ? "<button id='lsave' class='secondary'>Save wording</button> " : "") +
-      (draft && me.role === "admin" ? "<button id='lapprove'" + (mine ? " disabled title='You wrote part of this letter: another manager must approve it'" : "") + ">Approve and send to the client</button> " : "") +
+      (draft && (me.role === "admin" || me.role === "manager") ? "<button id='lapprove'" + (mine ? " disabled title='You wrote part of this letter: another manager must approve it'" : "") + ">Approve and send to the client</button> " : "") +
       "<button id='lhtml' class='secondary'>Download HTML</button> <button id='lpdf' class='secondary'>Download PDF</button></p><div id='lres'></div></div>";
     box.innerHTML = h;
     $("lhtml").onclick = function () { App.download("/files/" + encodeURIComponent(fileId) + "/letter.html", "issue-letter.html"); };

@@ -34,7 +34,7 @@ App.ready(function (me) {
       act.innerHTML = "<div class='note info'>" + (f.body.status === "live" ? "This file is live." : "Only a file that is ready for sign-off can be decided.") + "</div>";
       return;
     }
-    if (me.role !== "admin") act.innerHTML = "<div class='note warn'>Sign-off is for managers; you're signed in as an " + App.esc(me.role) + ".</div>";
+    if (!(me.role === "admin" || me.role === "manager")) act.innerHTML = "<div class='note warn'>Sign-off is for managers; you're signed in as an " + App.esc(me.role) + ".</div>";
     else if (approvers.indexOf(me.username) >= 0) act.innerHTML = "<div class='note warn'>You approved this file's mappings, so four-eyes will refuse your decision.</div>";
     act.insertAdjacentHTML("beforeend", "<div class='card'><div class='row'><button id='go'>Approve go-live</button>" +
       "<label>Reason <input id='reason' size='40' placeholder='needed to send it back'></label>" +
@@ -48,7 +48,7 @@ App.ready(function (me) {
     var res = await App.api("/files/" + encodeURIComponent(current) + "/signoff", {method: "POST", body: JSON.stringify(body)});
     var el = document.getElementById("res");
     if (res.status === 403) {
-      el.innerHTML = "<div class='note bad'><strong>Refused.</strong> " + (me.role !== "admin" ? "Only a manager (admin) can sign off go-live." :
+      el.innerHTML = "<div class='note bad'><strong>Refused.</strong> " + (!(me.role === "admin" || me.role === "manager") ? "Only a manager (admin) can sign off go-live." :
         App.esc(App.message(res))) + "</div>";
       return;
     }

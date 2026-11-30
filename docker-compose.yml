@@ -47,6 +47,7 @@ services:
       DEMO_ANALYST_PASSWORD: ${DEMO_ANALYST_PASSWORD:?}
       DEMO_VIEWER_PASSWORD: ${DEMO_VIEWER_PASSWORD:?}
       DEMO_REVIEWER_PASSWORD: ${DEMO_REVIEWER_PASSWORD:?}
+      DEMO_MANAGER_PASSWORD: ${DEMO_MANAGER_PASSWORD:-}
       # the claims walkthrough story (docs/demo-walkthrough.md): ingests real synthetic files
       CLAIMS_FILE_KEYS: &file_keys ${CLAIMS_FILE_KEYS:?set CLAIMS_FILE_KEYS in .env (scripts/demo_up.sh does)}
       CLAIMS_HASH_KEYS: &hash_keys ${CLAIMS_HASH_KEYS:?set CLAIMS_HASH_KEYS in .env}
@@ -84,6 +85,7 @@ services:
       DEMO_ANALYST_PASSWORD: ${DEMO_ANALYST_PASSWORD}
       DEMO_VIEWER_PASSWORD: ${DEMO_VIEWER_PASSWORD}
       DEMO_REVIEWER_PASSWORD: ${DEMO_REVIEWER_PASSWORD}
+      DEMO_MANAGER_PASSWORD: ${DEMO_MANAGER_PASSWORD:-}
     ports:
       - "127.0.0.1:8080:8080"
     read_only: true

@@ -84,7 +84,12 @@ def test_demo_model_is_the_free_alias() -> None:
 
 
 def test_landing_lists_only_guests() -> None:
-    assert {g.username for g in GUESTS} == {"demo-viewer", "demo-analyst", "demo-reviewer"}
+    assert {g.username for g in GUESTS} == {
+        "demo-viewer",
+        "demo-analyst",
+        "demo-reviewer",
+        "demo-manager",
+    }  # ADR 0021; never the admin
     env = {"DEMO_VIEWER_PASSWORD": "viewer-pw-<b>", "DEMO_ADMIN_PASSWORD": "admin-secret-pw"}
     assert [pw for _, pw in guest_logins(env)] == ["viewer-pw-<b>", None, None]
     page = render_landing(UsageCaps(), env, usage={"today": 4, "this_month": 9})

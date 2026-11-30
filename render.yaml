@@ -82,3 +82,5 @@ services:
         sync: false
       - key: DEMO_REVIEWER_PASSWORD
         sync: false
+      - key: DEMO_MANAGER_PASSWORD # optional guest manager (ADR 0021)
+        sync: false
