@@ -63,6 +63,17 @@ def test_seed_requires_password_env_vars(seed_mod: Any) -> None:
     assert seed_mod.read_passwords(PASSWORDS)["demo-viewer"] == "demo-viewer-passphrase"
 
 
+@pytest.mark.parametrize("var", ["DEMO_ADMIN_PASSWORD", "DEMO_MANAGER_PASSWORD"])
+def test_a_weak_password_error_names_the_variable_not_the_value(seed_mod: Any, var: str) -> None:
+    """A too-short secret (the optional manager one included) fails with its variable's name,
+    so the operator knows which secret to fix; the value is never in the message."""
+    short = "shortpw-9"
+    with pytest.raises(seed_mod.SeedError) as err:
+        seed_mod.read_passwords({**PASSWORDS, var: short})
+    assert var in str(err.value) and "at least 12" in str(err.value)
+    assert short not in str(err.value)
+
+
 def test_seed_creates_demo_tenant_and_is_idempotent(seed_mod: Any, session: Session) -> None:
     pw = seed_mod.read_passwords(PASSWORDS)
     first = seed_mod.seed(session, pw)
