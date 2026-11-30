@@ -52,7 +52,10 @@ COPY --chown=app:app scripts/start_runtime.sh scripts/migrate_and_bootstrap.py \
 COPY --chown=app:app products/claims-onboarding/data/dictionary claims/data/dictionary
 COPY --chown=app:app products/claims-onboarding/data/synthetic claims/data/synthetic
 COPY --chown=app:app products/claims-onboarding/data/heldout claims/data/heldout
-COPY --chown=app:app products/claims-onboarding/docs/*-results*.json claims/docs/
+COPY --chown=app:app products/claims-onboarding/data/recurring claims/data/recurring
+COPY --chown=app:app products/claims-onboarding/docs/*-results*.json products/claims-onboarding/docs/prices.json claims/docs/
+# the guardrails results the metrics screen reads (the PII recall table)
+COPY --chown=app:app docs/guardrails-results.md claims/docs/
 ENV PATH=/app/.venv/bin:$PATH \
     CLAIMS_DATA_DIR=/app/claims/data \
     CLAIMS_DOCS_DIR=/app/claims/docs \
