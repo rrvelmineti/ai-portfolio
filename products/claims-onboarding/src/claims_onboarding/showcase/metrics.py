@@ -108,7 +108,10 @@ def _rule_failures(session: Session, scope: TenantScope) -> dict[str, Any]:
 
 
 def _ai(session: Session, scope: TenantScope, files: dict[str, Any]) -> dict[str, Any]:
-    as_of, table = load_prices()
+    try:
+        as_of, table = load_prices()
+    except OSError:  # no price table in this build: calls are counted, nothing is estimated
+        as_of, table = "unavailable", {}
     rows: Sequence[Any] = session.execute(_scoped(
         scope, select(LlmCall.provider, LlmCall.model, LlmCall.operation, LlmCall.status,
                       func.count(),

@@ -27,7 +27,7 @@ def build_showcase_router(auth: Auth) -> APIRouter:
         the repo path of the doc it comes from."""
         try:
             evaluation = [asdict(r) for r in registry.build()]
-        except (FileNotFoundError, KeyError):  # docs not shipped in this image
+        except (OSError, KeyError, ValueError):  # results not shipped in this build
             evaluation = []
         return {"live": live_metrics(session, scope), "evaluation": evaluation}
 

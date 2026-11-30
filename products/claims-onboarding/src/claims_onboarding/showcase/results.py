@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from claims_onboarding.showcase.prices import estimate_usd, load_prices
+from claims_onboarding.synthetic.dictionary import DOCS_DIR
 
 PRODUCT_DOCS = "products/claims-onboarding/docs"
 HEADLINE = "heuristics+retrieval+llm:gemini-35-flash-lite"
@@ -35,7 +36,10 @@ class Result:
 
 
 def repo_root() -> Path:
-    return Path(__file__).resolve().parents[5]
+    """The checkout root. Only meaningful from a source checkout: an installed package (the
+    image) has no repo around it, and reads ``DOCS_DIR`` instead."""
+    parents = Path(__file__).resolve().parents
+    return parents[5] if len(parents) > 5 else Path("/")
 
 
 def _pct(x: float) -> str:
@@ -43,8 +47,8 @@ def _pct(x: float) -> str:
     return f"{text}%"
 
 
-def _load(root: Path, rel: str) -> Any:  # noqa: ANN401 - parsed JSON
-    return json.loads((root / rel).read_text("utf-8"))
+def _load(docs_dir: Path, name: str) -> Any:  # noqa: ANN401 - parsed JSON
+    return json.loads((docs_dir / name).read_text("utf-8"))
 
 
 def pii_recall_rows(markdown: str) -> dict[str, tuple[int, int]]:
@@ -63,17 +67,20 @@ def pii_recall_rows(markdown: str) -> dict[str, tuple[int, int]]:
     return {k: (v[0], v[1]) for k, v in totals.items()}
 
 
-def build(root: Path | None = None) -> list[Result]:
-    """Every result, computed from the committed docs under ``root`` (the repo root)."""
+def build(root: Path | None = None, docs_dir: Path | None = None) -> list[Result]:
+    """Every result, computed from the committed docs. ``docs_dir`` holds the product's
+    results (``DOCS_DIR``: the checkout's, or the image's ``CLAIMS_DOCS_DIR``); the guardrails
+    table is looked for there, then under ``root`` (the checkout)."""
     root = root or repo_root()
-    d = PRODUCT_DOCS
-    mapping, light = _load(root, f"{d}/mapping-results.json"), _load(
-        root, f"{d}/mapping-results-light.json")  # fmt: skip
+    docs_dir = docs_dir or (root / PRODUCT_DOCS if (root / PRODUCT_DOCS).is_dir() else DOCS_DIR)
+    d = PRODUCT_DOCS  # where a reader finds each source in the repository
+    mapping, light = _load(docs_dir, "mapping-results.json"), _load(
+        docs_dir, "mapping-results-light.json")  # fmt: skip
     rules, assistant = (
-        _load(root, f"{d}/rules-results.json"),
-        _load(root, f"{d}/assistant-results.json"),
+        _load(docs_dir, "rules-results.json"),
+        _load(docs_dir, "assistant-results.json"),
     )
-    recurring = _load(root, f"{d}/recurring-results.json")
+    recurring = _load(docs_dir, "recurring-results.json")
     out: list[Result] = []
 
     held = mapping["configs"][HEADLINE]["heldout"]
@@ -102,7 +109,14 @@ def build(root: Path | None = None) -> list[Result]:
                       "held-out columns, default-deny masking",
                       f"{d}/mapping-results.md", "privacy"))  # fmt: skip
 
-    guardrails = root / "docs/guardrails-results.md"  # not shipped in every image
+    guardrails = next(
+        (
+            p
+            for p in (docs_dir / "guardrails-results.md", root / "docs/guardrails-results.md")
+            if p.is_file()
+        ),
+        docs_dir / "guardrails-results.md",
+    )
     recall = pii_recall_rows(guardrails.read_text("utf-8")) if guardrails.is_file() else {}
     for key, label, name, note in (
         ("pii_recall_dev", "PII recall, development set", "dev",
@@ -163,7 +177,7 @@ def build(root: Path | None = None) -> list[Result]:
 
     # Estimated cost at paid rates: the mapping call's tokens per file (mapping-results) at
     # the committed price table, spread over the frozen recurring files' mean row count.
-    as_of, table = load_prices(root / d)
+    as_of, table = load_prices(docs_dir)
     price = table[GEMINI]
     per_file = estimate_usd(price, held["input_tokens_per_file"], held["output_tokens_per_file"])
     rows = [f["rows"] for f in recurring["frozen"]]

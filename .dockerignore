@@ -15,12 +15,15 @@ htmlcov
 .env.*
 !.env.example
 eval
-docs
+docs/*
 infra
 # products: only their sources and pyproject (workspace members uv must resolve)
 products/**/docs
 # ...except the committed results the claims home screen reads
 !products/claims-onboarding/docs/*-results*.json
+!products/claims-onboarding/docs/prices.json
 **/tests
 *.md
 !README.md
+# the metrics screen reads this one table (the PII recall numbers)
+!docs/guardrails-results.md

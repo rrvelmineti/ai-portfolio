@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import re
+import shutil
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -140,3 +142,29 @@ def test_relative_links_in_the_showcase_documents_resolve() -> None:
                 missing.append(f"{doc.relative_to(root)} -> {target}")
     assert missing == []
     assert len(list((root / "docs/implementation-kit").glob("0*.md"))) == 9
+
+
+def test_registry_works_from_only_what_the_image_ships(tmp_path: Path) -> None:
+    """The image has no checkout: the registry must build from the results JSON, the price
+    table and the guardrails table alone (the live smoke walk caught this once)."""
+    root = registry.repo_root()
+    shipped = tmp_path / "claims" / "docs"
+    shipped.mkdir(parents=True)
+    for pattern in ("*-results*.json", "prices.json"):
+        for src in (root / registry.PRODUCT_DOCS).glob(pattern):
+            shutil.copy(src, shipped)
+    shutil.copy(root / "docs/guardrails-results.md", shipped)
+    got = registry.build(root=tmp_path / "no-checkout", docs_dir=shipped)
+    assert {r.key for r in got} == {r.key for r in registry.build()}
+
+
+def test_the_image_ships_what_the_showcase_reads() -> None:
+    """Dockerfile and .dockerignore let through the price table, the guardrails table and the
+    recurring sample files; otherwise /stats and the sample download fail on the host."""
+    root = registry.repo_root()
+    docker = (root / "Dockerfile").read_text("utf-8")
+    ignore = (root / ".dockerignore").read_text("utf-8")
+    for needle in ("docs/prices.json", "docs/guardrails-results.md", "data/recurring"):
+        assert needle in docker, needle
+    assert "!products/claims-onboarding/docs/prices.json" in ignore
+    assert "!docs/guardrails-results.md" in ignore
