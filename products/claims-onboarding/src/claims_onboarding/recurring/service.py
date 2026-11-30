@@ -453,7 +453,7 @@ def accept_exception(
     mappings (four-eyes); without a note when there is a real reason; and when a format
     changed without the manager confirming the client's parse settings. If the mappings
     differ from the version in force, the next version is created."""
-    if not role_allows(actor.role, Role.ADMIN):
+    if not role_allows(actor.role, Role.MANAGER):
         raise PermissionDenied("only a manager (admin) can accept a recurring file")
     file = service._get(session, scope, ClaimsFile, file_id, lock=True)  # noqa: SLF001
     check = get_check(session, scope, file.id)

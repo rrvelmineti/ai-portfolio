@@ -39,11 +39,14 @@ class Role(StrEnum):
     """Tenant roles, highest first. See ``ROLE_RANK`` for the hierarchy."""
 
     ADMIN = "admin"
+    MANAGER = "manager"
     ANALYST = "analyst"
     VIEWER = "viewer"
 
 
-ROLE_RANK: dict[Role, int] = {Role.VIEWER: 1, Role.ANALYST: 2, Role.ADMIN: 3}
+ROLE_RANK: dict[Role, int] = {
+    Role.VIEWER: 1, Role.ANALYST: 2, Role.MANAGER: 3, Role.ADMIN: 4,
+}  # fmt: skip
 
 
 class Base(DeclarativeBase):

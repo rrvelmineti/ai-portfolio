@@ -37,6 +37,9 @@ GUESTS: tuple[Guest, ...] = (
           "Everything a viewer can do, plus approve other people's requests."),
     Guest("demo-reviewer", "analyst", "DEMO_REVIEWER_PASSWORD",
           "A second approver, so you can request with one guest and approve with another."),
+    Guest("demo-manager", "manager", "DEMO_MANAGER_PASSWORD",
+          "Claims onboarding: sign off go-live, approve letters, accept exceptions. "
+          "No user, source or subscriber management."),
 )  # fmt: skip
 
 TENANT = "demo"

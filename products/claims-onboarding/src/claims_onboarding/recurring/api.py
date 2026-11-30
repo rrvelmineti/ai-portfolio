@@ -28,7 +28,7 @@ def build_recurring_router(auth: Auth) -> APIRouter:
     SessionDep = Annotated[Session, Depends(auth.get_session, scope="function")]  # noqa: N806
     ScopeDep = Annotated[TenantScope, Depends(auth.get_tenant_scope)]  # noqa: N806
     Viewer = Annotated[User, Depends(auth.require_role(Role.VIEWER))]  # noqa: N806
-    Manager = Annotated[User, Depends(auth.require_role(Role.ADMIN))]  # noqa: N806
+    Manager = Annotated[User, Depends(auth.require_role(Role.MANAGER))]  # noqa: N806
 
     @router.get("/recurring/exceptions")
     def list_exceptions(_user: Viewer, scope: ScopeDep, session: SessionDep) -> dict[str, Any]:

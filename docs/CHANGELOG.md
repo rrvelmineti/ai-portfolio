@@ -5,6 +5,27 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — Showcase (Spec 1 Phase 9; ADR 0021)
+- **A `manager` role** between analyst and admin (migration `0003`, rank 3; admin is 4). A manager
+  signs off go-live, approves letters and accepts recurring exceptions; creating sources and
+  webhook subscribers moves to admin. `demo-manager` is a public guest in the synthetic tenant
+  (optional `DEMO_MANAGER_PASSWORD`); `demo-admin` stays private. Caps and the nightly reset apply.
+- **Metrics screen** `/ui/metrics` (`GET /stats`, viewer and up): live counts (files, intake to
+  ready, auto-accept rate, exceptions by reason, rule failures, AI calls, latency, cost) beside the
+  evaluation results, each linked to its committed document. Counts only.
+- **Results registry** (`claims_onboarding.showcase.results`): every headline number defined once with its
+  source. `scripts/render_results.py --write` fills the README, case study and demo script; a test
+  fails if they differ from the committed docs.
+- **Price table** `docs/prices.json` and **estimated cost at paid rates** per file and per 1,000 rows,
+  labelled as an estimate next to the free-tier actuals.
+- **Demo story rebuilt on deploy**: adds client 7 (Bluewater Benefits) with a clean file accepted by the
+  system and an exception waiting; **Sample files** card on Intake; `scripts/smoke_story.py` (read-only
+  in the deploy workflow, `--full` in the **Smoke story** workflow).
+- **Daily digest workflow** (`recurring-digest.yml`, disabled until `DIGEST_ENABLED`; Slack via
+  `SLACK_WEBHOOK_URL`), **coverage badge** (CI writes `badges/coverage.json` on main).
+- **Docs:** [implementation kit](implementation-kit/README.md) (nine documents), [case study](case-study.md),
+  [demo script](demo-script.md), a README with architecture diagram, tour and results table.
+
 ### Added — Recurring feeds (Spec 1 Phase 8; ADR 0020)
 - **After go-live, a client's next file is mostly handled by the platform.** A file for a client
   with an approved mapping version is *recurring*: unchanged columns **carry** their approved

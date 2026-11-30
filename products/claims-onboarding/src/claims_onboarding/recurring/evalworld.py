@@ -27,6 +27,7 @@ from typing import Any
 
 from ai_platform_auth import TenantScope, User
 from ai_platform_gateway.errors import ProviderUnavailable
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from claims_onboarding import service
@@ -111,8 +112,13 @@ class World:
     # ------------------------------------------------------------------ intake and review
 
     def client(self, profile: Profile) -> Client:
-        client = service.create_client(self.s, self.scope, self.analyst, code=profile.code,
-                                       name=f"{profile.name} (synthetic)")  # fmt: skip
+        """The client with this code (the demo tenant already has the ten), else a new one."""
+        client = self.s.scalar(
+            self.scope.apply(select(Client), Client).where(Client.code == profile.code)
+        )
+        if client is None:
+            client = service.create_client(self.s, self.scope, self.analyst, code=profile.code,
+                                           name=f"{profile.name} (synthetic)")  # fmt: skip
         client.date_format, client.amount_style = profile.date_format, profile.amount_style
         self.s.flush()
         return client

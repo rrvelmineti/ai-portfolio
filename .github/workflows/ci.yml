@@ -82,6 +82,18 @@ jobs:
       - name: Pytest with coverage
         run: uv run pytest
 
+      # The number the README badge shows: the total from this very run, as JSON.
+      - name: Coverage total (JSON)
+        run: uv run coverage json -o "$RUNNER_TEMP/coverage.json" -q
+
+      - name: Keep the coverage total for the badge job
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v5
+        with:
+          name: coverage-total
+          path: ${{ runner.temp }}/coverage.json
+          retention-days: 1
+
       # Report only (ADR 0006/0007): prints development vs held-out v1 and v2 numbers, never
       # fails the build. The development targets are enforced by the pytest gate above.
       - name: Guardrails held-out report
@@ -89,6 +101,35 @@ jobs:
           uv run python scripts/guardrails_report.py --heldout --heldout-v2 \
             --out "$RUNNER_TEMP/guardrails-results.md" 2>/dev/null \
             | sed -n '/## Held-out and public evaluation/,$p' || true
+
+  # On main only: writes the coverage badge's data to the `badges` branch (never main). The
+  # README badge reads it, so the number shown is the one this run measured.
+  coverage-badge:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v5
+        with:
+          name: coverage-total
+          path: cov
+      - name: Publish badges/coverage.json on the badges branch
+        run: |
+          pct=$(python3 -c "import json; print(round(json.load(open('cov/coverage.json'))['totals']['percent_covered']))")
+          color=red; [ "$pct" -ge 80 ] && color=yellow; [ "$pct" -ge 90 ] && color=brightgreen
+          mkdir badge && cd badge && git init -q
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          printf '{"schemaVersion":1,"label":"coverage","message":"%s%%","color":"%s","commit":"%s"}\n' \
+            "$pct" "$color" "${{ github.sha }}" > coverage.json
+          git checkout -q -b badges
+          git add coverage.json
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com \
+            commit -q -m "coverage ${pct}% at ${{ github.sha }}"
+          git push -q --force origin badges
 
   # Builds the demo image on every PR and on main, and scans it (ADR 0008). Never pushes
   # and never deploys: deployment is deploy.yml, after CI passes on main.

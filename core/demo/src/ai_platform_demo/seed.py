@@ -25,7 +25,13 @@ DEMO_USERS: list[tuple[str, Role, str]] = [
     # A second analyst, so every approval request has at least two people who may decide
     # it (nobody may approve their own request).
     ("demo-reviewer", Role.ANALYST, "DEMO_REVIEWER_PASSWORD"),
+    # A public guest who can make the manager decisions (sign-off, letters, accepting an
+    # exception) but is not an admin: no users, sources or subscribers (ADR 0021).
+    ("demo-manager", Role.MANAGER, "DEMO_MANAGER_PASSWORD"),
 ]
+# Optional so a deployment from before ADR 0021 keeps working: without the secret the user
+# isn't created and the sign-in card lists no manager guest.
+OPTIONAL_PASSWORD_VARS = frozenset({"DEMO_MANAGER_PASSWORD"})
 
 
 class SeedError(RuntimeError):
@@ -33,11 +39,14 @@ class SeedError(RuntimeError):
 
 
 def read_passwords(environ: Mapping[str, str] | None = None) -> dict[str, str]:
-    """Password per demo username, from env vars. Raises if any is missing."""
-    missing = [var for _, _, var in DEMO_USERS if get_env(var, environ) is None]
+    """Password per demo username, from env vars. Raises if a required one is missing;
+    users whose optional variable is unset are left out."""
+    missing = [var for _, _, var in DEMO_USERS
+               if var not in OPTIONAL_PASSWORD_VARS and get_env(var, environ) is None]  # fmt: skip
     if missing:
         raise SeedError("missing env vars: " + ", ".join(missing))
-    return {name: str(get_env(var, environ)) for name, _, var in DEMO_USERS}
+    return {name: str(pw) for name, _, var in DEMO_USERS
+            if (pw := get_env(var, environ)) is not None}  # fmt: skip
 
 
 def seed(
@@ -55,6 +64,8 @@ def seed(
               details={"slug": DEMO_TENANT, "source": "seed_demo"})  # fmt: skip
         actions.append(f"created tenant {DEMO_TENANT}")
     for username, role, _ in DEMO_USERS:
+        if username not in passwords:
+            continue
         user = session.scalar(
             select(User).where(User.tenant_id == tenant.id, User.username == username)
         )

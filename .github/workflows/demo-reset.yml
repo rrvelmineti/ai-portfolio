@@ -42,6 +42,7 @@ jobs:
           DEMO_ANALYST_PASSWORD: ${{ secrets.DEMO_ANALYST_PASSWORD }}
           DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
           DEMO_REVIEWER_PASSWORD: ${{ secrets.DEMO_REVIEWER_PASSWORD }}
+          DEMO_MANAGER_PASSWORD: ${{ secrets.DEMO_MANAGER_PASSWORD }}
         run: uv run --no-dev python scripts/reset_demo.py
 
       # The hosted claims app's walkthrough story (render.yaml): reset_demo reseeds the

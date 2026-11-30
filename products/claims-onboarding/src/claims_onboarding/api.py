@@ -441,7 +441,8 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
     ScopeDep = Annotated[TenantScope, Depends(auth.get_tenant_scope)]  # noqa: N806
     Viewer = Annotated[User, Depends(auth.require_role(Role.VIEWER))]  # noqa: N806
     Analyst = Annotated[User, Depends(auth.require_role(Role.ANALYST))]  # noqa: N806
-    Manager = Annotated[User, Depends(auth.require_role(Role.ADMIN))]  # noqa: N806
+    Manager = Annotated[User, Depends(auth.require_role(Role.MANAGER))]  # noqa: N806
+    Admin = Annotated[User, Depends(auth.require_role(Role.ADMIN))]  # noqa: N806
 
     def detail(session: Session, scope: TenantScope, file_id: uuid.UUID) -> FileDetail:
         file = service.get_file(session, scope, file_id)
@@ -744,7 +745,7 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
 
     @router.post("/clients/{client_id}/sources", response_model=SourceOut,
                  status_code=status.HTTP_201_CREATED)  # fmt: skip
-    def create_source(client_id: uuid.UUID, body: SourceIn, user: Manager, scope: ScopeDep,
+    def create_source(client_id: uuid.UUID, body: SourceIn, user: Admin, scope: ScopeDep,
                       session: SessionDep) -> SourceOut:  # fmt: skip
         """A watch folder for this client (manager only). The host is resolved and refused if
         it isn't public (unless in ALLOWED_SOURCE_HOSTS); credentials are encrypted and never
@@ -773,7 +774,7 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
         return [SourceOut.of(s) for s in watch.list_sources(session, scope, client_id)]
 
     @router.patch("/sources/{source_id}", response_model=SourceOut)
-    def update_source(source_id: uuid.UUID, body: SourcePatch, user: Manager, scope: ScopeDep,
+    def update_source(source_id: uuid.UUID, body: SourcePatch, user: Admin, scope: ScopeDep,
                       session: SessionDep) -> SourceOut:  # fmt: skip
         keys = need_ingestion().file_keys
         changes = body.model_dump(exclude_unset=True, exclude={"credentials"})
@@ -908,7 +909,7 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
                           enabled=sub.enabled, created_at=sub.created_at)  # fmt: skip
 
     @router.post("/webhooks", response_model=WebhookCreated, status_code=status.HTTP_201_CREATED)
-    def create_webhook(body: WebhookIn, user: Manager, scope: ScopeDep,
+    def create_webhook(body: WebhookIn, user: Admin, scope: ScopeDep,
                        session: SessionDep) -> WebhookCreated:  # fmt: skip
         """Subscribe a URL to file events, signed with a secret shown once (manager only)."""
         try:
@@ -927,11 +928,11 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
         return WebhookCreated(**webhook_out(sub).model_dump(), secret=secret)
 
     @router.get("/webhooks", response_model=list[WebhookOut])
-    def list_webhooks(_user: Manager, scope: ScopeDep, session: SessionDep) -> list[WebhookOut]:
+    def list_webhooks(_user: Admin, scope: ScopeDep, session: SessionDep) -> list[WebhookOut]:
         return [webhook_out(s) for s in webhooks.listing(session, scope)]
 
     @router.patch("/webhooks/{sub_id}", response_model=WebhookOut)
-    def update_webhook(sub_id: uuid.UUID, body: WebhookPatch, user: Manager, scope: ScopeDep,
+    def update_webhook(sub_id: uuid.UUID, body: WebhookPatch, user: Admin, scope: ScopeDep,
                        session: SessionDep) -> WebhookOut:  # fmt: skip
         sub = webhooks.update(session, scope, user, sub_id, enabled=body.enabled,
                               subscribed=body.events)  # fmt: skip
@@ -939,7 +940,7 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
         return webhook_out(sub)
 
     @router.post("/webhooks/{sub_id}/test")
-    def test_webhook(sub_id: uuid.UUID, user: Manager, scope: ScopeDep,
+    def test_webhook(sub_id: uuid.UUID, user: Admin, scope: ScopeDep,
                      session: SessionDep) -> dict[str, Any]:  # fmt: skip
         """Send a ``ping`` to the subscriber now and say how it went (a code, never a URL)."""
         need_ingestion()

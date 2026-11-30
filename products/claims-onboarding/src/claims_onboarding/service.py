@@ -468,7 +468,7 @@ def sign_off(
     Four-eyes: anyone who approved a mapping on this file may not decide its sign-off.
     The decision and the resulting status change are both audited.
     """
-    if not role_allows(actor.role, Role.ADMIN):
+    if not role_allows(actor.role, Role.MANAGER):
         raise PermissionDenied("only a manager (admin) can sign off go-live")
     file = _get(session, scope, ClaimsFile, file_id, lock=True)
     current = FileStatus(file.status)

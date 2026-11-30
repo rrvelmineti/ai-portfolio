@@ -234,7 +234,7 @@ def _clean(text: str, what: str) -> str:
 def approve(session: Session, scope: TenantScope, actor: User, file_id: uuid.UUID) -> IssueLetter:
     """A manager approves the letter: it is frozen as HTML and PDF and the file moves to
     ``issues_sent``."""
-    if not role_allows(actor.role, Role.ADMIN):
+    if not role_allows(actor.role, Role.MANAGER):
         raise PermissionDenied("only a manager (admin) can approve an issue letter")
     file = service._get(session, scope, ClaimsFile, file_id, lock=True)  # noqa: SLF001
     letter = get_letter(session, scope, file_id)

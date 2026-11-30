@@ -128,7 +128,11 @@ def _login(c: TestClient, username: str) -> dict[str, str]:
 def test_walkthrough_endpoints(http: TestClient) -> None:
     h = _login(http, "demo-analyst")
     files = http.get("/files", headers=h).json()
-    assert sorted(f["status"] for f in files) == ["issues_sent", "masked", "ready_for_signoff"]
+    statuses = sorted(f["status"] for f in files)
+    # client 2, client 12 and client 5, then client 7's four files (live, accepted, auto-accepted
+    # and the exception that is still waiting)
+    assert statuses.count("issues_sent") == statuses.count("ready_for_signoff") == 1
+    assert statuses.count("accepted") == 2 and statuses.count("live") == 1
     ready = next(f for f in files if f["status"] == "ready_for_signoff")
     one = http.get("/files", params={"client_id": ready["client_id"]}, headers=h).json()
     assert [f["id"] for f in one] == [ready["id"]]
@@ -144,7 +148,7 @@ def test_walkthrough_endpoints(http: TestClient) -> None:
     assert plain[0]["suspicious"] is None
     # home-screen numbers: a live count plus the committed results
     s = http.get("/summary", headers=h).json()
-    assert s["files_processed"] == 3
+    assert s["files_processed"] == 7  # three stories plus client 7's four files
     assert s["mapping"]["heldout_wrong_confident"] == 0
     assert s["rules_agreement"]["matched"] == s["rules_agreement"]["keyed_errors"] == 681
     assert s["privacy"]["pii_columns_unmasked"] == 0
@@ -245,3 +249,44 @@ def test_root_redirects_to_the_home_screen(http: TestClient) -> None:
     r = http.get("/", follow_redirects=False)
     assert r.status_code == 307 and r.headers["location"] == "/ui"
     assert http.get("/").url.path == "/ui"  # followed: the home screen
+
+
+def test_story_has_a_recurring_client_with_a_clean_file_and_an_exception(
+    session: Session, demo: Tenant, ingestion: Ingestion
+) -> None:
+    """Client 7: live with two accepted files, one file auto-accepted, one waiting."""
+    from claims_onboarding.models import RecurringCheck, RecurringOutcome
+    from claims_onboarding.recurring import service as recurring
+
+    seed_story(session, ingestion)
+    scope = TenantScope(demo.id)
+    bwb = session.scalar(select(Client).where(Client.tenant_id == demo.id, Client.code == "BWB"))
+    assert bwb is not None
+    checks = {c.outcome: c for c in session.scalars(
+        select(RecurringCheck).where(RecurringCheck.tenant_id == demo.id,
+                                     RecurringCheck.client_id == bwb.id))}  # fmt: skip
+    assert RecurringOutcome.AUTO_ACCEPTED in checks and RecurringOutcome.EXCEPTION in checks
+    assert [r["kind"] for r in checks[RecurringOutcome.EXCEPTION].reasons] == ["schema_added"]
+    assert len(recurring.exceptions(session, scope)) == 1
+    assert len(recurring.recent_auto_accepted(session, scope, days=7)) == 1
+    # the switch the story needed is put back
+    import os
+
+    assert "RECURRING_AUTO_ACCEPT_TENANTS" not in os.environ or os.environ[
+        "RECURRING_AUTO_ACCEPT_TENANTS"] != "demo"  # fmt: skip
+
+
+def test_live_metrics_count_the_story(session: Session, demo: Tenant, ingestion: Ingestion) -> None:
+    from claims_onboarding.showcase.metrics import live_metrics
+
+    seed_story(session, ingestion)
+    m = live_metrics(session, TenantScope(demo.id))
+    assert m["files"]["processed"] == 7 and m["files"]["rows"] > 0
+    assert m["recurring"]["auto_accepted"] == 1 and m["recurring"]["waiting"] == 1
+    assert m["recurring"]["exceptions_by_reason"] == {"schema_added": 1}
+    assert m["recurring"]["auto_accept_rate"] == pytest.approx(
+        1 / 3
+    )  # week 2 (manager), clean week 4, week 3 waiting
+    assert m["rules"]["failing_rule_results"] > 0  # client 2's file fails rules
+    assert m["time_to_ready"]["files"] >= 3 and m["time_to_ready"]["median_seconds"] is not None
+    assert m["ai"]["calls"] == 0 and m["ai"]["estimated_per_file_usd"] == 0

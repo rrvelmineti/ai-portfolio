@@ -40,6 +40,7 @@ from claims_onboarding.db import migrate as migrate_claims
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.notify.delivery import Notifier
 from claims_onboarding.recurring.api import build_recurring_router
+from claims_onboarding.showcase.api import build_showcase_router
 from claims_onboarding.ui import build_ui_router
 
 PRODUCT = "claims-onboarding"
@@ -127,5 +128,6 @@ def create_app(
     app.include_router(build_router(auth, ingestion, notifier))
     app.include_router(build_assistant_router(auth))
     app.include_router(build_recurring_router(auth))
+    app.include_router(build_showcase_router(auth))
     app.include_router(build_ui_router())
     return app

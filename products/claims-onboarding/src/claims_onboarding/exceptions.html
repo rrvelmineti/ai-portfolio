@@ -18,7 +18,7 @@ looked at.</p>
 </main><script src="/ui/static/app.js"></script><script>
 App.ready(async function (me) {
   var waiting = document.getElementById("waiting"), auto = document.getElementById("auto");
-  var isManager = me && me.role === "admin", want = new URLSearchParams(location.search).get("file");
+  var isManager = me && (me.role === "admin" || me.role === "manager"), want = new URLSearchParams(location.search).get("file");
   var SCREEN = {received: ["/ui/intake", "Intake"], masked: ["/ui/mapping", "Mapping"],
     mapped: ["/ui/mapping", "Mapping"], under_review: ["/ui/rules", "Rules"],
     rules_run: ["/ui/rules", "Rules"]};

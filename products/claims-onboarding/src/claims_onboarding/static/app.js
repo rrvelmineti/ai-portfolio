@@ -5,7 +5,7 @@
   var KEY = "claims_token";
   var STEPS = [["/ui", "Home"], ["/ui/clients", "Clients"], ["/ui/intake", "Intake"],
     ["/ui/privacy", "Privacy report"], ["/ui/mapping", "Mapping"], ["/ui/rules", "Rules"],
-    ["/ui/signoff", "Sign-off"], ["/ui/exceptions", "Exceptions"]];
+    ["/ui/signoff", "Sign-off"], ["/ui/exceptions", "Exceptions"], ["/ui/metrics", "Metrics"]];
   var STATUS = {received: ["Received", ""], masked: ["Masked", "info"], mapped: ["Mapped", "info"],
     under_review: ["Under review", "info"], rules_run: ["Rules run", "info"],
     issues_sent: ["Issues sent", "bad"], ready_for_signoff: ["Ready for sign-off", "warn"],
@@ -13,7 +13,7 @@
     active: ["Live", "ok"], approved: ["Approved", "ok"], suggested: ["Suggested", "info"],
     draft: ["Draft", "warn"], retired: ["Retired", ""], accepted: ["Accepted", "ok"],
     duplicate: ["Duplicate", "warn"]};
-  var ROLES = {admin: "manager", analyst: "analyst", viewer: "viewer"};
+  var ROLES = {admin: "admin", manager: "manager", analyst: "analyst", viewer: "viewer"};
   var me = null, clients = null;
 
   function $(id) { return document.getElementById(id); }
