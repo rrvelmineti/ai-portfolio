@@ -26,6 +26,7 @@ dev = [
     "faker==40.63.0",
     "moto==5.2.6",
     "mypy>=1.13",
+    "playwright>=1.65.2",
     "pre-commit>=4.0",
     "pypdf==7.2.0",
     "pytest>=8.3",

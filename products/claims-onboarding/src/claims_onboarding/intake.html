@@ -111,8 +111,12 @@ App.ready(async function () {
   })();
   $("client").innerHTML = Object.keys(cs).map(function (id) { var x = cs[id];
     return "<option value='" + esc(id) + "'>" + esc(x.code + " · " + x.name.replace(" (synthetic)", "")) + "</option>"; }).join("");
+  // a report that arrives after a newer request (an upload made while the first file's report
+  // was still loading) is dropped, so a slow response can't overwrite what the visitor just did
+  var latest = 0;
   App.filePicker($("pick"), ["masked", "received"], async function (id) {
-    show(await App.api("/files/" + encodeURIComponent(id) + "/intake"));
+    var mine = ++latest, res = await App.api("/files/" + encodeURIComponent(id) + "/intake");
+    if (mine === latest) show(res);
   });
   // "This replaces": the client's files at issues_sent (a letter was approved and sent), newest
   // first and chosen by default; "nothing" for a brand-new file
@@ -129,8 +133,8 @@ App.ready(async function () {
     var f = $("file").files[0]; if (!f) { App.showAlert("Choose a file to upload first."); return; }
     var fd = new FormData(); fd.append("file", f);
     if ($("replaces").value) fd.append("previous_file_id", $("replaces").value);
-    var res = await App.api("/clients/" + $("client").value + "/files", {method: "POST", body: fd});
-    show(res); replacesOptions();
+    var mine = ++latest, res = await App.api("/clients/" + $("client").value + "/files", {method: "POST", body: fd});
+    latest = Math.max(latest, mine) + 1; show(res); replacesOptions();
     if (res.ok && res.body.file_id) { await App.refreshPickers(); $("pick").value = res.body.file_id; history.replaceState(null, "", "?file=" + res.body.file_id); }
   };
   $("reparse").onclick = async function () {

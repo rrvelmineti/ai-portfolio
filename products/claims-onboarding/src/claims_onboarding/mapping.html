@@ -61,6 +61,7 @@ App.ready(function () {
   }
   async function load(id) {
     fileId = id; $("out").innerHTML = "<p class='muted'>Loading…</p>";
+    $("run").disabled = false; $("run").title = "";  // the previous file's state doesn't carry over
     var res = await App.api("/files/" + encodeURIComponent(id) + "/suggestions");
     if (!res.ok) { $("out").innerHTML = "<div class='note info'>No suggestions for this file yet: choose a model and press <strong>Suggest mappings</strong>.</div>"; return; }
     $("run").disabled = res.body.file_status !== "masked";
