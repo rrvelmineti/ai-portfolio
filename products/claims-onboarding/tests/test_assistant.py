@@ -421,6 +421,6 @@ def test_the_clients_page_has_the_assistant_panel_and_only_links_into_the_app(
     html = page.text
     assert 'id="ask-form"' in html and "/assistant/ask" in html
     # answers are escaped, and a link is rendered only if it points at a screen of this app
-    assert "App.esc(a.summary)" in html and "App.esc(i.text)" in html
+    assert "App.esc(App.humanize(a.summary))" in html and "App.esc(App.humanize(i.text))" in html
     assert r"/^\/ui(\/|\?|$)/" in html
     assert "innerHTML = a.summary" not in html

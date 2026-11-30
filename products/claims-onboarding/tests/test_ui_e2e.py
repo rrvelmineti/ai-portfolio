@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import glob
 import os
+import re
 import socket
 import threading
 import time
@@ -187,14 +188,11 @@ class Visitor:
         assert red == [], red
 
     def pick_file(self, selector: str, code: str) -> None:
-        """Choose the file of the client whose code starts the option's label."""
-        value = self.page.evaluate(
-            """([sel, code]) => { const o = [...document.querySelector(sel).options]
-                 .find(o => o.textContent.startsWith(code)); return o ? o.value : null; }""",
-            [selector, code],
-        )
-        assert value, f"no file for {code} in {selector}"
-        self.page.select_option(selector, value)
+        """Choose the file of the client whose code starts the option's label (the options are
+        filled in after the page loads, so wait for it)."""
+        option = self.page.locator(f"{selector} option", has_text=re.compile(rf"^{code} ")).first
+        option.wait_for(state="attached")
+        self.page.select_option(selector, option.get_attribute("value"))
 
     def settle_every_column(self) -> None:
         """Mapping: a column left blank goes to 'unmapped'; every suggestion is ticked."""
@@ -250,8 +248,9 @@ def _story(v: Visitor, p: Page, tmp_path: Path) -> None:  # noqa: PLR0915
     sample = tmp_path / "cvh-corrected.txt"
     dl.value.save_as(str(sample))
     p.click("summary:has-text('Upload a new file')")
-    cvh = p.evaluate("""() => [...document.querySelector('#client').options]
-                          .find(o => o.textContent.startsWith('CVH')).value""")
+    cvh_option = p.locator("#client option", has_text=re.compile(r"^CVH ")).first
+    cvh_option.wait_for(state="attached")  # the client list fills in after the page loads
+    cvh = cvh_option.get_attribute("value")
     p.select_option("#client", cvh)
     p.wait_for_selector("#replaces option:nth-child(2)", state="attached")
     assert "issues sent" in p.eval_on_selector("#replaces", "s => s.selectedOptions[0].textContent")
