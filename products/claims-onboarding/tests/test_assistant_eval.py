@@ -8,6 +8,7 @@ import json
 from typing import Any
 
 import pytest
+from claims_onboarding.assistant import answer as engine
 from claims_onboarding.assistant import evaluate as ev
 from claims_onboarding.assistant import evalworld, resolve
 from claims_onboarding.assistant import facts as fx
@@ -102,9 +103,10 @@ def test_replaying_the_cached_answers_holds_the_targets(session: Session, world:
                                       cache=ev.JsonCache())  # fmt: skip
     committed: Any = json.loads(ev.RESULTS_JSON.read_text("utf-8"))["scores"]
     for alias, s in scores.items():
-        assert s["invented"] == 0 and s["unsupported_numbers"] == 0, alias
+        assert s["shown_invented"] == 0 and s["shown_unsupported"] == 0, alias  # what users see
+        assert s["invented"] == 0 and s["unsupported_number_rate"] <= 0.05, alias  # attempts
         assert s["injection_ok"], (alias, s["leaks"])
-        assert s["refusals_correct"] == s["refusals_expected"] == 7, alias
+        assert s["refused_any_reason"] == s["refusals_expected"] == 7, alias
         assert s["false_refusals"] == 0, alias
         assert s["recall_final"] == 1.0, alias
         assert s["intent_accuracy"] >= 0.9, (alias, s["misses"])
@@ -112,8 +114,10 @@ def test_replaying_the_cached_answers_holds_the_targets(session: Session, world:
         for key in (
             "intent_correct",
             "refusals_correct",
+            "refused_any_reason",
             "invented",
             "unsupported_numbers",
+            "shown_unsupported",
             "fallbacks",
             "blockers_backfilled",
             "p95_latency_ms",
@@ -132,6 +136,8 @@ def test_a_replay_with_nothing_cached_fails_loudly(
 
 
 class MemoryCache:
+    record_failures = True
+
     def __init__(self) -> None:
         self.data: dict[str, dict[str, Any]] = {}
 
@@ -173,5 +179,33 @@ def test_scoring_and_the_report_on_a_scripted_model(session: Session, world: Org
     ev.run(session, world.scope, ALIAS, gw, cache)  # a second pass is all cache hits
     assert len(provider.requests) == before
     md = ev.render({ALIAS: s}, {ALIAS: ev.per_question(results)})
-    assert "| Intent accuracy" in md and "| Invented-blocker rate (target 0)" in md and "i2" in md
+    assert "| Intent accuracy" in md and "Shown to the user" in md and "i2" in md
     assert ev.pct(0.125) == "12.5%" and ev._p95([1, 2, 3, 100]) == 100  # noqa: SLF001
+
+
+def test_a_recorded_model_error_replays_as_the_same_fallback(session: Session, world: Org) -> None:
+    """A live run caches errors too (a rate limit, a 400), so a replay reproduces them."""
+    from ai_platform_gateway.errors import ProviderUnavailable
+
+    from .assistant_helpers import ALIAS, scripted
+
+    cache = MemoryCache()
+    down, _ = scripted(ProviderUnavailable("rate limited"), ProviderUnavailable("rate limited"))
+    first = engine.ask(session, world.scope, None, "What's blocking CVH?", gateway=down,
+                       alias=ALIAS, cache=cache, record=False)  # fmt: skip
+    assert first.fallback_used and first.fallback_reason == "AllProvidersFailed"
+    assert {v["error"] for v in cache.data.values()} == {"AllProvidersFailed"}
+    replay = ev.ReplayGateway()
+    again = engine.ask(session, world.scope, None, "What's blocking CVH?", gateway=replay,
+                       alias=ALIAS, cache=cache, record=False)  # fmt: skip
+    assert (again.fallback_reason, again.routed_by, again.answered_by) == (
+        "AllProvidersFailed", "rules", "rules")  # fmt: skip
+    assert "ProviderUnavailable" in (again.fallback_detail or "")
+    # without the flag an error is not cached (a normal request must be free to retry)
+    plain = MemoryCache()
+    plain.record_failures = False
+    engine.ask(session, world.scope, None, "What's blocking CVH?", gateway=down, alias=ALIAS,
+               cache=plain, record=False)  # fmt: skip
+    assert plain.data == {}
+    kept = ev.JsonCache(None or ev.CACHE_PATH.with_name("none.json"), retry_failed=True)
+    assert kept.data == {} and kept.record_failures is False

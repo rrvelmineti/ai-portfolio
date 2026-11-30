@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from ai_platform_auth import TenantScope, User, audit
+from ai_platform_gateway import GatewayError
 from sqlalchemy.orm import Session
 
 from claims_onboarding.assistant import facts as fx
@@ -42,8 +43,22 @@ MAX_QUESTION = 500
 
 
 class Cache(Protocol):
+    record_failures: bool  # also cache model errors (a live evaluation does, so replays match)
+
     def get(self, key: str) -> dict[str, Any] | None: ...
     def put(self, key: str, value: dict[str, Any]) -> None: ...
+
+
+class CachedFailure(GatewayError):
+    """A model error that was recorded in the cache and is now being replayed."""
+
+    def __init__(self, message: str, original: str) -> None:
+        super().__init__(message)
+        self.original = original  # the class name it had when it happened
+
+
+def failure_name(exc: Exception) -> str:
+    return str(getattr(exc, "original", type(exc).__name__))
 
 
 @dataclass
@@ -125,13 +140,20 @@ def _call(
     ``GatewayError`` for model trouble and ``CallRefused`` for a usage cap."""
     key = _key(alias, system, inputs)
     raw = cache.get(key) if cache is not None else None
+    if raw is not None and "error" in raw:
+        raise CachedFailure(raw.get("message", ""), raw["error"])
     if raw is None:
         start = time.perf_counter()
-        out = gateway.complete(
-            prompt, alias, system=system, response_schema=schema, max_tokens=max_tokens,
-            temperature=0.0, timeout_s=60,
-            metadata={"purpose": purpose, "trusted_instructions": True},
-        )  # fmt: skip
+        try:
+            out = gateway.complete(
+                prompt, alias, system=system, response_schema=schema, max_tokens=max_tokens,
+                temperature=0.0, timeout_s=60,
+                metadata={"purpose": purpose, "trusted_instructions": True},
+            )  # fmt: skip
+        except GatewayError as exc:
+            if cache is not None and getattr(cache, "record_failures", False):
+                cache.put(key, {"error": type(exc).__name__, "message": str(exc)[:300]})
+            raise
         raw = {"parsed": out.parsed.model_dump(mode="json"), "model": out.model,
                "input_tokens": out.input_tokens, "output_tokens": out.output_tokens,
                "latency_ms": round(
@@ -220,8 +242,6 @@ def plain_answer(sheet: FactSheet, answer: Answer) -> Answer:
 
 def _narrate(sheet: FactSheet, question: str, answer: Answer, gateway: Any,  # noqa: ANN401
              alias: str, cache: Cache | None) -> None:  # fmt: skip
-    from ai_platform_gateway import GatewayError
-
     payload = json.dumps(sheet.prompt_payload(), ensure_ascii=False)
     prompt = (
         "Question:\n"
@@ -233,7 +253,7 @@ def _narrate(sheet: FactSheet, question: str, answer: Answer, gateway: Any,  # n
         narration, raw = _call(gateway, alias, prompt, f"{question}\n{payload}", NARRATE_SYSTEM,
                                Narration, "claims_assistant_answer", 2500, cache)  # fmt: skip
     except GatewayError as exc:
-        answer.fallback_used, answer.fallback_reason = True, type(exc).__name__
+        answer.fallback_used, answer.fallback_reason = True, failure_name(exc)
         answer.fallback_detail = str(exc)[:160]
         plain_answer(sheet, answer)
         return
@@ -276,7 +296,7 @@ def ask(
     record: bool = True,
 ) -> Answer:
     """Answer one question for one tenant. ``CallRefused`` (a usage cap) propagates."""
-    from ai_platform_gateway import GatewayError, get_gateway
+    from ai_platform_gateway import get_gateway
 
     question = " ".join(question.split())[:MAX_QUESTION]
     gateway = gateway or get_gateway()
@@ -293,7 +313,7 @@ def ask(
     except GatewayError as exc:
         routing = route.route(question, mention.client.name if mention.client else None)
         answer.routed_by, answer.fallback_used = "rules", True
-        answer.fallback_reason = type(exc).__name__
+        answer.fallback_reason = failure_name(exc)
         answer.fallback_detail = str(exc)[:160]
     answer.raw_route = routing.intent
     hard = route.hard_refusal(question)

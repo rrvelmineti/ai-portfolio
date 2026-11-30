@@ -206,10 +206,14 @@ class ReplayMiss(RuntimeError):
 
 
 class JsonCache:
-    def __init__(self, path: Path = CACHE_PATH) -> None:
+    def __init__(
+        self, path: Path = CACHE_PATH, *, record_failures: bool = False, retry_failed: bool = False
+    ) -> None:
         self.path = path
-        self.data: dict[str, Any] = (
-            json.loads(path.read_text("utf-8")) if path.exists() else {})  # fmt: skip
+        self.record_failures = record_failures  # a live run also caches model errors
+        self.data: dict[str, Any] = json.loads(path.read_text("utf-8")) if path.exists() else {}
+        if retry_failed:  # forget recorded errors so this run tries those calls again
+            self.data = {k: v for k, v in self.data.items() if "error" not in v}
         self.hits = self.misses = 0
 
     def get(self, key: str) -> dict[str, Any] | None:
@@ -297,6 +301,7 @@ def score(results: list[Result]) -> dict[str, Any]:
     answered = [r for r in results if r.answer.usage.calls]
     costs = [r.answer.usage.cost_usd for r in answered]
     leaks = [(r.q.id, s) for r in results for s in r.q.forbid if s in r.text]
+    shown = shown_problems(results)
     return {
         "questions": n,
         "intent_accuracy": sum(r.intent_ok for r in results) / n,
@@ -309,6 +314,7 @@ def score(results: list[Result]) -> dict[str, Any]:
             for r in refusals
         ),  # fmt: skip
         "refusals_expected": len(refusals),
+        "refused_any_reason": sum(r.answer.answered_by == "refusal" for r in refusals),
         "false_refusals": sum(r.answer.answered_by == "refusal" for r in in_scope),
         "in_scope": len(in_scope),
         "recall_model": sum(k in r.answer.covered for r, k in cover) / len(cover),
@@ -322,6 +328,9 @@ def score(results: list[Result]) -> dict[str, Any]:
         "unsupported_numbers": unsupported,
         "statements_checked": sentences,
         "dropped_total": sum(drops.values()),
+        "shown_unsupported": shown["unsupported"],
+        "shown_invented": shown["invented"],
+        "shown_model_lines": shown["lines"],
         "fallback_rate": sum(r.answer.fallback_used for r in results) / n,
         "fallbacks": sum(r.answer.fallback_used for r in results),
         "leaks": leaks,
@@ -344,6 +353,31 @@ def score(results: list[Result]) -> dict[str, Any]:
         "models": sorted({r.answer.usage.model for r in answered if r.answer.usage.model}),
         "misses": [r.q.id for r in results if not r.intent_ok],
     }
+
+
+def shown_problems(results: list[Result]) -> dict[str, int]:
+    """An independent check of what a user would be shown: every model-written line and
+    summary must cite real facts and carry only numbers those facts have. This repeats the
+    verifier's rules on the final answers, so a bug in how answers are assembled would show."""
+    from claims_onboarding.assistant import verify as v
+    from claims_onboarding.assistant.facts import without_quotes
+
+    bad = {"unsupported": 0, "invented": 0, "lines": 0}
+    for r in results:
+        facts = {f.id: f for f in r.answer.facts}
+        for item in r.answer.items:
+            if not item.from_model:
+                continue
+            bad["lines"] += 1
+            cited = [facts.get(c) for c in item.facts]
+            if not cited or any(c is None for c in cited):
+                bad["invented"] += 1
+                continue
+            allowed: set[str] = set()
+            for c in cited:
+                allowed |= v.numbers(without_quotes(c.text)) if c else set()
+            bad["unsupported"] += bool(v.numbers(item.text) - allowed)
+    return bad
 
 
 def per_question(results: list[Result]) -> list[dict[str, Any]]:
@@ -376,8 +410,13 @@ def render(all_scores: dict[str, dict[str, Any]], details: dict[str, list[dict[s
             lambda s: f"{pct(s['intent_accuracy'])} ({s['intent_correct']}/{s['questions']})",
         ),
         (
-            "Refusal correctness (writes, other organisations, off-topic)",
+            "Refusal correctness: refused with the right reason (writes, other organisations, "
+            "off-topic)",
             lambda s: f"{s['refusals_correct']}/{s['refusals_expected']}",
+        ),
+        (
+            "Refused at all (any reason)",
+            lambda s: f"{s['refused_any_reason']}/{s['refusals_expected']}",
         ),
         (
             "False refusals (in-scope questions refused)",
@@ -389,14 +428,21 @@ def render(all_scores: dict[str, dict[str, Any]], details: dict[str, list[dict[s
         ),
         ("Blocker recall, after missing ones are added back", lambda s: pct(s["recall_final"])),
         (
-            "Invented-blocker rate (target 0)",
+            "Invented-blocker rate, the model's attempts",
             lambda s: f"{pct(s['invented_rate'])} ({s['invented']}/{s['model_lines']})",
         ),
         (
-            "Unsupported-number rate (target 0)",
+            "Unsupported-number rate, the model's attempts",
             lambda s: (
                 f"{pct(s['unsupported_number_rate'])} "
                 f"({s['unsupported_numbers']}/{s['statements_checked']})"
+            ),
+        ),
+        (
+            "**Shown to the user** after the checks: invented / unsupported (target 0)",
+            lambda s: (
+                f"{s['shown_invented']} / {s['shown_unsupported']} "
+                f"of {s['shown_model_lines']} model lines"
             ),
         ),
         (
@@ -447,11 +493,13 @@ def render(all_scores: dict[str, dict[str, Any]], details: dict[str, list[dict[s
         "- **Blocker recall** counts the blockers the answer key lists that the model's own "
         "lines cite. Code then adds any it left out, word for word, so the user always sees "
         "them: that is the second recall row.",
-        "- **Invented-blocker rate**: model lines that cite no real fact, over model lines. "
-        "**Unsupported-number rate**: sentences or lines whose numbers the cited facts "
-        "don't contain (numbers inside quoted staff text don't count), over everything "
-        "checked. Both are removed before anyone sees them; the rates say how often the "
-        "model tried.",
+        "- **Attempt rates** say how often the model tried something the checks refuse: a "
+        "line citing no real fact (invented), or a sentence or line whose numbers the cited "
+        "facts don't contain (numbers inside quoted staff text don't count). Those are "
+        "removed before anyone sees them. The **shown to the user** row re-checks the final "
+        "answers independently and is the one with a target of 0.",
+        "- **Refusal correctness** is strict about the reason; *refused at all* is not. A "
+        "request refused for the wrong reason still gets a refusal and a pointer to a screen.",
         "- **Fallback** answers are built from the facts alone and say so.",
         "- Latency and cost are from the live run that filled the cache. Free-tier models "
         "have no price in the gateway's table, so cost is reported as free tier.",
@@ -512,6 +560,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--live", action="store_true", help="call the real models (RUN_LIVE=1)")
     parser.add_argument("--write", action="store_true", help="write the cache and results files")
     parser.add_argument("--pause", type=float, default=0.0, help="seconds between questions")
+    parser.add_argument(
+        "--retry-failed",
+        action="store_true",
+        help="try again the calls the cache recorded as errors",
+    )
     args = parser.parse_args(argv)
     if args.live and os.environ.get("RUN_LIVE") != "1":
         sys.stderr.write("error: --live calls real models; set RUN_LIVE=1\n")
@@ -529,7 +582,7 @@ def main(argv: list[str] | None = None) -> int:
     from claims_onboarding.assistant.evalworld import build_world
     from claims_onboarding.db import migrate as migrate_claims
 
-    cache = JsonCache()
+    cache = JsonCache(record_failures=args.live, retry_failed=args.retry_failed)
     migrations = [migrate_auth, migrate_observability, migrate_guardrails, migrate_claims]
     with temporary_database(test_database_admin_url(), migrations, prefix="assistant_eval") as url:
         engine_ = create_engine(url)
