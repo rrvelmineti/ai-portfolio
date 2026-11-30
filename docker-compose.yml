@@ -119,6 +119,8 @@ services:
       GITHUB_DISPATCH_TOKEN: ${GITHUB_DISPATCH_TOKEN:-}
       HUBSPOT_TOKEN: ${HUBSPOT_TOKEN:-}     # off unless both are set (ADR 0018)
       HUBSPOT_TENANT: ${HUBSPOT_TENANT:-}
+      # recurring files (ADR 0020): a clean one is accepted without a person only for these tenants
+      RECURRING_AUTO_ACCEPT_TENANTS: ${RECURRING_AUTO_ACCEPT_TENANTS:-demo}
     command: ["uvicorn", "--factory", "claims_onboarding.app:create_app", "--host", "0.0.0.0",
               "--port", "8081", "--log-level", "warning", "--no-access-log"]
     ports:

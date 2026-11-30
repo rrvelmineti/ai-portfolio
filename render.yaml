@@ -54,6 +54,9 @@ services:
         value: demo
       - key: DEMO_AI_CAPS
         value: "true"
+      # ---- recurring files (ADR 0020): a clean one is accepted with no person only for these
+      - key: RECURRING_AUTO_ACCEPT_TENANTS
+        value: demo
       # ---- raw uploads: the free plan has no disk, so /tmp (lost on restart; parsed rows
       #      stay, encrypted, in Neon). The hosted raw-file store is still open (ADR 0011).
       - key: CLAIMS_STORAGE

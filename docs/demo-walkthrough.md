@@ -105,6 +105,17 @@ other organisations, or anything off-topic is refused with a pointer to the righ
 is read-only and works for every role including the viewer. If the model is unavailable the
 answer is built from the facts alone and says so.
 
+**Optional: the next weekly file (recurring feeds).** Once HHP is live (step 9), HHP's next file is
+*recurring*: its approved mapping is carried with no model call, and only what changed reaches a
+person. On **Intake** upload `data/recurring/client_05_hhp/week3.csv`. HHP went live on its week-1
+layout and this file has the later layout, so **Exceptions** shows the file with **11 of 16 columns
+carried** and three changed (two renamed, one new); the mapping model is asked about those three
+columns only. An analyst approves the suggestions on **Mapping** and runs the rules, then a manager
+(who approved none of the mappings) accepts it on **Exceptions** with a note. A file with nothing
+changed would be accepted by the system, if the client has two accepted files to compare with, and
+shows under **Recently auto-accepted**; with fewer it waits as *no baseline yet*. Counts and headings
+only, never a value.
+
 Screenshots of each step from an end-to-end run: [`docs/demo-screenshots/`](demo-screenshots/).
 
 To record again, run `scripts/demo_reset.sh` (or `.ps1`) first.

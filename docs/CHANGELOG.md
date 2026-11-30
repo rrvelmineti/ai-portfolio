@@ -5,6 +5,37 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added — Recurring feeds (Spec 1 Phase 8; ADR 0020)
+- **After go-live, a client's next file is mostly handled by the platform.** A file for a client
+  with an approved mapping version is *recurring*: unchanged columns **carry** their approved
+  mapping with no model call (stored with provenance `carried from mapping vN`, approved by the
+  non-login `system:recurring` user, one audit row per file). Only renamed and new columns go to
+  Phase 5 and an analyst (the model is sent just those columns); a changed format is carried
+  but forces an exception that prompts the reviewer to confirm the client's parse settings. If
+  more than 30% of the columns changed it is a re-onboarding with full review.
+- **Drift checks, counts only**: row count, per-field blank share and distinct counts, and the
+  share of failing rules, against the client's last 3 accepted files (at least 2: below that a
+  file is never auto-accepted). Limits are in `recurring/recurring.yaml`.
+- **New final status `accepted`** (only `rules_run -> accepted`, only through the recurring
+  accept path). A clean file is accepted by the system, **default-off per tenant**
+  (`RECURRING_AUTO_ACCEPT_TENANTS`, set to `demo` in the compose and Render demos); anything else
+  is an exception with reasons, accepted by a **manager** (four-eyes: not someone who approved a
+  mapping on that file; a note is required, and a confirmation of the parse settings after a
+  format change).
+- **Exceptions screen** (`/ui/exceptions`) with a "Recently auto-accepted" list; `GET
+  /recurring/exceptions`, `/recurring/auto-accepted`, `/files/{id}/recurring`, `POST
+  /files/{id}/accept`. **Slack**: a `file.exception` event (reason counts and a link only) and a
+  daily `recurring.digest` event (`python -m claims_onboarding.recurring digest`). HubSpot: the
+  deal stays Live; only counts update. Migration 0009 adds `client_mapping_versions`,
+  `recurring_checks` and `file_profiles`; `recurring backfill` gives clients that went live earlier
+  a v1.
+- **Data and results**: eight frozen recurring files for three clients with answer keys
+  (`data/recurring`), and `docs/recurring-results.md`: all 24 planted changes detected, no
+  planted file auto-accepted, 3 of 3 clean files and the near-limit file (rows x1.8) auto-accepted
+  with 0% of columns needing re-review. Small and synthetic, with the limits stated.
+- The assistant's recurring-exceptions intent is a follow-up (it would change the routing prompt
+  and so the ADR 0019 evaluation).
+
 ### Added — "What's blocking client X?" assistant (Spec 1 Phase 7c; ADR 0019)
 - **Ask in plain words on the Clients screen** (and `POST /assistant/ask`): "What's blocking
   CVH?", "Which clients are ready for sign-off?", "Who has letters awaiting approval?",

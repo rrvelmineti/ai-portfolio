@@ -74,7 +74,11 @@ Build order: 1, 2, 3a, **4, 5, 6**, then 3b, 7, 8, 9.
      [results](docs/assistant-results.md)): read-only; code reads the data, the model only
      routes a question to one of five intents and words a checked answer.
 8. **Recurring feeds:** reapply approved mappings and rules to the next file, flag only
-   changes — Not started
+   changes — **Done** ([ADR 0020](../../docs/decisions/0020-claims-recurring-feeds.md),
+   [results](docs/recurring-results.md)): unchanged columns carry their mapping with no model
+   call; schema and data drift become exceptions with reasons; a clean file is accepted by the
+   system where the tenant allows it (`RECURRING_AUTO_ACCEPT_TENANTS`, off by default); a manager
+   accepts the rest. Screen: Exceptions.
 9. **Showcase:** metrics dashboard, implementation kit, demo video, case study — Not started
 
 ## Phase 1: what exists now
