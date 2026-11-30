@@ -128,8 +128,11 @@ replayed by a test.
   per tenant, every check must pass, a baseline of at least two accepted files, an audit row per
   auto-accept, a visible list of them, and a digest. Turning it on is a decision of the tenant,
   not a default.
-- **Plain accepts carry a cost: mapping versions are only ever added.** Rolling a version back
-  means making a new one.
+- **Mapping versions are only ever added.** Rolling a version back means making a new one.
+- **The model call for changed columns happens inside the intake request** (an upload, or a
+  watch-folder poll). It is one small call for the changed columns only, and if it fails or a
+  usage cap refuses it the file is kept, stays masked and gets a `suggestions_unavailable` reason,
+  so nothing is lost; but an upload of a changed file is slower than one of an unchanged file.
 - **System actors in the audit log.** `system:recurring` appears as the approver of carried
   mappings and the accepter of auto-accepted files; it can't log in.
 
