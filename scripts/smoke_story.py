@@ -333,21 +333,38 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
     walk.step("sign-off by the guest manager: live", signoff)
 
     def accept_exception() -> str:
+        """The analyst settles the changed column, the rules run, a manager accepts. It works from
+        the file's own mappings, not from a suggestion run: on the hosted demo the seeded file
+        may have none (the story is seeded with no model, so the new column was never suggested)."""
         item = analyst.call("GET", "/recurring/exceptions")["exceptions"][0]
         fid = item["file_id"]
-        view = analyst.call("GET", f"/files/{fid}/suggestions")
-        decisions = []
-        for col in view["columns"]:
-            mapping = col.get("mapping")  # carried columns are already approved: leave them
-            if mapping is None:
-                decisions.append({"file_column_id": col["file_column_id"], "action": "edit",
-                                  "target": "unmapped"})  # fmt: skip
-            elif mapping.get("status") == "suggested":
-                decisions.append({"file_column_id": col["file_column_id"], "action": "approve"})
-        if decisions:
-            analyst.call("POST", f"/files/{fid}/mapping-decisions",
-                         json_body={"decisions": decisions})  # fmt: skip
-        if view["file_status"] in ("mapped",):
+        detail = analyst.call("GET", f"/files/{fid}")
+        if detail["status"] == "masked":
+            analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "mapped"})
+        by_column: dict[str, list[dict[str, Any]]] = {}
+        for mapping in detail["mappings"]:
+            by_column.setdefault(mapping["file_column_id"], []).append(mapping)
+        settled = 0
+        for col in detail["columns"]:
+            existing = by_column.get(col["id"], [])
+            if any(m["status"] == "approved" for m in existing):  # carried from the version
+                continue
+            pending = [m for m in existing if m["status"] == "suggested"]
+            mapping_id = (
+                pending[0]["id"]
+                if pending
+                else analyst.call(
+                    "POST",
+                    f"/files/{fid}/mappings",
+                    json_body={"file_column_id": col["id"], "target_field": "unmapped"},
+                )["id"]
+            )
+            analyst.call("POST", f"/mappings/{mapping_id}/decision", json_body={"approve": True})
+            settled += 1
+        if not settled:
+            raise Fail("the exception file had no changed column to settle")
+        after = analyst.call("GET", f"/files/{fid}")["status"]
+        if after == "mapped":
             analyst.call("POST", f"/files/{fid}/transitions", json_body={"to": "under_review"})
         analyst.call("POST", f"/files/{fid}/rules/run")
         done = manager.call(
@@ -357,7 +374,7 @@ def full(base: str, walk: Walk, guests: dict[str, str]) -> None:  # noqa: C901, 
         )
         if done["status"] != "accepted":
             raise Fail(f"after accepting, the file is {done['status']}")
-        return "approved by the analyst, accepted by the manager"
+        return f"{settled} changed column settled by the analyst, accepted by the manager"
 
     walk.step("recurring exception: analyst approves, manager accepts", accept_exception)
 
