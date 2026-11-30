@@ -90,6 +90,7 @@ class Answer:
     routed_by: str = "model"  # model | rules
     fallback_used: bool = False
     fallback_reason: str | None = None  # an error class name, or 'nothing_verified'
+    fallback_detail: str | None = None  # the error's message, first 160 characters
     usage: Usage = field(default_factory=Usage)
     drops: list[verify.Drop] = field(default_factory=list)
     checked: int = 0  # sentences and items the verifier looked at
@@ -233,6 +234,7 @@ def _narrate(sheet: FactSheet, question: str, answer: Answer, gateway: Any,  # n
                                Narration, "claims_assistant_answer", 2500, cache)  # fmt: skip
     except GatewayError as exc:
         answer.fallback_used, answer.fallback_reason = True, type(exc).__name__
+        answer.fallback_detail = str(exc)[:160]
         plain_answer(sheet, answer)
         return
     answer.usage.add(raw)
@@ -292,6 +294,7 @@ def ask(
         routing = route.route(question, mention.client.name if mention.client else None)
         answer.routed_by, answer.fallback_used = "rules", True
         answer.fallback_reason = type(exc).__name__
+        answer.fallback_detail = str(exc)[:160]
     answer.raw_route = routing.intent
     hard = route.hard_refusal(question)
     if hard is not None and routing.intent != Intent.OUT_OF_SCOPE:

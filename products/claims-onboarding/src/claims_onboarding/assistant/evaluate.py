@@ -350,6 +350,8 @@ def per_question(results: list[Result]) -> list[dict[str, Any]]:
     return [{"id": r.q.id, "category": r.q.category, "routed": r.raw_intent,
              "intent_ok": r.intent_ok, "answered_by": r.answer.answered_by,
              "refusal": r.answer.refusal, "fallback": r.answer.fallback_reason,
+            "fallback_detail": r.answer.fallback_detail,
+            "dropped_text": [d.text[:140] for d in r.answer.drops],
              "covered": sorted(set(r.q.cover) & set(r.answer.covered)),
              "missed": sorted(set(r.q.cover) - set(r.answer.covered)),
              "dropped": [f"{d.where}:{d.reason}" for d in r.answer.drops],
