@@ -130,13 +130,14 @@ class SuggestionRow(BaseModel):
     candidates: list[tuple[str, float]]
     reason: str
     sources: dict[str, Any]
+    carried_from_version: int | None = None  # a recurring file's column carried, not suggested
     mapping: dict[str, Any] | None
 
 
 class SuggestionsOut(BaseModel):
     file_id: uuid.UUID
     file_status: str
-    run: dict[str, Any]
+    run: dict[str, Any] | None  # None: nothing was suggested (a recurring file's carried columns)
     columns: list[SuggestionRow]
 
 
@@ -501,8 +502,16 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
         ing = need_ingestion()
         data = await file.read(ing.limits.max_bytes + 1)  # one byte over: enough to refuse
         source = UploadSource(file.filename or "", data, user.id)
-        result = pipeline.ingest(session, scope, user, client_id, next(source.fetch()), ing,
-                                 previous_file_id=previous_file_id)  # fmt: skip
+        result = pipeline.ingest(
+            session,
+            scope,
+            user,
+            client_id,
+            next(source.fetch()),
+            ing,
+            previous_file_id=previous_file_id,
+            auto_advance=True,
+        )
         session.commit()
         out = intake_out(session, scope, result.intake)
         if not result.accepted:
@@ -586,6 +595,7 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
                         session: SessionDep) -> SuggestionsOut:  # fmt: skip
         """Approve, reject or edit mappings (all or nothing). Approvals teach retrieval."""
         mapping.decide(session, scope, user, file_id, body.decisions)
+        service.auto_review(session, scope, service.get_file(session, scope, file_id))
         session.commit()
         return SuggestionsOut.model_validate(mapping.view(session, scope, file_id))
 
@@ -594,9 +604,13 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
     @router.post("/files/{file_id}/rules/run")
     def run_rules(file_id: uuid.UUID, user: Analyst, scope: ScopeDep,
                   session: SessionDep) -> dict[str, Any]:  # fmt: skip
-        """Run every active rule (the file moves to rules_run). Says which status comes
-        next: issues_sent if any blocker failed, else ready_for_signoff."""
+        """Run every active rule (the file moves to rules_run). With no blocker failure a
+        non-recurring file then moves to ready_for_signoff by itself (``moved_to``); with
+        one, the issue letter is next (issues_sent when a manager approves it)."""
         summary = rules.run_rules(session, scope, user, file_id, need_ingestion().file_keys)
+        file = service.get_file(session, scope, file_id)
+        moved = service.auto_ready(session, scope, file, blockers=summary["failing_blockers"])
+        summary["moved_to"] = str(FileStatus.READY_FOR_SIGNOFF) if moved else None
         session.commit()
         return summary
 
@@ -720,6 +734,7 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
     def decide_mapping(mapping_id: uuid.UUID, body: DecisionIn, user: Analyst, scope: ScopeDep,
                        session: SessionDep) -> MappingOut:  # fmt: skip
         mapping = service.decide_mapping(session, scope, user, mapping_id, approve=body.approve)
+        service.auto_review(session, scope, service.get_file(session, scope, mapping.file_id))
         session.commit()
         return MappingOut.model_validate(mapping)
 

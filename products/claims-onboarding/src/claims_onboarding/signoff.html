@@ -16,6 +16,7 @@ App.ready(function (me) {
     current = id; act.innerHTML = ""; out.innerHTML = "<p class='muted'>Loading…</p>";
     var f = await App.api("/files/" + encodeURIComponent(id)); if (!f.ok) return App.err(out, f);
     var cs = await App.clientMap(), c = cs[f.body.client_id] || {}, rr = await App.api("/files/" + encodeURIComponent(id) + "/rule-results");
+    if (current !== id) return;  // the visitor picked another file while this one loaded
     var results = rr.ok ? rr.body.by_rule : [], blockers = 0, warnings = 0, failedRows = 0;
     results.forEach(function (r) { if (r.failed_rows) { failedRows += r.failed_rows; if (r.severity === "blocker") blockers++; else warnings++; } });
     var approved = f.body.mappings.filter(function (m) { return m.status === "approved"; }).length;

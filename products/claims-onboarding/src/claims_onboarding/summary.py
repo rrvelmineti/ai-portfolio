@@ -44,6 +44,7 @@ def results_numbers(docs_dir: Path = DOCS_DIR, profile: str = "full") -> dict[st
             "heldout_columns": heldout["columns"],
             "heldout_accuracy_on_suggested": heldout["accuracy_on_suggested"],
             "heldout_wrong_confident": heldout["wrong_confident"],
+            "heldout_abstain_rate": heldout.get("abstain_rate"),  # left for a person
         }
         if numbers := report.get("privacy_numbers"):
             out["privacy"] = {

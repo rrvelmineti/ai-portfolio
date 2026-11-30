@@ -19,6 +19,7 @@ from decimal import Decimal
 from typing import Any, Literal
 
 from ai_platform_auth import Conflict, NotFound, TenantScope, User, audit
+from ai_platform_gateway import CallRefused, GatewayError
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
@@ -115,6 +116,17 @@ def run(
     file = service.get_file(session, scope, file_id)
     if file.status != FileStatus.MASKED:
         raise Conflict(f"suggestions are made for a masked file (this one is {file.status})")
+    if only_columns is None:  # a recurring file: only what changed (the rest is carried)
+        from claims_onboarding.recurring import service as recurring  # noqa: PLC0415
+
+        check = recurring.get_check(session, scope, file.id)
+        if check is not None:
+            only_columns = recurring.changed_positions(check)
+            if not only_columns:
+                raise Conflict(
+                    "every column of this file is already settled: carried from the "
+                    "approved mapping, or left out of the standard layout"
+                )
     context = build_model_context(session, scope, file.id)
     positions = list(range(len(context["headers"])))
     if only_columns is not None:  # recurring files (Phase 8): only the renamed and new columns
@@ -256,7 +268,17 @@ def _sync_examples(session: Session, scope: TenantScope, file: ClaimsFile,
         session.flush()
         return
     emb = embedder or get_embedder()
-    vectors = emb.embed([texts[positions[m.file_column_id]] for m in new], "query")
+    try:
+        vectors = emb.embed([texts[positions[m.file_column_id]] for m in new], "query")
+    except (GatewayError, CallRefused) as exc:
+        # Learning from an approval is an optimisation: a rate-limited or capped embedding
+        # provider must not fail the approval itself. The decision stands; the example is
+        # simply not stored, and the audit log says so.
+        audit(session, "claims.mapping.learning_skipped", tenant_id=scope.tenant_id,
+              resource_type="claims_file", resource_id=str(file.id),
+              details={"mappings": len(new), "error": type(exc).__name__})  # fmt: skip
+        session.flush()
+        return
     for m, v in zip(new, vectors, strict=True):
         exists = session.scalar(scope.apply(select(MappingExample.id), MappingExample)
                                 .where(MappingExample.mapping_id == m.id))  # fmt: skip
@@ -275,8 +297,14 @@ def view(session: Session, scope: TenantScope, file_id: uuid.UUID) -> dict[str, 
     """One row per column: the latest run's outcome (decision, confidence, candidates,
     reason) next to the column's current mapping. Values never appear."""
     file = service.get_file(session, scope, file_id)
-    record = latest_run(session, scope, file.id)
-    by_position = {s["column"]: s for s in record.result.get("suggestions", [])}
+    record = session.scalar(scope.apply(select(MappingRun), MappingRun)
+                            .where(MappingRun.file_id == file.id)
+                            .order_by(MappingRun.created_at.desc()).limit(1))  # fmt: skip
+    has_mappings = session.scalar(scope.apply(select(ColumnMapping.id), ColumnMapping)
+                                  .where(ColumnMapping.file_id == file.id).limit(1))  # fmt: skip
+    if record is None and has_mappings is None:
+        raise NotFound("no suggestions have been made for this file yet")
+    by_position = {s["column"]: s for s in record.result.get("suggestions", [])} if record else {}
     mappings = session.scalars(scope.apply(select(ColumnMapping), ColumnMapping)
                                .where(ColumnMapping.file_id == file.id)
                                .order_by(ColumnMapping.created_at)).all()  # fmt: skip
@@ -295,20 +323,20 @@ def view(session: Session, scope: TenantScope, file_id: uuid.UUID) -> dict[str, 
             "decision": s.get("decision", "abstain"), "target": s.get("target"),
             "confidence": s.get("confidence", 0.0), "candidates": s.get("candidates", []),
             "reason": s.get("reason", ""), "sources": s.get("sources", {}),
+            "carried_from_version": (cm.sources or {}).get("carried_from_version") if cm else None,
             "mapping": None if cm is None else {
                 "id": cm.id, "target_field": cm.target_field, "status": cm.status,
                 "confidence": None if cm.confidence is None else float(cm.confidence),
                 "model": cm.model, "decided_at": cm.decided_at,
             },
         })  # fmt: skip
-    llm = record.result.get("llm") or {}
-    return {
-        "file_id": file.id, "file_status": file.status,
-        "run": {"id": record.id, "config": record.config, "model": record.model,
-                "created_at": record.created_at, "input_tokens": record.input_tokens,
-                "output_tokens": record.output_tokens,
-                "latency_ms": None if record.latency_ms is None else float(record.latency_ms),
-                "model_error": llm.get("error"), "cached": record.input_tokens == 0 and bool(llm),
-                "withheld": llm.get("withheld", [])},
-        "columns": rows,
+    llm = (record.result.get("llm") or {}) if record else {}
+    run = None if record is None else {
+        "id": record.id, "config": record.config, "model": record.model,
+        "created_at": record.created_at, "input_tokens": record.input_tokens,
+        "output_tokens": record.output_tokens,
+        "latency_ms": None if record.latency_ms is None else float(record.latency_ms),
+        "model_error": llm.get("error"), "cached": record.input_tokens == 0 and bool(llm),
+        "withheld": llm.get("withheld", []),
     }  # fmt: skip
+    return {"file_id": file.id, "file_status": file.status, "run": run, "columns": rows}

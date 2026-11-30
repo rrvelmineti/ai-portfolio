@@ -311,10 +311,7 @@ def test_http_suggest_view_and_bulk_decide(http: TestClient, org_a: Org, org_b: 
         files={"file": ("week1.csv", (SYNTHETIC_DIR / entry["path"]).read_bytes())},
     )
     fid = up.json()["file_id"]
-    assert (
-        http.post(f"/files/{fid}/transitions", headers=analyst, json={"to": "masked"}).status_code
-        == 200
-    )
+    assert http.get(f"/files/{fid}", headers=analyst).json()["status"] == "masked"  # by upload
     url = f"/files/{fid}/suggestions"
     assert http.post(url, headers=viewer, json={}).status_code == 403
     assert http.post(url, headers=other, json={}).status_code == 404
@@ -338,3 +335,40 @@ def test_http_suggest_view_and_bulk_decide(http: TestClient, org_a: Org, org_b: 
     page = http.get("/ui/mapping")
     assert page.status_code == 200 and "Column mapping" in page.text
     assert "default-src 'none'" in page.headers["content-security-policy"]
+
+
+def test_a_rate_limited_embedder_does_not_fail_an_approval(
+    http: TestClient, org_a: Org, session: Session
+) -> None:
+    """Approvals teach retrieval, but that is an optimisation: when the embedding provider is
+    rate limited (a free tier's 429) the approval must still go through, and the audit log says
+    the learning was skipped. The live browser walk hit this as an HTTP 500."""
+    from ai_platform_auth.models import AuditLog
+    from ai_platform_gateway.errors import RateLimited
+
+    class Throttled(FakeEmbedder):
+        def embed(self, texts: Any, kind: Any) -> list[list[float]]:  # noqa: ANN401
+            raise RateLimited("429")
+
+    analyst = _login(http, org_a, org_a.analyst)
+    entry = ENTRIES[(7, 1)]
+    cid = http.post("/clients", headers=analyst, json={"code": "HP-R", "name": "R"}).json()["id"]
+    data = (SYNTHETIC_DIR / entry["path"]).read_bytes()
+    up = http.post(f"/clients/{cid}/files", headers=analyst, files={"file": ("week1.csv", data)})
+    fid = up.json()["file_id"]
+    made = http.post(f"/files/{fid}/suggestions", headers=analyst, json={"signals": ["heuristics"]})
+    assert made.status_code == 201, made.text
+    pending = [c for c in made.json()["columns"]
+               if c["mapping"] and c["mapping"]["status"] == "suggested"]  # fmt: skip
+    assert pending
+    set_embedder(Throttled())  # from here on every embedding call is rate limited
+    decisions = [{"file_column_id": c["file_column_id"], "action": "approve"} for c in pending]
+    bulk = http.post(f"/files/{fid}/mapping-decisions", headers=analyst,
+                     json={"decisions": decisions})  # fmt: skip
+    assert bulk.status_code == 200, bulk.text  # was an HTTP 500
+    wanted = {c["file_column_id"] for c in pending}
+    assert all(c["mapping"]["status"] == "approved" for c in bulk.json()["columns"]
+               if c["file_column_id"] in wanted)  # fmt: skip
+    skipped = session.scalar(select(AuditLog.id).where(
+        AuditLog.action == "claims.mapping.learning_skipped"))  # fmt: skip
+    assert skipped is not None

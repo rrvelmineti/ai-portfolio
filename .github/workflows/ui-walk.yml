@@ -1,0 +1,116 @@
+# The browser walk on the live demo, after every successful deploy (and on request).
+#
+# A real browser clicks the whole visitor story (products/claims-onboarding/tests/test_ui_e2e.py):
+# upload with "this replaces", privacy, mapping, rules and the comparison, a letter drafted,
+# edited and approved, sign-off, an exception finished and accepted, and every screen at 375px.
+#
+# It signs in as dedicated users (smoke-analyst, smoke-reviewer, smoke-manager) that exist only for
+# the run: fresh random passwords, created with the owner role, not on the sign-in card, so the
+# guests' daily AI caps are untouched. Afterwards, whatever happened, the demo is reset and the
+# story reseeded (the reset also deletes those users). A failure never rolls a deploy back: it
+# opens a GitHub issue with the log link and the screenshot is kept as an artifact.
+#
+# Runs only when DEPLOY_ENABLED is "true". Needs the secrets deploy.yml already uses.
+name: UI walk
+
+on:
+  workflow_run:
+    workflows: [Deploy demo]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write   # to open an issue when the walk fails
+
+concurrency:
+  group: demo-database   # never overlaps a deploy or the nightly reset
+  cancel-in-progress: false
+
+jobs:
+  walk:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies and Chromium
+        run: |
+          uv python install
+          uv sync --locked --no-default-groups --group dev
+          uv run playwright install --with-deps chromium
+
+      - name: Make this run's users (fresh passwords, owner role)
+        run: |
+          for who in ANALYST REVIEWER MANAGER; do
+            pw=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+            echo "::add-mask::$pw"
+            echo "SMOKE_${who}_PASSWORD=$pw" >> "$GITHUB_ENV"
+          done
+          # the next step reads them from the environment the lines above just wrote
+        shell: bash
+
+      - name: Create the smoke users
+        run: uv run python scripts/smoke_users.py
+
+      - name: Walk the story in a browser
+        env:
+          E2E_BASE_URL: ${{ vars.DEMO_BASE_URL }}
+          E2E_ANALYST: demo/smoke-analyst
+          E2E_ANALYST_PASSWORD: ${{ env.SMOKE_ANALYST_PASSWORD }}
+          E2E_MANAGER: demo/smoke-manager
+          E2E_MANAGER_PASSWORD: ${{ env.SMOKE_MANAGER_PASSWORD }}
+          E2E_ARTIFACTS: ${{ runner.temp }}/e2e
+          E2E_REQUIRE: "1"
+        run: >-
+          uv run pytest --no-cov -p no:cacheprovider -s
+          products/claims-onboarding/tests/test_ui_e2e.py
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: ui-walk-screenshots
+          path: ${{ runner.temp }}/e2e
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # Whatever happened, put the demo back (this also deletes the smoke users).
+      - name: Reset the demo and reseed the story (owner role)
+        if: always()
+        env:
+          OWNER_DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+          DEMO_ANALYST_PASSWORD: ${{ secrets.DEMO_ANALYST_PASSWORD }}
+          DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
+          DEMO_REVIEWER_PASSWORD: ${{ secrets.DEMO_REVIEWER_PASSWORD }}
+          DEMO_MANAGER_PASSWORD: ${{ secrets.DEMO_MANAGER_PASSWORD }}
+          CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
+          CLAIMS_HASH_KEYS: ${{ secrets.CLAIMS_HASH_KEYS }}
+          CLAIMS_STORAGE: local
+          CLAIMS_STORAGE_DIR: ${{ runner.temp }}/claims-store
+          CLAIMS_FREE_TEXT: mask
+        run: |
+          uv run python scripts/reset_demo.py
+          uv run python scripts/seed_walkthrough.py --reset
+
+      - name: Open an issue when the walk failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "UI walk failed on the live demo (${SHA:0:7})" \
+            --body "The browser walk of the visitor story failed after a deploy of \`${SHA:0:7}\`. The demo was reset and reseeded and nothing was rolled back. Log and screenshots: $RUN_URL"

@@ -77,7 +77,10 @@ def _new_file(
 
 
 def _move(client: TestClient, headers: dict[str, str], file_id: str, *targets: str) -> None:
+    """Move step by step; a step the app already took by itself (masking at upload) is skipped."""
     for target in targets:
+        if client.get(f"/files/{file_id}", headers=headers).json()["status"] == target:
+            continue
         r = client.post(f"/files/{file_id}/transitions", headers=headers, json={"to": target})
         assert r.status_code == 200, r.text
         assert r.json()["status"] == target
@@ -242,7 +245,7 @@ def test_status_errors_are_409_and_send_back_needs_a_reason(client: TestClient, 
     analyst = h(client, org_a, org_a.analyst)
     fid = _new_file(client, analyst)["id"]
     skip = client.post(f"/files/{fid}/transitions", headers=analyst, json={"to": "rules_run"})
-    assert skip.status_code == 409 and "from received to rules_run" in skip.json()["detail"]
+    assert skip.status_code == 409 and "from masked to rules_run" in skip.json()["detail"]
     live = client.post(f"/files/{fid}/transitions", headers=analyst, json={"to": "live"})
     assert live.status_code == 409 and "sign-off" in live.json()["detail"]
     bogus = client.post(f"/files/{fid}/transitions", headers=analyst, json={"to": "approved"})
@@ -294,7 +297,9 @@ def test_other_tenants_get_404_over_http(client: TestClient, org_a: Org, org_b: 
         client.post(f"/files/{fid}/signoff", headers=b_manager, json={"approve": True}),
     ]
     assert [r.status_code for r in attempts] == [404] * len(attempts)
-    assert client.get(f"/files/{fid}", headers=a_analyst).json()["status"] == "received"
+    # untouched by the other tenant's attempts: masked by the upload itself (the privacy report
+    # exists), not moved on
+    assert client.get(f"/files/{fid}", headers=a_analyst).json()["status"] == "masked"
 
 
 def test_each_write_has_one_claims_audit_row(

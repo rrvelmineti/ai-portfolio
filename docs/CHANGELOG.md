@@ -5,6 +5,30 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed and added: a visitor can finish the story (ADR 0022)
+- **Automatic, audited status moves** by a non-login `system:workflow` user: `received -> masked`
+  when intake made the privacy report, `masked`/`mapped -> under_review` when every column has a
+  decision, `rules_run -> ready_for_signoff` with no blocker failure (not for recurring files). A
+  masked file with no mappings can be re-parsed. Letter, sign-off and accept gates unchanged.
+- **Upload "This replaces"** (defaults to the client's latest `issues_sent` file) so the
+  resubmission comparison works from the screen.
+- **Recurring exceptions can be finished from their screen**: suggestions only for changed
+  columns, carried columns shown as carried, a three-step path with Suggest and Run rules, plain
+  wording when the model is unavailable, and "13 carried, 1 changed, 3 not in the standard layout".
+- **Letters** accept weekday, month and relative-deadline wording ("by Friday"); explicit dates
+  and other personal data are still blocked.
+- **Errors are never silent** on any screen; file dropdowns refresh after each action; stale
+  responses no longer overwrite newer ones (Intake, Mapping, Rules, Sign-off); an approval no
+  longer fails with a 500 when the embedding provider is rate limited.
+- **Screens**: signed-out Home shows the pitch and results (public `/ui/summary`), "on suggestions;
+  X% left for a person", Exceptions and Metrics cards; sign-in card wording and walkthrough link;
+  Clients shows each client's newest file; assistant shows human status labels and every blocker;
+  readable rule wording; Metrics hides a meaningless 0.0 s and says "top 5 of N"; nothing runs off
+  a 375px screen.
+- **A browser test** (Playwright) clicks the whole visitor story in CI and, via `ui-walk.yml`,
+  on the live demo after every deploy with dedicated smoke users; a failure opens an issue and
+  never rolls back.
+
 ### Added — Showcase (Spec 1 Phase 9; ADR 0021)
 - **A `manager` role** between analyst and admin (migration `0003`, rank 3; admin is 4). A manager
   signs off go-live, approves letters and accepts recurring exceptions; creating sources and

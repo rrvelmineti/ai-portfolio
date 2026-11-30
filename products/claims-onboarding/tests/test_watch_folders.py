@@ -73,7 +73,7 @@ def test_a_pulled_file_goes_through_intake_once_and_is_moved(
     intake = session.scalars(select(Intake).where(Intake.tenant_id == org_a.tenant.id)).one()
     assert (intake.source, intake.status, intake.filename) == ("sftp", "accepted", "week1.csv")
     file = session.scalars(select(ClaimsFile).where(ClaimsFile.tenant_id == org_a.tenant.id)).one()
-    assert (file.status, file.row_count, file.intake_id) == ("received", 5, intake.id)
+    assert (file.status, file.row_count, file.intake_id) == ("masked", 5, intake.id)
     poller = watch.poller_user(session, org_a.tenant.id)
     assert intake.received_by == poller.id and poller.is_active is False
     assert not (inbox(server) / "week1.csv").exists()

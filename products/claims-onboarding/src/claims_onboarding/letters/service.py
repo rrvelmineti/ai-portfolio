@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import copy
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -49,13 +50,52 @@ class PiiFound(Conflict):
                          f"({', '.join(kinds)}): remove it before approving")  # fmt: skip
 
 
+_WEEKDAYS = (
+    "monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|"
+    "thurs|fri|sat|sun"
+)
+_MONTHS = (
+    "january|february|march|april|may|june|july|august|september|october|november|"
+    "december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec"
+)
+_NUMBER_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|couple|few|several"
+_RELATIVE = (
+    "today|tomorrow|yesterday|tonight|now|this|next|last|coming|following|previous|week|"
+    "weeks|weekend|month|months|year|years|day|days|hour|hours|business|working|"
+    "calendar|end|of|the|by|within|in|before|after|on|a|an|morning|afternoon|evening|"
+    "noon|midnight|early|late|mid|close|cob|eod|eow"
+)
+_BENIGN_WORD = re.compile(rf"^(?:{_WEEKDAYS}|{_MONTHS}|{_NUMBER_WORDS}|{_RELATIVE})$")
+# a duration such as "5 business days" or "2 weeks": digits are fine there, a date is not
+_DURATION = re.compile(
+    r"\b\d{1,2}(?:\s+(?:business|working|calendar))?\s+(?:hours?|days?|weeks?|months?)\b"
+)
+
+
+def benign_time_phrase(phrase: str) -> bool:
+    """True for wording about *when* that isn't a date: weekday and month names, relative
+    deadlines ("by Friday", "next week", "within 5 business days"). Anything with an explicit
+    date in it (a month with a day, 3/4/2026, 2026-05-17, an ordinal like 3rd) is not."""
+    text = _DURATION.sub(" ", phrase.lower())
+    words = re.findall(r"[a-z]+|\d+(?:st|nd|rd|th)?|\S", text)
+    return all(_BENIGN_WORD.match(w) for w in words if w.strip(" ,.;:-"))
+
+
 def pii_findings(text: str) -> list[str]:
     """The kinds of personal information the detector finds in ``text`` (HIPAA Safe Harbor
-    entities included), as sorted entity names."""
+    entities included), as sorted entity names. A date-and-time hit that is only a weekday,
+    a month name or a relative deadline is not personal data: an analyst has to be able to
+    write "please send the corrected file by Friday"."""
     from ai_platform_guardrails.pii.engine import detect
     from ai_platform_guardrails.pii.masking import get_config
 
-    return sorted({d.entity for d in detect(text, get_config(), safe_harbor=True)})
+    return sorted(
+        {
+            d.entity
+            for d in detect(text, get_config(), safe_harbor=True)
+            if not (d.entity == "DATE_TIME" and benign_time_phrase(text[d.start : d.end]))
+        }
+    )
 
 
 # Entity kinds the detector finds by *guessing from words* (names, places, dates, groups). A

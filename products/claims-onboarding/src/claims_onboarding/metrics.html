@@ -37,7 +37,8 @@ App.ready(async function () {
   live.innerHTML =
     "<div class='grid'>" +
     stat("Files processed", F.processed, num(F.rows) + " rows") +
-    stat("Intake to ready", dur(T.median_seconds), "median; p90 " + dur(T.p90_seconds) + " over " + T.files + " files") +
+    (T.median_seconds != null && T.median_seconds >= 60 ? stat("Intake to ready", dur(T.median_seconds), "median; p90 " + dur(T.p90_seconds) + " over " + T.files + " files") :
+      stat("Intake to ready", "n/a", T.files ? "seeded files finish in seconds, so the time isn't meaningful here" : "no file has reached ready yet")) +
     stat("Auto-accept rate", pct(R.auto_accept_rate), R.auto_accepted + " of " + R.files + " recurring files") +
     stat("Waiting for a person", R.waiting, "recurring exceptions") +
     stat("AI calls", A.calls, A.errors + " failed") +
@@ -46,7 +47,7 @@ App.ready(async function () {
     "<h3>Files by status</h3>" + kv(F.by_status) +
     "<h3>Recurring exceptions by reason</h3>" + kv(R.exceptions_by_reason) +
     "<h3>Rule failures</h3><p>" + U.failing_rule_results + " failing rule results (" + esc(Object.keys(U.by_severity).map(function (s) { return U.by_severity[s] + " " + s; }).join(", ") || "none") + ").</p>" +
-    (U.top_rules.length ? "<div class='scroll'><table><thead><tr><th>Rule</th><th>Field</th><th>Files</th><th>Failed rows</th></tr></thead><tbody>" +
+    (U.top_rules.length ? (U.failing_rule_results > U.top_rules.length ? "<p class='muted'>Top " + U.top_rules.length + " of " + U.failing_rule_results + " failing rules, most files first.</p>" : "") + "<div class='scroll'><table><thead><tr><th>Rule</th><th>Field</th><th>Files</th><th>Failed rows</th></tr></thead><tbody>" +
       U.top_rules.map(function (x) { return "<tr><td><code>" + esc(x.rule) + "</code></td><td>" + esc(x.field) + "</td><td>" + x.files + "</td><td>" + x.failed_rows + "</td></tr>"; }).join("") + "</tbody></table></div>" : "") +
     "<h3>AI cost</h3><div class='grid'>" +
     stat("Actual cost", A.actual_cost_usd ? usd(A.actual_cost_usd) : "no price recorded", "free tiers") +
