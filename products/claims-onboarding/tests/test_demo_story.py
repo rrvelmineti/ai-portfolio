@@ -183,7 +183,11 @@ def test_every_screen_and_its_assets(http: TestClient) -> None:
 def test_home_labels_the_numbers_honestly(http: TestClient) -> None:
     page = http.get("/ui").text
     assert page.index("Wrong-confident suggestions") < page.index("Mapping accuracy")
-    assert "Mapping accuracy (synthetic held-out clients)" in page
+    assert "Mapping accuracy on the suggestions it makes (synthetic held-out clients" in page
+    assert "left for a person" in page  # the 100% is on suggestions; the rest goes to a person
+    # a signed-out visitor sees the pitch and the results, not a loading state
+    assert "After go-live, each weekly file reuses the approved mapping" in page
+    assert 'href="/ui/exceptions"' in page and 'href="/ui/metrics"' in page
     assert "Synthetic data; see results docs for method and caveats." in page
 
 

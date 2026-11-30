@@ -13,6 +13,7 @@
     active: ["Live", "ok"], approved: ["Approved", "ok"], suggested: ["Suggested", "info"],
     draft: ["Draft", "warn"], retired: ["Retired", ""], accepted: ["Accepted", "ok"],
     duplicate: ["Duplicate", "warn"]};
+  var WALKTHROUGH = "https://github.com/rrvelmineti/ai-portfolio/blob/main/docs/demo-walkthrough.md";
   var ROLES = {admin: "admin", manager: "manager", analyst: "analyst", viewer: "viewer"};
   var me = null, clients = null;
 
@@ -28,7 +29,12 @@
     opts.headers = Object.assign(h, opts.headers || {});
     var r = await fetch(path, opts), b = await r.json().catch(function () { return {}; });
     if (r.status === 401) { setToken(null); }
-    return {ok: r.ok, status: r.status, body: b};
+    var res = {ok: r.ok, status: r.status, body: b}, method = String(opts.method || "GET").toUpperCase();
+    if (method !== "GET") {  // every action: a failure is shown wherever the page puts (or forgets) it
+      if (r.ok) { clearAlert(); refreshPickersSoon(); }
+      else if (r.status !== 401 && !opts.quiet) showAlert(message(res));
+    }
+    return res;
   }
   // Download a file the API protects with the sign-in token (a plain link can't send it).
   async function download(path, filename) {
@@ -65,12 +71,75 @@
     if (me) $("app-switch").onclick = function () { setToken(null); me = null; location.reload(); };
   }
 
+
+  /* A failed action is always visible: one alert at the top of the page, cleared by the next
+     action that works. Pages may also show the message next to the button. */
+  function showAlert(text) {
+    var main = document.querySelector("main"); if (!main) return;
+    var el = $("app-alert");
+    if (!el) {
+      el = document.createElement("div"); el.id = "app-alert"; el.className = "note bad"; el.setAttribute("role", "alert");
+      main.insertBefore(el, main.firstChild);
+    }
+    el.innerHTML = "<strong>That didn't work.</strong> " + esc(text) + " <button type='button' class='secondary' id='app-alert-x'>Dismiss</button>";
+    $("app-alert-x").onclick = clearAlert;
+    el.scrollIntoView({block: "nearest"});
+  }
+  function clearAlert() { var el = $("app-alert"); if (el) el.remove(); }
+
+  /* Plain wording for a rule's stored text (the stored rule is unchanged). */
+  var RULE_WORDS = {"required": "is filled in", "unique": "is unique", "number": "is a number",
+    "not negative": "is not negative", "date client": "is a date in the client's format",
+    "date YYYY-MM-DD": "is a date written YYYY-MM-DD", "not in the future": "is not in the future",
+    "ICD-10 format": "is a valid ICD-10 code", "exactly 10 digits": "has exactly 10 digits",
+    "exactly 2 digits": "has exactly 2 digits", "exactly 5 characters": "has exactly 5 characters",
+    "one of paid / denied / pending / adjusted": "is paid, denied, pending or adjusted"};
+  function ruleLabel(text) {
+    var t = String(text == null ? "" : text);
+    if (RULE_WORDS[t]) return RULE_WORDS[t];
+    var m = /^not (before|after|greater than) (\w+)$/.exec(t);
+    if (m) return {"before": "is not before ", "after": "is not after ", "greater than": "is not more than "}[m[1]] + m[2];
+    return t;
+  }
+  function statusLabel(st) { return (STATUS[st] || [String(st).replace(/_/g, " ")])[0]; }
+  /* Status names inside prose ('ready_for_signoff') as the labels people see on the screens. */
+  function humanize(text) {
+    return String(text == null ? "" : text)
+      .replace(/'(received|masked|mapped|under_review|rules_run|issues_sent|ready_for_signoff|live|accepted)'/g,
+               function (_m, st) { return "'" + statusLabel(st) + "'"; })
+      .replace(/\b(under_review|rules_run|issues_sent|ready_for_signoff)\b/g, function (st) { return statusLabel(st); })
+      .replace(/(rule )'([^']+)'/g, function (_m, a, r) { return a + "'" + ruleLabel(r) + "'"; });
+  }
+
+  /* The file dropdowns on a screen: refreshed after every successful action so a file's status
+     (and its label) is never stale. */
+  var pickers = [], refreshTimer = null;
+  function optionsFor(files, cs) {
+    return files.map(function (f) { return "<option value='" + esc(f.id) + "'>" + esc(fileLabel(f, cs)) + "</option>"; }).join("");
+  }
+  function refreshPickersSoon() {
+    if (!pickers.length) return;
+    clearTimeout(refreshTimer); refreshTimer = setTimeout(refreshPickers, 80);
+  }
+  async function refreshPickers() {
+    if (!pickers.length) return;
+    clients = null; var cs = await clientMap(), r = await api("/files"); if (!r.ok) return;
+    var files = sortFiles(r.body, cs);
+    pickers.forEach(function (sel) {
+      if (!sel.isConnected) return;
+      var keep = sel.value; sel.innerHTML = optionsFor(files, cs); if (keep) sel.value = keep;
+    });
+  }
+  function sortFiles(files, cs) {
+    return files.slice().sort(function (a, b) { return (cs[a.client_id] || {}).code > (cs[b.client_id] || {}).code ? 1 : -1; });
+  }
+
   function signin(done) {
     var main = document.querySelector("main"), box = document.createElement("div");
-    box.className = "card signin";
-    box.innerHTML = "<h2 style='margin-top:0'>Sign in</h2><p class='muted'>Use a demo login (see docs/demo-walkthrough.md).</p>" +
+    box.className = "card signin"; box.id = "signin";
+    box.innerHTML = "<h2 style='margin-top:0'>Sign in</h2><p class='muted'>Use a demo login. The click path is in the <a href='" + WALKTHROUGH + "'>demo walkthrough</a>.</p>" +
       "<form id='app-login'><p><label>User <input id='app-user' list='app-users' value='demo/demo-analyst' autocomplete='username' size='26'></label></p>" +
-      "<datalist id='app-users'><option value='demo/demo-analyst'><option value='demo/demo-reviewer'><option value='demo/demo-admin'><option value='demo/demo-viewer'></datalist>" +
+      "<datalist id='app-users'><option value='demo/demo-analyst'><option value='demo/demo-reviewer'><option value='demo/demo-manager'><option value='demo/demo-viewer'></datalist>" +
       "<p><label>Password <input id='app-pw' type='password' autocomplete='current-password' size='26'></label></p>" +
       "<button type='submit'>Sign in</button> <span id='app-msg' class='bad'></span></form>";
     var content = Array.prototype.slice.call(main.children);
@@ -78,7 +147,7 @@
     main.appendChild(box);
     fetch("/ui/guests").then(function (r) { return r.ok ? r.json() : []; }).then(function (gs) {
       if (!gs.length) return;
-      var h = "<p class='muted'>Guest logins on this demo (reset nightly; the manager account isn't public):</p><table>";
+      var h = "<p class='muted'>Guest logins on this demo (reset nightly). <code>demo-manager</code> can sign off, approve letters and accept exceptions; the <code>demo-admin</code> account is private:</p><table>";
       gs.forEach(function (g, i) {
         h += "<tr><td><code>" + esc(g.username) + "</code></td><td>" + esc(g.role) + "</td><td><code>" + esc(g.password) +
           "</code></td><td><button type='button' class='secondary' data-g='" + i + "'>Use</button></td></tr>"; });
@@ -123,8 +192,8 @@
   async function filePicker(select, prefer, onchange) {
     var cs = await clientMap(), r = await api("/files"), files = r.ok ? r.body : [];
     var want = new URLSearchParams(location.search).get("file"), chosen = null;
-    files.sort(function (a, b) { return (cs[a.client_id] || {}).code > (cs[b.client_id] || {}).code ? 1 : -1; });
-    select.innerHTML = files.map(function (f) { return "<option value='" + esc(f.id) + "'>" + esc(fileLabel(f, cs)) + "</option>"; }).join("");
+    files = sortFiles(files, cs);
+    select.innerHTML = optionsFor(files, cs); pickers.push(select);
     if (want && files.some(function (f) { return f.id === want; })) chosen = want;
     else { var p = files.filter(function (f) { return (prefer || []).indexOf(f.status) >= 0; })[0]; chosen = p ? p.id : (files[0] || {}).id; }
     if (!chosen) { select.outerHTML = "<span class='muted'>No files yet.</span>"; return; }
@@ -137,5 +206,6 @@
   async function publicPage() { await whoami(); header(); }
 
   window.App = {api: api, download: download, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
-    filePicker: filePicker, clientMap: clientMap, me: function () { return me; }};
+    filePicker: filePicker, clientMap: clientMap, showAlert: showAlert, clearAlert: clearAlert,
+    ruleLabel: ruleLabel, statusLabel: statusLabel, humanize: humanize, refreshPickers: refreshPickers, me: function () { return me; }};
 })();

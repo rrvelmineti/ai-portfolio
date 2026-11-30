@@ -168,3 +168,14 @@ def test_the_image_ships_what_the_showcase_reads() -> None:
         assert needle in docker, needle
     assert "!products/claims-onboarding/docs/prices.json" in ignore
     assert "!docs/guardrails-results.md" in ignore
+
+
+def test_the_public_summary_has_the_results_and_no_tenant_data(http: TestClient) -> None:
+    body = http.get("/ui/summary")  # no token
+    assert body.status_code == 200
+    data = body.json()
+    assert (
+        data["mapping"]["heldout_wrong_confident"] == 0
+        and "heldout_abstain_rate" in data["mapping"]
+    )
+    assert "files_processed" not in data and "commit" not in data  # nothing live, nothing tenant's

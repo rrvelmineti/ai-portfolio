@@ -8,7 +8,7 @@
 counts and <strong>masked</strong> example values. A blocker failure sends the file back to
 the client. New or AI-suggested rules are drafts until a second person approves them.</p>
 <div class="card row"><label>File <select id="pick"></select></label>
-<button id="run">Run rules</button> <button id="suggest" class="secondary">Suggest rules (AI)</button></div>
+<button id="run">Run rules</button> <span id="runwhy"></span> <button id="suggest" class="secondary">Suggest rules (AI)</button></div>
 <div id="out" aria-live="polite"></div>
 <div id="compare" aria-live="polite"></div>
 <div id="letter" aria-live="polite"></div>
@@ -26,6 +26,8 @@ the client. New or AI-suggested rules are drafts until a second person approves 
 </main><script src="/ui/static/app.js"></script><script>
 App.ready(function (me) {
   var fileId = null, fileStatus = null, esc = App.esc, $ = function (id) { return document.getElementById(id); };
+  // the file in view: the one loaded, else the dropdown, else the ?file= of a deep link
+  function current() { return fileId || ($("pick") && $("pick").value) || new URLSearchParams(location.search).get("file"); }
   var FIELDS = ["claim_id","member_id","member_dob","provider_npi","service_date","paid_date","diagnosis_code",
     "procedure_code","place_of_service","billed_amount","allowed_amount","paid_amount","claim_status"];
   var TYPES = {required:"{}", unique:"{}", number:"{}", not_negative:"{}", date:'{"format": "client"}',
@@ -48,10 +50,17 @@ App.ready(function (me) {
   }
   async function load(id) {
     if (id) { fileId = id; }
+    fileId = current();
     $("letter").innerHTML = ""; $("compare").innerHTML = "";
     var f = await App.api("/files/" + encodeURIComponent(fileId)); fileStatus = f.ok ? f.body.status : null;
     $("run").disabled = ["under_review", "rules_run"].indexOf(fileStatus) < 0;
     $("run").title = $("run").disabled ? "Rules run on a file that is under review" : "";
+    // say why the button is off, in words (a tooltip is invisible on a phone)
+    var why = {received: "This file isn't masked yet: it is on Intake.", masked: "Decide every column on Mapping first: rules run once each column has a decision.",
+      mapped: "Decide every column on Mapping first: rules run once each column has a decision.",
+      ready_for_signoff: "The rules passed: the file is ready for sign-off.", issues_sent: "A letter was approved and sent: the client resubmits a corrected file.",
+      live: "This file is live.", accepted: "This file was accepted."}[fileStatus];
+    $("runwhy").innerHTML = $("run").disabled && why ? "<span class='muted'>" + esc(why) + "</span>" : "";
     var res = await App.api("/files/" + encodeURIComponent(fileId) + "/rule-results"); if (!res.ok) return App.err($("out"), res);
     var rows = res.body.by_rule.slice().sort(function (a, b) { return (b.failed_rows > 0) - (a.failed_rows > 0) || (a.severity > b.severity ? 1 : -1); });
     if (!rows.length) { $("out").innerHTML = "<div class='note info'>Rules haven't run on this file yet.</div>"; drafts(); return; }
@@ -64,12 +73,12 @@ App.ready(function (me) {
     h += "<h2>Failing rules</h2>" + (failing.length ? "" : "<p class='ok'>No rule failed.</p>") + "<div class='scroll'" + (failing.length ? "" : " hidden") + "><table><thead><tr><th>Field</th><th>Rule</th><th>Severity</th><th>Failed rows</th><th>Masked examples</th></tr></thead><tbody>";
     failing.forEach(function (r) {
       var cls = r.failed_rows ? (r.severity === "blocker" ? "bad" : "warn") : "ok";
-      h += "<tr><td><code>" + esc(r.field) + "</code></td><td>" + esc(r.text) + " <span class='muted'>v" + r.version + "</span>" + (r.note ? "<br><span class='bad'>" + esc(r.note) + "</span>" : "") +
+      h += "<tr><td><code>" + esc(r.field) + "</code></td><td>" + esc(App.ruleLabel(r.text)) + " <span class='muted' title='stored rule: " + esc(r.text) + "'>v" + r.version + "</span>" + (r.note ? "<br><span class='bad'>" + esc(r.note) + "</span>" : "") +
         "</td><td>" + sev(r.severity) + "</td><td class='" + cls + "'><strong>" + r.failed_rows + "</strong></td><td class='muted'>" + examples(r.examples) + "</td></tr>";
     });
     h += "</tbody></table></div>";
     if (passed.length) h += "<details class='card' style='margin-top:12px'><summary>" + passed.length + " rules passed</summary><p>" +
-      passed.map(function (r) { return "<code>" + esc(r.field) + "</code> " + esc(r.text); }).join(" · ") + "</p></details>";
+      passed.map(function (r) { return "<code>" + esc(r.field) + "</code> " + esc(App.ruleLabel(r.text)); }).join(" · ") + "</p></details>";
     $("out").innerHTML = h;
     drafts(); letterCard(blockers.length); compareCard();
   }
@@ -159,9 +168,14 @@ App.ready(function (me) {
       if (!r.ok) return App.err(document.querySelector("[data-msg='" + b.dataset.id + "']"), r); drafts(); }; });
   }
   $("run").onclick = async function () {
-    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/rules/run", {method: "POST"}); if (!res.ok) return App.err($("out"), res);
-    await load();
-    $("out").insertAdjacentHTML("afterbegin", "<div class='note info'>Rules run. Next status: " + App.badge(res.body.recommended_status) + " (" + res.body.failing_blockers + " failing blocker rules).</div>");
+    var id = current(); if (!id) { App.showAlert("Pick a file first."); return; }
+    fileId = id; $("run").disabled = true;
+    var res = await App.api("/files/" + encodeURIComponent(id) + "/rules/run", {method: "POST"});
+    if (!res.ok) { App.err($("out"), res); $("run").disabled = false; return; }  // the alert above says it too
+    await load(id);
+    var b = res.body, moved = b.moved_to ? "It moved to " + App.badge(b.moved_to) + " by itself: no blocker rule failed. "
+      : (b.failing_blockers ? "Blocker rules failed (" + b.failing_blockers + "): the issue letter is next. " : "");
+    $("out").insertAdjacentHTML("afterbegin", "<div class='note info'>Rules run. " + moved + "</div>");
   };
   $("preview").onclick = async function () {
     var r = rule(); if (!r) { $("bout").innerHTML = "<div class='note bad'>Parameters must be like {\"field\": \"service_date\"}.</div>"; return; }

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -61,6 +62,16 @@ def build_ui_router() -> APIRouter:
 
         return [{"username": f"{TENANT}/{g.username}", "role": g.role, "password": pw}
                 for g, pw in guest_logins() if pw]  # fmt: skip
+
+    @router.get("/ui/summary")
+    def public_summary() -> dict[str, Any]:
+        """The committed results only (no sign-in, no tenant data) for a signed-out visitor's
+        home screen: the same numbers the signed-in ``/summary`` carries, minus the live count."""
+        from claims_onboarding.summary import deploy_profile, results_numbers
+        from claims_onboarding.synthetic.dictionary import DOCS_DIR
+
+        profile = deploy_profile()
+        return {"profile": profile, **results_numbers(DOCS_DIR, profile)}
 
     @router.get("/ui/static/{name}")
     def static(name: str) -> Response:

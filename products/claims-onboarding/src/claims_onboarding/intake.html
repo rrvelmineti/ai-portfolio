@@ -11,13 +11,15 @@ Synthetic data only.</p>
 <details class="card"><summary>Upload a new file</summary>
 <div class="row" style="margin-top:10px"><label>Client <select id="client"></select></label>
 <label>File <input id="file" type="file" accept=".csv,.txt,.tsv,.xlsx"></label>
-<button id="upload">Upload</button></div></details>
+<label>This replaces <select id="replaces"></select></label>
+<button id="upload">Upload</button></div>
+<p class="muted" id="replaces-note">A corrected file sent after an issue letter replaces the file the letter was about; the Rules screen then compares the two.</p></details>
 <details class="card" id="samples" hidden><summary>Sample files to try (synthetic)</summary>
 <p class="muted">No file of your own? Download one, then upload it above for the client named.</p>
 <div id="samplelist"></div></details>
 <div id="watch" class="card" hidden aria-live="polite"></div>
 <div id="out" aria-live="polite"></div>
-<details class="card" id="ovr" hidden><summary>Parse settings for this client (re-parses this file)</summary>
+<details class="card" id="ovr" hidden><summary>Parse settings for this client (re-parses this file; possible until its columns have mappings)</summary>
 <div class="row" style="margin-top:10px">
 <label>Encoding <select id="o_encoding"><option value="">detect</option>
 <option>utf-8</option><option>utf-8-sig</option><option>cp1252</option><option>latin-1</option></select></label>
@@ -112,10 +114,24 @@ App.ready(async function () {
   App.filePicker($("pick"), ["masked", "received"], async function (id) {
     show(await App.api("/files/" + encodeURIComponent(id) + "/intake"));
   });
+  // "This replaces": the client's files at issues_sent (a letter was approved and sent), newest
+  // first and chosen by default; "nothing" for a brand-new file
+  async function replacesOptions() {
+    var r = await App.api("/files"), cid = $("client").value;
+    var open = (r.ok ? r.body : []).filter(function (f) { return f.client_id === cid && f.status === "issues_sent"; })
+      .sort(function (a, b) { return b.sequence - a.sequence; });
+    $("replaces").innerHTML = "<option value=''>nothing: a new file</option>" +
+      open.map(function (f) { return "<option value='" + esc(f.id) + "'>file " + f.sequence + " · " + esc(f.filename) + " (issues sent)</option>"; }).join("");
+    if (open.length) $("replaces").value = open[0].id;
+  }
+  $("client").onchange = replacesOptions; replacesOptions();
   $("upload").onclick = async function () {
-    var f = $("file").files[0]; if (!f) return;
+    var f = $("file").files[0]; if (!f) { App.showAlert("Choose a file to upload first."); return; }
     var fd = new FormData(); fd.append("file", f);
-    show(await App.api("/clients/" + $("client").value + "/files", {method: "POST", body: fd}));
+    if ($("replaces").value) fd.append("previous_file_id", $("replaces").value);
+    var res = await App.api("/clients/" + $("client").value + "/files", {method: "POST", body: fd});
+    show(res); replacesOptions();
+    if (res.ok && res.body.file_id) { await App.refreshPickers(); $("pick").value = res.body.file_id; history.replaceState(null, "", "?file=" + res.body.file_id); }
   };
   $("reparse").onclick = async function () {
     var body = {};

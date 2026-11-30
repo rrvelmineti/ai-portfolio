@@ -27,24 +27,30 @@ App.ready(function () {
   function badge(c) {
     if (c.mapping && c.mapping.status === "approved") return "<span class='badge ok'>Approved</span>";
     if (c.mapping && c.mapping.status === "rejected") return "<span class='badge bad'>Rejected</span>";
+    if (c.carried_from_version != null) return "<span class='badge ok'>Carried from v" + esc(c.carried_from_version) + "</span>";
     var d = DECISION[c.decision] || [String(c.decision).replace(/_/g, " "), "warn"];
     return "<span class='badge " + d[1] + "'>" + esc(d[0]) + "</span>";
   }
   function render() {
-    var r = view.run, approved = 0, html = "<p class='muted'>Signals: " + esc(configName(r.config)) +
+    var r = view.run, approved = 0, html = r ? "<p class='muted'>Signals: " + esc(configName(r.config)) +
       " · " + esc(((r.latency_ms || 0) / 1000).toFixed(1)) + " s" +
-      (r.cached ? " · model answer reused" : "") + "</p>";
-    if (r.model_error) html += "<div class='note warn'>The model call failed (" + esc(r.model_error) + "); these suggestions use the other signals only.</div>";
+      (r.cached ? " · model answer reused" : "") + "</p>" : "";
+    var carried = view.columns.filter(function (c) { return c.carried_from_version != null; }).length;
+    html += "<p>File status: " + App.badge(view.file_status) + "</p>";
+    if (carried) html += "<div class='note info'>This is a recurring file: <strong>" + carried + " column" + (carried === 1 ? "" : "s") +
+      "</strong> carried their approved mapping from the client's mapping v" + esc(view.columns.filter(function (c) { return c.carried_from_version != null; })[0].carried_from_version) +
+      " with no model call. Only the columns that changed need a decision" + (r ? "" : "; press <strong>Suggest mappings</strong> for them (one small model call), or choose a target by hand") + ".</div>";
+    if (r && r.model_error) html += "<div class='note warn'>The model call failed (" + esc(r.model_error) + "); these suggestions use the other signals only.</div>";
     html += "<div class='scroll'><table><thead><tr><th>Column</th><th>Status</th><th>Suggestion</th><th>Confidence</th><th>Why</th><th>Decide</th></tr></thead><tbody>";
     view.columns.forEach(function (c, i) {
-      var pct = Math.round((c.confidence || 0) * 100);
+      var isCarried = c.carried_from_version != null, pct = Math.round((c.confidence || 0) * 100);
       if (c.mapping && c.mapping.status === "approved") approved++;
       var chosen = c.mapping && c.mapping.status !== "rejected" ? c.mapping.target_field : (c.target || "");
       var opts = "<option value=''>choose…</option>" + TARGETS.map(function (t) { return "<option" + (t === chosen ? " selected" : "") + ">" + t + "</option>"; }).join("");
       var cands = c.decision !== "suggest" && c.candidates.length ? "<div class='muted'>maybe: " + c.candidates.map(function (x) { return esc(x[0]) + " (" + Math.round(x[1] * 100) + "%)"; }).join(", ") + "</div>" : "";
       html += "<tr><td><code>" + esc(c.header) + "</code></td><td>" + badge(c) + "</td><td>" + (c.target ? "<strong>" + esc(c.target) + "</strong>" : "<span class='muted'>–</span>") + cands +
         "</td><td><span class='bar-meter' style='width:" + pct * 0.6 + "px'></span>" + pct + "%</td><td class='muted'>" + esc(c.reason) +
-        "</td><td><select data-i='" + i + "' class='pick'>" + opts + "</select>" +
+        "</td><td>" + (isCarried ? "<span class='muted'>carried: nothing to decide</span><select data-i='" + i + "' class='pick' hidden></select>" : "<select data-i='" + i + "' class='pick'>" + opts + "</select>") +
         (c.mapping && c.mapping.status === "suggested" ? " <label><input type='checkbox' class='ok-box' data-i='" + i + "' " + (c.confidence >= 0.8 ? "checked" : "") + "> approve</label>" : "") +
         "</td></tr>";
     });
@@ -57,6 +63,8 @@ App.ready(function () {
     fileId = id; $("out").innerHTML = "<p class='muted'>Loading…</p>";
     var res = await App.api("/files/" + encodeURIComponent(id) + "/suggestions");
     if (!res.ok) { $("out").innerHTML = "<div class='note info'>No suggestions for this file yet: choose a model and press <strong>Suggest mappings</strong>.</div>"; return; }
+    $("run").disabled = res.body.file_status !== "masked";
+    $("run").title = $("run").disabled ? "Suggestions are made for a masked file; this one is " + res.body.file_status : "";
     view = res.body; render();
   }
   async function save() {
@@ -75,6 +83,9 @@ App.ready(function () {
     var res = await App.api("/files/" + encodeURIComponent(view.file_id) + "/mapping-decisions",
       {method: "POST", body: JSON.stringify({decisions: decisions})});
     if (!res.ok) return App.err($("out"), res); view = res.body; render();
+    if (view.file_status === "under_review") $("out").insertAdjacentHTML("afterbegin",
+      "<div class='note ok'>Every column has a decision, so the file moved to <strong>Under review</strong> by itself. " +
+      "Next: <a href='/ui/rules?file=" + encodeURIComponent(view.file_id) + "'>run the rules →</a></div>");
   }
   $("run").onclick = async function () {
     $("out").innerHTML = "<div class='note info'>Working: one model call on headers and masked samples (free tiers can take a few seconds)…</div>";
