@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import importlib.util
 import json
 import os
@@ -235,8 +236,10 @@ def check_slack_and_github(factory: sessionmaker[Session], keys: FileKeys, scope
             Result(
                 "GitHub workflow_dispatch",
                 "PASS" if ok else "FAIL",
-                f"dispatches after delivering twice: {posts}; runs of the target "
-                f"workflow for this event: {len(runs)} ({url}); second round {again}",
+                f"first round {counts}, second round {again}; dispatches after delivering "
+                f"twice: {posts}; new runs of the target for this event: {new_runs} ({url}); "
+                f"row {rows['github'].status} after {rows['github'].attempts} attempt(s), "
+                f"last error {rows['github'].last_error}",
             )
         )
     return out
@@ -338,7 +341,8 @@ def main(argv: list[str] | None = None) -> int:
                 print("setup failed: no admin or no issues_sent file in the story")  # noqa: T201
                 return 2
             session.expunge_all()
-        cfg = NotifyConfig.from_env()
+        # HubSpot is checked on its own (check_hubspot); these checks must never queue a sync
+        cfg = dataclasses.replace(NotifyConfig.from_env(), hubspot_token=None, hubspot_tenant=None)
         results.append(check_webhooks(factory, keys, scope, admin))
         results += check_slack_and_github(factory, keys, scope, file, cfg)
         engine.dispose()
