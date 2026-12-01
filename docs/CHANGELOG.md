@@ -5,6 +5,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### QA phase C2: integrations, recovery, audit, load (ADR 0027)
+- **Audit hash chain** (backlog #15): per-tenant chains kept by a trigger, a head and a retention anchor,
+  `verify` command and superadmin endpoint, nightly `Audit verify` workflow publishing each chain's head
+  as an artifact. Tests for edits, deletions, prune, concurrency and a consistent forgery.
+- **File-key rotation:** `python -m claims_onboarding.ingestion rewrap [--dry-run | --check]`.
+- **Delivery:** found and fixed a race where two workers sent one event twice (row lock plus a five-minute
+  lease); the reference receiver acts once per `X-Claims-Delivery`; outage and recovery tests against a real
+  HTTP receiver; `docs/recovery-drill.md` (a recorded run).
+- **Integration checks** workflow (signed webhooks, Slack if configured, GitHub dispatch with the built-in
+  token, HubSpot idempotence) and `docs/integration-checks.md`.
+- **Neon restore check** workflow and `docs/backup-and-restore.md`.
+- **Load test** (locust, local stack): 20 users, 10 minutes, 0 failures, read p95 25 ms.
+- Runbook sections 7-10 (rotate the key, audit verification fails, restore, stuck webhooks).
+
 ### Fixed: a late session renewal could bring back a cleared token
 - A renewal still in flight when the idle limit signed the visitor out could write its token back
   (and a late 401 could replace the idle notice). The answer is now ignored unless the session it
