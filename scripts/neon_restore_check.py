@@ -72,9 +72,37 @@ class NeonError(RuntimeError):
     pass
 
 
+def connect(url: str) -> psycopg.Connection[Any]:
+    """Connect, waiting for a freshly created branch's compute to start."""
+    last: Exception | None = None
+    for _ in range(6):
+        try:
+            return psycopg.connect(url, connect_timeout=30)
+        except psycopg.OperationalError as exc:
+            last = exc
+            time.sleep(5)
+    raise NeonError(f"could not connect to the restored branch: {last}")
+
+
+def connection_uri(neon: Neon, branch_id: str, created: dict[str, Any]) -> str | None:
+    """A connection string for the new branch: from the create response if it carries one, else
+    from the API (the branch's database and a non-protected role)."""
+    uris = created.get("connection_uris") or []
+    if uris:
+        return str(uris[0]["connection_uri"])
+    base = f"/projects/{neon.project}/branches/{branch_id}"
+    databases = neon.call("GET", f"{base}/databases")["databases"]
+    roles = neon.call("GET", f"{base}/roles")["roles"]
+    role = next((r for r in roles if not r.get("protected")), roles[0])
+    query = (f"branch_id={branch_id}&database_name={databases[0]['name']}"
+             f"&role_name={role['name']}")  # fmt: skip
+    got = neon.call("GET", f"/projects/{neon.project}/connection_uri?{query}")
+    return str(got["uri"]) if got and got.get("uri") else None
+
+
 def counts(url: str) -> dict[str, int]:
     out: dict[str, int] = {}
-    with psycopg.connect(url, connect_timeout=30) as conn, conn.cursor() as cur:
+    with connect(url) as conn, conn.cursor() as cur:
         for name, sql in COUNT_SQL.items():
             cur.execute(sql)  # fixed statements above
             row = cur.fetchone()
@@ -83,7 +111,7 @@ def counts(url: str) -> dict[str, int]:
 
 
 def chain_ok(url: str) -> tuple[bool, str]:
-    with psycopg.connect(url, connect_timeout=30) as conn, conn.cursor() as cur:
+    with connect(url) as conn, conn.cursor() as cur:
         try:
             cur.execute("SELECT out_chain, out_ok, out_checked, out_problem "
                         "FROM auth.verify_audit_chain()")  # fmt: skip
@@ -151,11 +179,10 @@ def main(argv: list[str] | None = None) -> int:
             f"{when.isoformat()} ({args.minutes_ago} min ago)",
             True,
         )
-        uris = created.get("connection_uris") or []
-        if not uris:
-            note("connect", "the API returned no connection string for the new branch", False)
+        restored = connection_uri(neon, branch_id, created)
+        if not restored:
+            note("connect", "no connection string could be obtained for the new branch", False)
             raise NeonError("no connection uri")
-        restored = uris[0]["connection_uri"]
         before = counts(restored)
         note("restored data", f"row counts at that time: {before}", True)
         if source:

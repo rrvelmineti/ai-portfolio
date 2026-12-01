@@ -98,8 +98,15 @@ jobs:
         run: uv run mypy
 
       # The browser test (products/claims-onboarding/tests/test_ui_e2e.py) needs Chromium.
+      # apt mirrors time out now and then (seen twice in one run); retry rather than fail the build
       - name: Install Chromium for the browser test
-        run: uv run playwright install --with-deps chromium
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          for attempt in 1 2 3; do
+            uv run playwright install --with-deps chromium && exit 0
+            echo "install attempt $attempt failed; retrying"; sleep 20
+          done
+          exit 1
 
       - name: Pytest with coverage
         env:
@@ -190,7 +197,13 @@ jobs:
         run: uv run python scripts/download_guard_model.py
 
       - name: Install ${{ matrix.engine }} with its system libraries
-        run: uv run playwright install --with-deps ${{ matrix.engine }}
+        run: |
+          echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          for attempt in 1 2 3; do
+            uv run playwright install --with-deps ${{ matrix.engine }} && exit 0
+            echo "install attempt $attempt failed; retrying"; sleep 20
+          done
+          exit 1
 
       - name: Browser tests on ${{ matrix.engine }}
         run: >-
