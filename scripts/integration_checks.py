@@ -261,31 +261,29 @@ def check_hubspot() -> Result:
     syncer = Syncer(client, cfg)
     created: list[tuple[str, str]] = []
 
-    def count(object_type: str, prop: str, value: str) -> list[str]:
-        body = {
-            "filterGroups": [
-                {"filters": [{"propertyName": prop, "operator": "EQ", "value": value}]}
-            ],
-            "limit": 10,
-        }
-        found = client.call("POST", f"/crm/v3/objects/{object_type}/search", body) or {}
-        return [str(r["id"]) for r in found.get("results", [])]
+    def found() -> tuple[dict[str, str], dict[str, str]]:
+        """HubSpot ids by exact external id. Read-by-id is consistent right after a write
+        (the search index is not: it lags by seconds)."""
+        companies = client.batch_read("companies", cfg.company_code, [code], [cfg.company_code])
+        deals = client.batch_read("deals", cfg.deal_external_id, [snap.external_id],
+                                  [cfg.deal_external_id])  # fmt: skip
+        return ({k: v["id"] for k, v in companies.items()}, {k: v["id"] for k, v in deals.items()})
 
     try:
         first = syncer.sync([snap])
-        companies_1 = count("companies", cfg.company_code, code)
-        deals_1 = count("deals", cfg.deal_external_id, snap.external_id)
-        created = [("companies", i) for i in companies_1] + [("deals", i) for i in deals_1]
+        companies_1, deals_1 = found()
+        created = [("companies", i) for i in companies_1.values()]
+        created += [("deals", i) for i in deals_1.values()]
         second = syncer.sync([snap])  # the same event again
-        companies_2 = count("companies", cfg.company_code, code)
-        deals_2 = count("deals", cfg.deal_external_id, snap.external_id)
-        created += [("companies", i) for i in companies_2 if i not in companies_1]
-        created += [("deals", i) for i in deals_2 if i not in deals_1]
-        same = companies_1 == companies_2 and deals_1 == deals_2
+        companies_2, deals_2 = found()
+        created += [("companies", i) for i in companies_2.values()]
+        created += [("deals", i) for i in deals_2.values()]
+        same = companies_1 == companies_2 and deals_1 == deals_2  # same HubSpot ids, none new
         one_each = len(companies_1) == 1 and len(deals_1) == 1
         detail = (
-            f"first sync {first}; second sync {second}; after both: {len(companies_2)} "
-            f"company and {len(deals_2)} deal for the same ids (unchanged: {same})"
+            f"first sync {first}; second sync {second}; read back by id after each: "
+            f"{len(companies_1)}/{len(deals_1)} company/deal, then {len(companies_2)}/"
+            f"{len(deals_2)}; same HubSpot ids both times: {same}"
         )
         return Result("HubSpot", "PASS" if same and one_each else "FAIL", detail)
     except HubSpotError as exc:
