@@ -473,7 +473,7 @@ def test_a_brand_new_client_first_upload_errors_and_escaping(
         p.click("#nc-go")
         p.wait_for_selector("#nc-msg .note.ok")
         _no_injection(p, "clients")
-        assert code in p.inner_text("#out")
+        p.wait_for_selector(f"#out tr:has-text('{code}')")  # the list refreshes after the create
         assert "<img" in p.inner_text("#out")  # shown as text, not run
 
         # ---- the new client's first upload, from the link the form gives
