@@ -55,8 +55,8 @@ COPY --chown=app:app products/claims-onboarding/data/heldout claims/data/heldout
 COPY --chown=app:app products/claims-onboarding/data/recurring claims/data/recurring
 COPY --chown=app:app products/claims-onboarding/docs/*-results*.json products/claims-onboarding/docs/prices.json \
      products/claims-onboarding/docs/recorded-assistant-example.json claims/docs/
-# the guardrails results the metrics screen reads (the PII recall table)
-COPY --chown=app:app docs/guardrails-results.md claims/docs/
+# the guardrails results the metrics screen reads (the PII recall table) and the profile comparison (the name recall table)
+COPY --chown=app:app docs/guardrails-results.md docs/deploy-profiles.md claims/docs/
 ENV PATH=/app/.venv/bin:$PATH \
     CLAIMS_DATA_DIR=/app/claims/data \
     CLAIMS_DOCS_DIR=/app/claims/docs \

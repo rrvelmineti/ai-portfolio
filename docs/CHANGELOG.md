@@ -5,6 +5,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### QA phase A: create clients, one error parser, AI allowance up front (ADR 0023)
+- **Clients: create a client** (analyst+; code, name) with values kept on failure, an inline
+  alert, and a prefilled link from Intake's sample-files card. Guest logins: 5 new clients a day,
+  then 429 with the reset time. The nightly reset removes guest-created clients (tested).
+- **One error parser** for every form and upload: the real reason plus the next action, with
+  `role="alert"` (a zero-byte CSV now says "choose a file that isn't empty").
+- **AI quota before submit**: `GET /usage/ai`; remaining calls and reset time on the assistant,
+  mapping, rules and exceptions screens. Exhausted: the assistant shows a labelled recorded
+  example (`GET /assistant/example`), Mapping offers "Suggest without a model".
+- **Rehearsal login** `demo-rehearsal` (optional secret `DEMO_REHEARSAL_PASSWORD`; 40/day,
+  400/month; not on the sign-in card).
+- **Homepage**: "PII columns left unmasked" is labelled column-level, with the free-text name
+  recall (light profile) beside it; the registry, README and case study carry both.
+- **Docs**: architecture says Render, 512 MB, light profile and separates planned AWS from what
+  runs today.
+- **Tests**: browser walk starts with a brand-new client and covers the parser, the zero-byte
+  banner and HTML/script escaping on every screen and in the assistant.
+
 ### Fixed and added: a visitor can finish the story (ADR 0022)
 - **Automatic, audited status moves** by a non-login `system:workflow` user: `received -> masked`
   when intake made the privacy report, `masked`/`mapped -> under_review` when every column has a

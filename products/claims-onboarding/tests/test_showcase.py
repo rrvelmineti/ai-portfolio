@@ -36,6 +36,20 @@ def test_guardrails_recall_parser_sums_the_table() -> None:
     assert registry.pii_recall_rows(md) == {"dev": (14, 15), "heldout_v2": (3, 5)}
 
 
+def test_person_recall_parser_and_the_name_measure_sit_beside_the_column_one() -> None:
+    md = ("### PII names (PERSON recall)\n\n| Set | Full (`lg`) | Light (`sm`) |\n|---|---:|---:|\n"
+          "| Development (gates CI; target 95%) | 97.8% | 95.6% |\n"
+          "| Held-out v2 | 78.9% | 73.7% |\n\n- note\n")  # fmt: skip
+    assert registry.person_recall_rows(md) == {
+        "dev": {"full": 0.978, "light": 0.956},
+        "heldout_v2": {"full": 0.789, "light": 0.737},
+    }
+    got = registry.by_key(registry.build())
+    assert "column level" in got["pii_columns_unmasked"].label
+    assert got["person_recall_light"].value == "73.7% (held-out v2)"
+    assert got["person_recall_light"].source == "docs/deploy-profiles.md"
+
+
 def test_documents_match_the_registry() -> None:
     """The README, case study and demo script carry exactly the registry's numbers."""
     assert registry.stale_documents() == []
@@ -185,6 +199,7 @@ def test_the_public_summary_has_the_results_and_no_tenant_data(http: TestClient)
         and "heldout_abstain_rate" in data["mapping"]
     )
     assert "files_processed" not in data and "commit" not in data  # nothing live, nothing tenant's
+    assert 0 < data["names"]["light"] < data["names"]["full"] < 1  # the name measure, both profiles
 
 
 def test_the_recorded_example_endpoint_serves_the_labelled_example(

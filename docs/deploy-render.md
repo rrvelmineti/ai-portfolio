@@ -102,6 +102,9 @@ only the deploy workflow moves it.
    - The light-profile settings (`RUNTIME_PROFILE`, `DEPLOY_PROFILE`, `MAPPING_EMBEDDER`,
      `GUARD_*`, `GUARDRAILS_SPACY_MODEL`, `CLAIMS_FREE_TEXT`, `DEMO_AI_CAPS`,
      `CLAIMS_STORAGE*`, `APP_ENV`) are fixed in `render.yaml`. Don't add them by hand.
+   - `DEMO_REHEARSAL_PASSWORD` (optional **GitHub secret only**) creates the private
+     `demo-rehearsal` login (40 AI calls a day, 400 a month) for interview practice. Don't add it
+     here: nothing on the host needs it, and it is not on the sign-in card.
    - **Don't** add `DEMO_ADMIN_PASSWORD`, the owner URL, or any paid provider key.
 4. Click **Apply**. The first build takes several minutes. Until step 6 has run, `/healthz`
    answers but signing in fails, because the database has no tables or app role yet.

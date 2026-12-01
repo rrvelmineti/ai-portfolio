@@ -47,6 +47,30 @@ def _pct(x: float) -> str:
     return f"{text}%"
 
 
+def person_recall_rows(markdown: str) -> dict[str, dict[str, float]]:
+    """The "PII names (PERSON recall)" table of the profile comparison: per set (``dev``,
+    ``heldout_v1``, ``heldout_v2``) the ``full`` and ``light`` recall, as fractions."""
+    section = markdown.split("### PII names (PERSON recall)", 1)[1].split("\n###", 1)[0]
+    keys = {"development": "dev", "held-out v1": "heldout_v1", "held-out v2": "heldout_v2"}
+    out: dict[str, dict[str, float]] = {}
+    for line in section.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        name = next((k for t, k in keys.items() if cells[0].lower().startswith(t)), None)
+        if name is None or len(cells) < 3:
+            continue
+        full, light = (float(c.rstrip("%")) / 100 for c in cells[1:3])
+        out[name] = {"full": full, "light": light}
+    return out
+
+
+def find_doc(docs_dir: Path, name: str) -> Path:
+    """A generated doc: shipped beside the results (the image), else the checkout's ``docs/``."""
+    return next(
+        (p for p in (docs_dir / name, repo_root() / "docs" / name) if p.is_file()),
+        docs_dir / name,
+    )
+
+
 def _load(docs_dir: Path, name: str) -> Any:  # noqa: ANN401 - parsed JSON
     return json.loads((docs_dir / name).read_text("utf-8"))
 
@@ -104,9 +128,11 @@ def build(root: Path | None = None, docs_dir: Path | None = None) -> list[Result
     pn = mapping["privacy_numbers"]
     pii = sum(n["pii_columns"] for n in pn.values())
     leaked = sum(n["pii_columns_unmasked"] for n in pn.values())
-    out.append(Result("pii_columns_unmasked", "PII columns left unmasked", f"{leaked} of {pii}",
+    out.append(Result("pii_columns_unmasked", "PII columns left unmasked (column level)",
+                      f"{leaked} of {pii}",
                       f"{pn['dev']['pii_columns']} development + {pn['heldout']['pii_columns']} "
-                      "held-out columns, default-deny masking",
+                      "held-out columns, default-deny masking; a column-level measure, "
+                      "not about names inside free text",
                       f"{d}/mapping-results.md", "privacy"))  # fmt: skip
 
     guardrails = next(
@@ -130,6 +156,17 @@ def build(root: Path | None = None, docs_dir: Path | None = None) -> list[Result
         out.append(Result(key, label, f"{_pct(found / gold)} ({found}/{gold})",
                           f"all entity types combined; {note}", "docs/guardrails-results.md",
                           "privacy"))  # fmt: skip
+
+    profiles = find_doc(docs_dir, "deploy-profiles.md")
+    names = person_recall_rows(profiles.read_text("utf-8")) if profiles.is_file() else {}
+    if "heldout_v2" in names:
+        light = names["heldout_v2"]["light"]
+        out.append(Result("person_recall_light", "Free-text names caught, light profile",
+                          f"{_pct(light)} (held-out v2)",
+                          f"PERSON recall on unseen text with the 512 MB model; "
+                          f"{_pct(names['dev']['light'])} on the development set; the full "
+                          f"profile reaches {_pct(names['heldout_v2']['full'])}",
+                          "docs/deploy-profiles.md", "privacy"))  # fmt: skip
 
     ag = rules["agreement"]
     matched = ag["keyed_errors"] if not ag["disagreeing_files"] else None

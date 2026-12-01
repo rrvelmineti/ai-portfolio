@@ -46,15 +46,20 @@ flowchart LR
 
 ## Deployments
 
-| | Free public demo (ADR 0008) | AWS production path (Terraform, not applied) |
-|---|---|---|
-| Image | the same `Dockerfile` (models baked in, non-root) | the same image, by digest |
-| Compute | serverless container, 2 GB, cold starts | ECS Fargate behind ALB + WAF |
-| Database | Neon free | RDS Postgres 16, Multi-AZ |
-| Secrets | host settings and Actions secrets | Secrets Manager + KMS |
-| Deploy | CI migrates, moves the `deploy` branch, smoke-checks, rolls back | CI pushes the image; ECS circuit breaker rolls back |
+Two columns, kept apart on purpose: the first is what runs today, the second is **planned
+infrastructure** (Terraform written and validated, never applied).
 
-The host for the free demo is still open (ADR 0008).
+| | Runs today: free public demo (ADR 0008) | Planned, not running: AWS production path |
+|---|---|---|
+| Image | the same `Dockerfile` (non-root; the light profile bakes in no spaCy model) | the same image, by digest |
+| Compute | Render free web service, **512 MB**, **light profile**, cold starts after idle ([`render.yaml`](../render.yaml), [Render notes](deploy-render.md)) | ECS Fargate behind ALB + WAF |
+| Database | Neon free | RDS Postgres 16, Multi-AZ |
+| Secrets | Render settings and Actions secrets | Secrets Manager + KMS |
+| Deploy | CI migrates, moves the `deploy` branch, smoke-checks, rolls the `deploy` branch back if that fails; the later live UI walk only opens an issue | CI pushes the image; ECS circuit breaker rolls back |
+
+The 512 MB host runs the **light profile**, which trades some free-text name recall for memory;
+the full profile (about 2 GB, local development) is compared with it in
+[deploy-profiles.md](deploy-profiles.md).
 
 Local equivalent of the demo:
 

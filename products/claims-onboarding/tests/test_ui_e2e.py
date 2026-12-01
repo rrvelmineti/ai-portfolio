@@ -399,3 +399,120 @@ def test_the_action_buttons_wait_for_the_file_list(visitor: Visitor, target: Tar
         assert p.is_disabled(button), f"{path} {button} was clickable before a file was chosen"
         p.wait_for_selector("#pick option", state="attached")
         visitor.clean()
+
+
+HOSTILE = '<img src=x onerror="window.__pwned=1">Oakmont <script>window.__pwned=1</script>'
+
+
+def _no_injection(p: Page, where: str) -> None:
+    """Nothing in the page came from a client name as markup: no image, no script, no flag."""
+    assert p.evaluate("() => window.__pwned") is None, f"{where}: script ran"
+    assert p.locator("img[src='x']").count() == 0, f"{where}: markup injected"
+
+
+def test_a_brand_new_client_first_upload_errors_and_escaping(
+    visitor: Visitor, target: Target, tmp_path: Path
+) -> None:
+    p, v = visitor.page, visitor
+    code = f"NEW{uuid.uuid4().hex[:6].upper()}"
+    try:
+        v.sign_in_as(v.t.analyst)
+
+        # ---- the one error parser: every kind of failure gives a reason and a next step
+        v.go("/ui/clients")
+        cases = [
+            (
+                {"status": 422, "body": {"detail": [{"loc": ["body", "code"], "type": "missing"}]}},
+                "Client code is required",
+                "Correct the field",
+            ),
+            (
+                {
+                    "status": 422,
+                    "body": {
+                        "status": "rejected",
+                        "report": {"rejected_reasons": ["the file is empty"]},
+                    },
+                },
+                "the file is empty",
+                "isn't empty",
+            ),
+            (
+                {"status": 409, "body": {"detail": "That client code exists."}},
+                "That client code exists.",
+                "try again",
+            ),
+            (
+                {
+                    "status": 429,
+                    "body": {
+                        "detail": "No AI calls left today.",
+                        "resets_at": "2030-01-02T00:00:00+00:00",
+                    },
+                },
+                "No AI calls left today.",
+                "Try again after",
+            ),
+            ({"status": 500, "body": {}}, "HTTP 500", "Nothing was changed"),
+            ({"status": 0, "body": {}, "network": True}, "couldn't be reached", "connection"),
+            ({"status": 403, "body": {}}, "role can't do this", "analyst"),
+        ]
+        for res, reason, nxt in cases:
+            got = p.evaluate("(r) => App.explain(r)", res)
+            assert reason in got["reason"] and nxt in got["next"], (res, got)
+
+        # ---- a refused form keeps what was typed and says why, inline and announced
+        v.go("/ui/clients")
+        p.fill("#nc-code", code)
+        p.click("#nc-go")  # no name
+        p.wait_for_selector("#nc-msg [role=alert]")
+        assert "Enter the client's name" in p.inner_text("#nc-msg")
+        assert p.input_value("#nc-code") == code  # not cleared
+        p.fill("#nc-name", HOSTILE)
+        p.click("#nc-go")
+        p.wait_for_selector("#nc-msg .note.ok")
+        _no_injection(p, "clients")
+        assert code in p.inner_text("#out")
+        assert "<img" in p.inner_text("#out")  # shown as text, not run
+
+        # ---- the new client's first upload, from the link the form gives
+        p.click("#nc-msg a:has-text('Upload its first file')")
+        p.wait_for_selector("#client")
+        p.wait_for_selector(f"#client option:has-text('{code}')", state="attached")
+        _no_injection(p, "intake")
+
+        # a zero-byte file: the banner says the real reason and the next step, announced
+        empty = tmp_path / "empty.csv"
+        empty.write_bytes(b"")
+        p.set_input_files("#file", str(empty))
+        p.click("#upload")
+        p.wait_for_selector("#app-alert[role=alert]")
+        banner = p.inner_text("#app-alert").lower()
+        assert "empty" in banner and "choose a file that isn't empty" in banner, banner
+        assert "http 422" not in banner
+
+        # a real file goes through
+        good = tmp_path / "first.csv"
+        good.write_text("Claim ID,Billed Amount\nC1,10.50\nC2,20.00\n", encoding="utf-8")
+        p.set_input_files("#file", str(good))
+        with p.expect_response(lambda r: r.request.method == "POST" and "/files" in r.url) as up:
+            p.click("#upload")
+        assert up.value.status in (200, 201)
+        p.wait_for_selector(
+            f"a:has-text('Next: privacy report')[href*='{up.value.json()['file_id']}']"
+        )
+        _no_injection(p, "intake after upload")
+
+        # ---- the name never runs on the other screens or in the assistant
+        for path in ("/ui/mapping", "/ui/rules", "/ui/exceptions", "/ui/signoff", "/ui/clients"):
+            v.go(path)
+            p.wait_for_timeout(500)
+            _no_injection(p, path)
+        p.fill("#ask-q", f"What's blocking {code}?")
+        p.click("#ask-go")
+        p.wait_for_selector("#ask-out p")
+        p.wait_for_timeout(500)
+        _no_injection(p, "assistant")
+    except BaseException:
+        v.shot("failure-new-client")
+        raise
