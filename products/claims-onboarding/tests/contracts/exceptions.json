@@ -1,0 +1,43 @@
+{
+  "request": "GET /recurring/exceptions",
+  "shape": {
+    "count": "int",
+    "exceptions": [
+      {
+        "model_call": {
+          "|null": true,
+          "called": "bool",
+          "detail": "string|null",
+          "reason": "string|null"
+        },
+        "file_id": "string",
+        "client_id": "string",
+        "client_code": "string",
+        "client_name": "string",
+        "file_sequence": "int",
+        "filename": "string",
+        "status": "string",
+        "outcome": "string",
+        "mapping_version": "int",
+        "columns": "int",
+        "carried": "int",
+        "changed": "int",
+        "not_in_layout": "int",
+        "reasons": [
+          {
+            "kind": "string",
+            "field": "string|null",
+            "header": "string|null",
+            "next_step": "string|null"
+          }
+        ],
+        "decided_at": "string|null",
+        "link": "string",
+        "parse_settings": {
+          "date_format": "string",
+          "amount_style": "string"
+        }
+      }
+    ]
+  }
+}

@@ -134,18 +134,28 @@ def target(
     set_embedder(None)
 
 
+ENGINES = ("chromium", "firefox", "webkit")
+
+
 @pytest.fixture
 def browser() -> Iterator[Any]:
-    exe = os.environ.get("E2E_CHROMIUM") or next(
-        iter(glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome")), None
-    )
+    """The engine under test: ``E2E_BROWSER`` = chromium (default), firefox or webkit. CI runs
+    the visitor walk on all three; the live walk after a deploy stays on Chromium."""
+    name = os.environ.get("E2E_BROWSER", "chromium").lower()
+    assert name in ENGINES, f"E2E_BROWSER must be one of {ENGINES}"
     with playwright_sync.sync_playwright() as p:
         try:
-            b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+            if name == "chromium":
+                exe = os.environ.get("E2E_CHROMIUM") or next(
+                    iter(glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome")), None
+                )
+                b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+            else:
+                b = getattr(p, name).launch()
         except Exception as exc:  # noqa: BLE001 - no browser here
             if os.environ.get("E2E_REQUIRE"):
                 raise
-            pytest.skip(f"no Chromium available: {exc}")
+            pytest.skip(f"no {name} available: {exc}")
         yield b
         b.close()
 

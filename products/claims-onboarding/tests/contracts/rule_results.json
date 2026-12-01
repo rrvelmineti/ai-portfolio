@@ -1,0 +1,20 @@
+{
+  "request": "GET /files/{ruled}/rule-results",
+  "shape": {
+    "file_id": "string",
+    "by_rule": [
+      {
+        "rule_key": "string",
+        "version": "int",
+        "kind": "string",
+        "field": "string",
+        "text": "string",
+        "severity": "string",
+        "failed_rows": "int",
+        "examples": "array",
+        "note": "string|null",
+        "as_of": "string|null"
+      }
+    ]
+  }
+}

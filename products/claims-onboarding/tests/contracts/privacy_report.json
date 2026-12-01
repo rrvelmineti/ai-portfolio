@@ -1,0 +1,23 @@
+{
+  "request": "GET /files/{masked}/privacy-report",
+  "shape": {
+    "file_id": "string",
+    "created_at": "string",
+    "report": {
+      "rows": "int",
+      "columns": [
+        {
+          "type": "string",
+          "header": "string",
+          "masked": "bool",
+          "method": "string",
+          "reason": "string",
+          "confidence": "number"
+        }
+      ],
+      "version": "int",
+      "masking_ms": "number",
+      "ms_per_1000_rows": "number"
+    }
+  }
+}

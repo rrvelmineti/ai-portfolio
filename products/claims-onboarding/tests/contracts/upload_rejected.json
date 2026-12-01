@@ -1,0 +1,15 @@
+{
+  "request": "POST /clients/{client}/files",
+  "shape": {
+    "status": "string",
+    "source": "string",
+    "client_id": "string",
+    "file_id": "string|null",
+    "created_at": "string",
+    "report": {
+      "status": "string",
+      "filename": "string|null",
+      "rejected_reasons": "array"
+    }
+  }
+}

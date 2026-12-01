@@ -1,0 +1,34 @@
+{
+  "request": "GET /files/{letter}/letter",
+  "shape": {
+    "id": "string",
+    "file_id": "string",
+    "status": "string",
+    "source": "string",
+    "template_version": "string",
+    "revision": "int",
+    "content": {
+      "rows": "int",
+      "issues": [
+        {
+          "fix": "string",
+          "key": "string",
+          "rule": "string",
+          "column": "string",
+          "severity": "string",
+          "failed_rows": "int",
+          "example_rows": "array"
+        }
+      ],
+      "source": "string",
+      "closing": "string",
+      "summary": "string",
+      "client_code": "string",
+      "file_sequence": "int",
+      "template_version": "string"
+    },
+    "editors": "array",
+    "approved_by": "string|null",
+    "created_at": "string"
+  }
+}
