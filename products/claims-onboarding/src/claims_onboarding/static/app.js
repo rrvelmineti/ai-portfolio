@@ -302,7 +302,7 @@
     var main = document.querySelector("main"), box = document.createElement("div");
     box.className = "card signin"; box.id = "signin";
     var notice = ""; try { notice = sessionStorage.getItem(KEY + "_notice") || ""; sessionStorage.removeItem(KEY + "_notice"); } catch (e) { /* private mode */ }
-    box.innerHTML = (notice ? "<p class='note warn' role='alert'>" + esc(notice) + "</p>" : "") + "<h2 style='margin-top:0'>Sign in</h2><p class='muted'>Use a demo login. The click path is in the <a href='" + WALKTHROUGH + "'>demo walkthrough</a>.</p>" +
+    box.innerHTML = (notice ? "<p class='note warn' role='alert'>" + esc(notice) + "</p>" : "") + "<h2 class='mt0'>Sign in</h2><p class='muted'>Use a demo login. The click path is in the <a href='" + WALKTHROUGH + "'>demo walkthrough</a>.</p>" +
       "<form id='app-login'><p><label>User <input id='app-user' list='app-users' value='demo/demo-analyst' autocomplete='username' size='26'></label></p>" +
       "<datalist id='app-users'><option value='demo/demo-analyst'><option value='demo/demo-reviewer'><option value='demo/demo-manager'><option value='demo/demo-viewer'></datalist>" +
       "<p><label>Password <input id='app-pw' type='password' autocomplete='current-password' size='26'></label></p>" +
@@ -357,6 +357,17 @@
     });
     document.documentElement.setAttribute("data-ready", "1");
   }
+  /* Bars and meters carry their width as data-w; it is applied through the DOM (a style
+     attribute in markup is blocked by the CSP, setting a property from script is not). */
+  function sizeBars(root) {
+    (root.querySelectorAll ? root.querySelectorAll("[data-w]") : []).forEach(function (el) {
+      el.style.width = el.getAttribute("data-w") + "px";
+    });
+  }
+  new MutationObserver(function (muts) {
+    muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) sizeBars(n); }); });
+  }).observe(document.body, {childList: true, subtree: true});
+  sizeBars(document);
   hold();
   async function ready(fn) {
     async function run(m) {

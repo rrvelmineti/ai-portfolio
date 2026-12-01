@@ -160,6 +160,19 @@ class Visitor:
         self.page: Page = self.ctx.new_page()
         self.page.set_default_timeout(SLOW)
         self.who = ""
+        # Any CSP violation, anywhere in the walk, fails it (ADR 0026): the browser logs one to
+        # the console and fires `securitypolicyviolation`; both are collected.
+        self.csp: list[str] = []
+        self.page.on("console", self._console)
+        self.page.add_init_script(
+            "document.addEventListener('securitypolicyviolation', e => console.error("
+            "'CSP-VIOLATION ' + e.violatedDirective + ' ' + e.blockedURI + ' at ' + e.sourceFile));"
+        )
+
+    def _console(self, msg: Any) -> None:  # noqa: ANN401 - playwright ConsoleMessage
+        text = msg.text
+        if "Content Security Policy" in text or "CSP-VIOLATION" in text:
+            self.csp.append(text[:300])
 
     def sign_in_as(self, who: tuple[str, str]) -> None:
         p = self.page
@@ -219,6 +232,7 @@ def visitor(browser: Any, target: Target, tmp_path: Path) -> Iterator[Visitor]: 
     v = Visitor(browser, target, Path(os.environ.get("E2E_ARTIFACTS") or tmp_path / "shots"))
     yield v
     v.ctx.close()
+    assert v.csp == [], f"the browser reported Content Security Policy violations: {v.csp}"
 
 
 def test_a_visitor_clicks_the_whole_story(visitor: Visitor, target: Target,
@@ -594,10 +608,11 @@ def test_early_clicks_and_submits_do_nothing_on_every_screen(visitor: Visitor) -
 
 
 def _token(p: Page) -> str | None:
-    return p.evaluate(
+    found: str | None = p.evaluate(
         "() => sessionStorage.getItem(Object.keys(sessionStorage)"
         ".find(k => !k.endsWith('_tenant') && !k.endsWith('_notice')))"
     )
+    return found
 
 
 def _signed_out_with(p: Page, text: str) -> None:

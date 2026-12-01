@@ -82,3 +82,8 @@ details > summary { cursor:pointer; color:var(--accent); font-weight:600; }
   .row > label { flex:1 1 100%; } }
 
 .session-warning { position:sticky; top:0; z-index:50; margin:0; border-radius:0; text-align:center; font-weight:600; }
+
+/* utility classes: the pages carry no inline style (strict CSP, ADR 0026) */
+.mt0 { margin-top:0; } .mt8 { margin:8px 0 0; } .mt10 { margin-top:10px; } .mt12 { margin-top:12px; } .mt24 { margin-top:24px; }
+.w5em { width:5em; } .w100 { width:100%; } .small-normal { font-weight:400; font-size:.95rem; }
+.stat { font-size:1.6rem; font-weight:600; } .card.mine { border-color:#1a56db; }
