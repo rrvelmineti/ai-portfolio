@@ -1,0 +1,77 @@
+# Verify the audit log's hash chains nightly, and publish each chain's head hash (ADR 0027).
+#
+# The chains are kept by database triggers, so every audit row is chained. This job recomputes
+# them (`python -m ai_platform_auth.audit_chain verify`) and compares them with the heads the
+# previous run published as an artifact. That second check is the one that catches a database
+# owner who rewrites a whole chain consistently: the earlier head is outside the database.
+# A broken chain or a mismatch fails the run and opens an issue; nothing is rolled back.
+#
+# Runs after the nightly reset (which prunes old audit rows and leaves a retention anchor), only
+# when DEPLOY_ENABLED is "true", or on request.
+name: Audit verify
+
+on:
+  schedule:
+    - cron: "41 3 * * *"   # 03:41 UTC, after the 03:17 reset
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read    # to fetch the previous run's published heads
+  issues: write    # to open an issue when verification fails
+
+concurrency:
+  group: audit-verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}   # read-only use: the verifier only SELECTs
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: |
+          uv python install
+          uv sync --locked --no-default-groups --group dev
+
+      - name: Fetch the heads published by the previous run
+        run: |
+          mkdir -p previous
+          id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow audit-verify.yml \
+                 --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$id" ]; then
+            gh run download "$id" --repo "$GITHUB_REPOSITORY" --name audit-heads --dir previous || true
+          fi
+          ls previous
+
+      - name: Verify the chains and the published heads
+        run: |
+          args="--write-heads heads.json"
+          if [ -f previous/heads.json ]; then args="$args --expect-heads previous/heads.json"; fi
+          uv run python -m ai_platform_auth.audit_chain verify $args
+
+      # The head of every chain, outside the database, for the next run to check against.
+      - name: Publish the head hashes
+        uses: actions/upload-artifact@v5
+        with:
+          name: audit-heads
+          path: heads.json
+          retention-days: 90
+
+      - name: Open an issue when verification failed
+        if: failure()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "Audit log verification failed" \
+            --body "The nightly audit-chain check found a broken chain or a head that no longer matches the one published last time. Treat this as a possible tampering incident until explained. Log: $RUN_URL"
