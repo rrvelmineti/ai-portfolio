@@ -132,9 +132,13 @@ def build_prompt(context: dict[str, Any], dictionary: Dictionary,
     headers: list[str] = context["headers"]
     rows: list[list[str]] = context["sample_rows"]
     columns = []
+    heading_only: set[int] = set(context.get("no_sample_columns", []))  # light-profile free text
     for i, header in enumerate(headers):
         samples = [r[i] for r in rows if i < len(r)]
-        if i in withheld:
+        if i in heading_only and i not in withheld:  # no cell value of a free-text column leaves
+            columns.append({"index": i, "header": header, "samples": [],
+                            "shape": "free text (values not shown)"})  # fmt: skip
+        elif i in withheld:
             columns.append({"index": i, "header": "[withheld: flagged by the injection check]",
                             "samples": [], "shape": column_shape(samples)})  # fmt: skip
         else:

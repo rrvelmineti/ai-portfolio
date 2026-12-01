@@ -135,6 +135,8 @@ def run(
             "headers": [context["headers"][i] for i in positions],
             "sample_rows": [[row[i] if i < len(row) else "" for i in positions]
                             for row in context["sample_rows"]],
+            "no_sample_columns": [positions.index(i) for i in context.get("no_sample_columns", [])
+                                  if i in positions],
         }  # fmt: skip
     dictionary = load_dictionary()
     emb = embedder or get_embedder()
