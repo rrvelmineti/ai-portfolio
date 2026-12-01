@@ -686,3 +686,58 @@ def test_the_session_ends_at_sixty_minutes_however_active_the_visitor_is(
     assert p.locator("#session-warning").count() == 1
     p.clock.run_for("01:30")
     _signed_out_with(p, "60-minute session ended")
+
+
+@pytest.mark.parametrize("late", ["a good answer", "a 401"])
+def test_a_late_renewal_answer_never_undoes_the_end_of_the_session(
+    visitor: Visitor, late: str
+) -> None:
+    """The race behind #52, deterministic and without a reload: a renewal is held in flight, the
+    idle limit ends the session (the page's reload is replaced by a counter, so the page stays
+    alive), then the renewal's answer is released. It must neither bring the token back nor
+    replace the idle notice with another reason."""
+    p, v = visitor.page, visitor
+    p.clock.install()
+    v.sign_in_as(v.t.analyst)
+    held: list[Any] = []
+
+    def hold(route: Any) -> None:  # noqa: ANN401 - playwright Route
+        if route.request.url.endswith("/auth/renew"):
+            held.append(route)  # in flight until the test lets it go
+        else:
+            route.continue_()
+
+    p.route("**/*", hold)
+    try:
+        p.evaluate(
+            "() => { window.__reloads = 0; "
+            "App.testSeam.replaceReload(() => { window.__reloads += 1; }); }"
+        )
+        p.clock.run_for("08:00")
+        p.keyboard.press("Shift")  # activity: a renewal is sent and held
+        for _ in range(100):
+            if held:
+                break
+            p.wait_for_timeout(50)
+        assert len(held) == 1
+        p.clock.run_for("15:10")  # idle limit reached while the renewal is in flight
+        assert p.evaluate("() => window.__reloads") == 1  # the session ended (reload replaced)
+        assert _token(p) is None
+        if late == "a 401":
+            held[0].fulfill(
+                status=401,
+                content_type="application/json",
+                body='{"detail": "Session limit reached: sign in again"}',
+            )
+        else:
+            held[0].continue_()  # the server answers with a fresh, valid token
+        p.wait_for_timeout(800)  # the page processes the late answer
+        assert _token(p) is None, "a late renewal answer brought the cleared token back"
+        notice = p.evaluate(
+            "() => sessionStorage.getItem(Object.keys(sessionStorage)"
+            ".find(k => k.endsWith('_notice')))"
+        )
+        assert notice and "15 minutes of inactivity" in notice, notice  # not "60-minute"
+        assert p.evaluate("() => window.__reloads") == 1  # and no second sign-out was started
+    finally:
+        p.unroute("**/*")

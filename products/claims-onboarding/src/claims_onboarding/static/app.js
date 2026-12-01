@@ -115,7 +115,7 @@
     var el = document.querySelector("header.app");
     el.innerHTML = "<div class='bar'><a class='brand' href='/ui'>Claims onboarding<small>synthetic data</small></a><nav>" + nav +
       "</nav><div class='who'>" + who + "</div></div>";
-    if (me) $("app-switch").onclick = function () { setToken(null); me = null; location.reload(); };
+    if (me) $("app-switch").onclick = function () { setToken(null); me = null; reloadPage(); };
   }
 
 
@@ -241,12 +241,15 @@
       return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     } catch (e) { return null; }
   }
+  // The page reloads when a session ends. A test seam can replace that, so the end of a session can
+  // be observed (and a late answer released) while the page is still alive.
+  var reloadPage = function () { location.reload(); };
   function endSession(why) {
     var notes = {idle: "You were signed out after 15 minutes of inactivity. Sign in to continue.",
       absolute: "Your 60-minute session ended. Sign in to continue."};
     setToken(null);
     try { sessionStorage.setItem(KEY + "_notice", notes[why] || notes.absolute); } catch (e) { /* private mode */ }
-    location.reload();
+    reloadPage();
   }
   function warning(kind) {
     var el = $("session-warning");
@@ -424,7 +427,7 @@
   /* A page anyone may read (no sign-in): just the header. */
   async function publicPage() { await whoami(); header(); release(); }
 
-  window.App = {api: api, download: download, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
+  window.App = {testSeam: {replaceReload: function (fn) { reloadPage = fn; }}, api: api, download: download, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
     filePicker: filePicker, clientMap: clientMap, explain: explain, showAlert: showAlert, clearAlert: clearAlert, quota: function () { return quotaNow; }, refreshQuota: refreshQuota,
     ruleLabel: ruleLabel, statusLabel: statusLabel, humanize: humanize, refreshPickers: refreshPickers, me: function () { return me; }};
 })();
