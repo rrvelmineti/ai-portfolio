@@ -61,7 +61,7 @@ from claims_onboarding.notify.config import NotifyConfig
 from claims_onboarding.notify.delivery import Notifier
 from claims_onboarding.notify.transport import HttpTransport, TransportError
 from cryptography.fernet import Fernet
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 ROOT = Path(__file__).resolve().parent
@@ -112,13 +112,13 @@ def check_webhooks(factory: sessionmaker[Session], keys: FileKeys, scope: Tenant
             s, scope, admin, keys, name="check", url=f"http://127.0.0.1:{receiver.port}/hook"
         )
         sub_id = sub.id
-        events.emit_ping(s, scope, sub)
+        first_id = events.emit_ping(s, scope, sub)
         s.commit()
     live = receiver.start(secret)
     try:
         notifier = Notifier(factory, file_keys=keys, transport=HttpTransport(),
                             sleep=lambda _s: None, spawn=lambda fn: None)  # fmt: skip
-        sent = notifier.deliver()
+        sent = notifier.deliver([first_id])  # only this event: the story's own are not ours
         first = dict(live.state.stats)
         if sent != {"sent": 1, "retry": 0, "dead": 0} or first["received"] != 1:
             return Result("signed webhooks", "FAIL", f"first delivery: {sent} {first}")
@@ -138,10 +138,10 @@ def check_webhooks(factory: sessionmaker[Session], keys: FileKeys, scope: Tenant
             row = s.get(WebhookSubscription, sub_id)
             if row is None:
                 return Result("signed webhooks", "FAIL", "the subscriber disappeared")
-            events.emit_ping(s, scope, row)
+            second_id = events.emit_ping(s, scope, row)
             s.commit()
         again = Notifier(factory, file_keys=keys, transport=LostAnswer(), sleep=lambda _s: None,
-                         spawn=lambda fn: None).deliver()  # fmt: skip
+                         spawn=lambda fn: None).deliver([second_id])  # fmt: skip
         stats = dict(live.state.stats)
         ok = (
             again["sent"] == 1
@@ -191,6 +191,13 @@ def check_slack_and_github(factory: sessionmaker[Session], keys: FileKeys, scope
         )
     if not (cfg.slack_enabled or cfg.github_enabled):
         return out
+    transport = Counting()
+    marker = str(file.id)
+    before = (
+        len([r for r in github_runs(transport, cfg) if marker in json.dumps(r)])
+        if cfg.github_enabled
+        else 0
+    )  # runs of the target already carrying this id
     with factory() as s:
         ids = events.emit(s, scope, events.ISSUES_SENT, file, cfg)
         s.commit()
@@ -215,14 +222,14 @@ def check_slack_and_github(factory: sessionmaker[Session], keys: FileKeys, scope
         )
     if cfg.github_enabled:
         posts = transport.posts.get("api.github.com", 0)
-        marker = str(file.id)
         runs: list[dict[str, Any]] = []
         for _ in range(12):  # the dispatched run appears within a few seconds
             time.sleep(5)
             runs = [r for r in github_runs(transport, cfg) if marker in json.dumps(r)]
-            if runs:
+            if len(runs) > before:
                 break
-        ok = rows["github"].status == OutboxStatus.SENT and posts == 1 and len(runs) == 1
+        new_runs = len(runs) - before  # runs this event caused
+        ok = rows["github"].status == OutboxStatus.SENT and posts == 1 and new_runs == 1
         url = runs[0].get("html_url") if runs else "none found"
         out.append(
             Result(
@@ -236,7 +243,7 @@ def check_slack_and_github(factory: sessionmaker[Session], keys: FileKeys, scope
 
 
 def check_hubspot() -> Result:
-    token = os.environ.get("HUBSPOT_TOKEN")
+    token = (os.environ.get("HUBSPOT_TOKEN") or "").strip()
     if not token:
         return Result("HubSpot", "SKIPPED", "HUBSPOT_TOKEN is not set")
     cfg = crm_config.load()
@@ -321,6 +328,7 @@ def main(argv: list[str] | None = None) -> int:
                 )
             session.flush()
             seed_story(session, ing)
+            session.execute(delete(OutboxEvent))  # the story queued its own events: not ours
             session.commit()
             scope = TenantScope(tenant.id)
             admin = session.scalar(select(User).where(User.username == "demo-admin"))
