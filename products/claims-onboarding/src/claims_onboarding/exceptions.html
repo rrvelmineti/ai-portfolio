@@ -29,9 +29,23 @@ App.ready(async function (me) {
     auto_accept_off: "Ready to accept (auto-accept is off)"};
   var NOMODEL = "The model couldn't be reached, so no mapping was suggested for the changed columns. Press Suggest mappings to try again, or choose the targets by hand on Mapping.";
 
+  // Why the model was not used (never silent), with the manual path
+  var WHY = {cap_reached: "the AI allowance is used up", cache_hit: "a saved answer for the same columns was reused",
+    profile_off: "this run used the non-model signals only", provider_down: "the model provider could not be reached",
+    screen_failed: "the header safety check was unavailable, so nothing was sent"};
+  var MANUAL = "Choose the target by hand on Mapping, or use its \"Suggest without a model\" button.";
+  function modelLine(m) {
+    if (!m || m.called !== false || !m.reason) return "";
+    var tone = m.reason === "cache_hit" ? "info" : "warn";
+    return "<div class='note " + tone + "' role='note'><strong>No new model call.</strong> " + App.esc(WHY[m.reason] || m.reason) + "." +
+      (m.reason === "cache_hit" ? "" : " " + App.esc(MANUAL)) + "</div>";
+  }
   function reasonLine(r) {
-    if (r.kind === "suggestions_unavailable")
-      return "<li><strong>" + App.esc(LABEL[r.kind]) + "</strong><br><span class='muted'>" + App.esc(NOMODEL) + "</span></li>";
+    if (r.kind === "suggestions_unavailable") {
+      var d = r.detail || {}, why = d.why ? App.esc(WHY[d.why] || d.why) + ". " : "";
+      var when = d.resets_at ? " It resets " + App.esc(new Date(d.resets_at).toLocaleString()) + "." : "";
+      return "<li><strong>" + App.esc(LABEL[r.kind]) + "</strong><br><span class='muted'>" + why + App.esc(NOMODEL) + when + "</span></li>";
+    }
     var d = r.detail || {}, bits = [];
     if (r.field) bits.push("field <code>" + App.esc(r.field) + "</code>");
     if (r.header) bits.push("heading <code>" + App.esc(r.header) + "</code>");
@@ -82,7 +96,7 @@ App.ready(async function (me) {
         "<p class='muted'>Mapping v" + App.esc(it.mapping_version) + ": of " + App.esc(it.columns) + " columns, " + App.esc(it.carried) + " carried with no model, " +
         App.esc(it.changed) + " changed" + (it.not_in_layout ? ", " + App.esc(it.not_in_layout) + " unchanged but not in the standard layout (the approved mapping leaves them out)" : "") +
         (it.outcome === "reonboarding" ? " (too many changed: a full review, nothing carried)" : "") + ".</p>" +
-        "<ul>" + it.reasons.map(reasonLine).join("") + "</ul>" + formatPrompt(it, detail) + (it.outcome === "reonboarding" ? "" : pathFor(it, !!me && me.role !== "viewer")) +
+        "<ul>" + it.reasons.map(reasonLine).join("") + "</ul>" + modelLine(it.model_call) + formatPrompt(it, detail) + (it.outcome === "reonboarding" ? "" : pathFor(it, !!me && me.role !== "viewer")) +
         (scr ? "<p><a href='" + scr[0] + "?file=" + encodeURIComponent(it.file_id) + "'>" + App.esc(scr[1]) + " →</a></p>" : "") +
         (canAccept ? "<div class='accept' data-file='" + App.esc(it.file_id) + "'><p><label>Note (what you checked) <input class='note-in' size='60' maxlength='1000'></label></p>" +
           "<button class='accept-go'>Accept this file</button> <span class='accept-msg'></span></div>"

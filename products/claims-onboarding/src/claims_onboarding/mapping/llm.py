@@ -66,6 +66,8 @@ class LlmResult:
     error: str | None = None  # the call failed or was blocked: other signals still apply
     cache_key: str = ""
     cached: bool = False
+    # Why no model call was made, when none was (never silent, ADR 0024): one of SKIP_REASONS.
+    skipped: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -73,14 +75,38 @@ class LlmResult:
             "withheld": self.withheld, "alias": self.alias, "model": self.model,
             "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
             "cost_usd": self.cost_usd, "latency_ms": self.latency_ms, "flags": self.flags,
-            "error": self.error, "cache_key": self.cache_key,
+            "error": self.error, "cache_key": self.cache_key, "skipped": self.skipped,
         }  # fmt: skip
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> LlmResult:
         votes = {int(i): Vote(**v) for i, v in data["votes"].items()}
         rest = {k: v for k, v in data.items() if k != "votes"}
+        rest["skipped"] = "cache_hit"  # a stored answer was reused: no new call
         return cls(votes=votes, **rest, cached=True)
+
+
+SKIP_REASONS: dict[str, str] = {
+    "cap_reached": "the AI allowance is used up",
+    "cache_hit": "a saved answer for the same columns was reused",
+    "profile_off": "this run was asked to use the non-model signals only",
+    "provider_down": "the model provider could not be reached",
+    "screen_failed": "the header safety check was unavailable, so nothing was sent",
+}
+
+
+def model_call_note(llm: LlmResult | None, signals: Sequence[str],
+                    reason: str | None = None, detail: str = "") -> dict[str, Any]:  # fmt: skip
+    """One line of record for a mapping run: was the model called, and if not, why."""
+    if reason is None and "llm" not in signals:
+        reason = "profile_off"
+    if reason is None and llm is not None and llm.skipped:
+        reason, detail = llm.skipped, detail or (llm.error or "")
+    if reason is not None:
+        return {"called": False, "reason": reason, "meaning": SKIP_REASONS[reason],
+                "detail": detail[:300]}  # fmt: skip
+    return {"called": llm is not None, "reason": None, "model": llm.model if llm else "",
+            "alias": llm.alias if llm else "", "detail": ""}  # fmt: skip
 
 
 class Cache(Protocol):
@@ -184,7 +210,11 @@ def suggest(context: dict[str, Any], dictionary: Dictionary, *, alias: str = DEF
     try:
         withheld = screen_headers(headers)
     except Exception as exc:  # noqa: BLE001 - fail closed: no screen, no model call
-        return LlmResult(alias=alias, error=f"header screen unavailable ({type(exc).__name__})")
+        return LlmResult(
+            alias=alias,
+            skipped="screen_failed",
+            error=f"header screen unavailable ({type(exc).__name__})",
+        )
     system, payload = build_prompt(context, dictionary, withheld)
     key = cache_key(system, payload, alias)
     if cache is not None and (hit := cache.get(key)) is not None:
@@ -202,6 +232,7 @@ def suggest(context: dict[str, Any], dictionary: Dictionary, *, alias: str = DEF
         )  # fmt: skip
     except GatewayError as exc:
         result.error = f"{type(exc).__name__}: {str(exc)[:200]}"
+        result.skipped = "provider_down"
         result.latency_ms = round((time.perf_counter() - start) * 1000, 1)
         return result  # not cached: a later run may succeed
     targets = {f.name for f in dictionary.fields}
