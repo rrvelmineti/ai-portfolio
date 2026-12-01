@@ -54,9 +54,9 @@ App.ready(async function (me) {
     out.innerHTML = h + "</tbody></table></div>";
   }
   window.refreshClients = function () { App.clientMap(true).then(renderClients); };
+  newClient(me);  // wired first: a click before the list has loaded must not submit natively
   await renderClients();
   assistant();
-  newClient(me);
 });
 
 // ---- create a client: the form keeps what was typed when it is refused and says why, inline

@@ -420,6 +420,7 @@ def test_a_brand_new_client_first_upload_errors_and_escaping(
 
         # ---- the one error parser: every kind of failure gives a reason and a next step
         v.go("/ui/clients")
+        p.wait_for_selector("#out table")  # the page has finished loading and wired its form
         cases = [
             (
                 {"status": 422, "body": {"detail": [{"loc": ["body", "code"], "type": "missing"}]}},
