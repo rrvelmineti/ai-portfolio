@@ -32,7 +32,13 @@ Dated runs, newest first. Each row links the workflow run that produced it.
 
 | Date | Check | Result | Run |
 |---|---|---|---|
-| (to be filled in from the first run after this change merges) | | | |
+| 2026-12-01 | Signed webhooks (final run) | PASS: event 1 delivered once; event 2 sent twice after a lost answer, receiver counted 2 received / 1 duplicate ignored | [https://github.com/rrvelmineti/ai-portfolio/actions/runs/46675480454](https://github.com/rrvelmineti/ai-portfolio/actions/runs/46675480454) |
+| 2026-12-01 | GitHub workflow_dispatch (final run) | PASS: 1 dispatch, 1 new run of the target ([run](https://github.com/rrvelmineti/ai-portfolio/actions/runs/46675629483)), row sent after 1 attempt | [https://github.com/rrvelmineti/ai-portfolio/actions/runs/46675480454](https://github.com/rrvelmineti/ai-portfolio/actions/runs/46675480454) |
+| 2026-12-01 | Slack incoming webhook | SKIPPED: `SLACK_WEBHOOK_URL` not configured | [https://github.com/rrvelmineti/ai-portfolio/actions/runs/46675480454](https://github.com/rrvelmineti/ai-portfolio/actions/runs/46675480454) |
+| 2026-12-01 | HubSpot | FAIL: HubSpot answered 401 unauthorized; the stored `HUBSPOT_TOKEN` is rejected (check it and its scopes). Idempotence is covered by `test_crm.py` only, not live | [https://github.com/rrvelmineti/ai-portfolio/actions/runs/46675480454](https://github.com/rrvelmineti/ai-portfolio/actions/runs/46675480454) |
+| 2026-12-01 | Earlier runs (script bugs fixed afterwards) | First run counted too many deliveries/runs; second run passed webhooks and GitHub | [https://github.com/rrvelmineti/ai-portfolio/actions/runs/46663947115](https://github.com/rrvelmineti/ai-portfolio/actions/runs/46663947115), [https://github.com/rrvelmineti/ai-portfolio/actions/runs/46670937977](https://github.com/rrvelmineti/ai-portfolio/actions/runs/46670937977) |
+| 2026-12-01 | Daily digest | Ran with `DIGEST_ENABLED=true`: 1 tenant, 0 queued (no Slack destination) | [https://github.com/rrvelmineti/ai-portfolio/actions/runs/46663975532](https://github.com/rrvelmineti/ai-portfolio/actions/runs/46663975532) |
+| 2026-12-01 | Audit chain verify | PASS (first run, no previous heads); head hash published as artifact | [https://github.com/rrvelmineti/ai-portfolio/actions/runs/46663966498](https://github.com/rrvelmineti/ai-portfolio/actions/runs/46663966498) |
 
 Local, automated evidence (every build): `test_outage_recovery.py` (real HTTP receiver taken down and
 brought back; a lost answer; two workers), `test_notify.py`, `test_crm.py`. A recorded local drill of an
