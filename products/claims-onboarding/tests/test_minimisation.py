@@ -1,4 +1,4 @@
-"""Light-profile minimisation (QA-03, ADR 0024): free-text sample values never reach a model,
+"""Light-profile minimisation (QA-03, ADR 0025): free-text sample values never reach a model,
 and staff-written free text is not part of the assistant's facts."""
 
 from __future__ import annotations

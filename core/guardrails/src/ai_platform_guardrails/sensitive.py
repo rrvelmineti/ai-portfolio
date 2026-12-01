@@ -1,4 +1,4 @@
-"""``SENSITIVE_DATA_MODE``: refuse non-synthetic use unless the evidence is there (ADR 0024).
+"""``SENSITIVE_DATA_MODE``: refuse non-synthetic use unless the evidence is there (ADR 0025).
 
 This repository is synthetic data only. Turning the mode ``on`` (real personal or health data)
 fails closed at start-up unless *all* of these hold:

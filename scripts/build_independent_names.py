@@ -1,4 +1,4 @@
-"""Sample and freeze the independent name-recall set (QA-03, ADR 0024).
+"""Sample and freeze the independent name-recall set (QA-03, ADR 0025).
 
 The set is NOT generated here and not by this project's author: it is drawn from
 ``gretelai/gretel-pii-masking-en-v1`` (Apache-2.0, fully synthetic documents with labelled PII,

@@ -5,6 +5,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### QA phase B: privacy and test reliability (ADR 0025)
+- **Independent name evidence:** a frozen sample of a public Apache-2.0 synthetic PII dataset
+  (`eval/independent_names`, with licence and manifest) scored for full-name recall and false
+  positives: full 84.0 % / 12.7 %, light 70.8 % / 25.3 %. A partly masked name is a miss.
+- **`SENSITIVE_DATA_MODE`** refuses real data unless the score meets recall ≥ 95 % and false
+  positives ≤ 5 % **and** a BAA is attested; today both profiles are refused.
+- **Light profile minimisation:** free-text sample values never reach a model (headings only);
+  staff free text (sign-off reasons) is withheld from the assistant's facts.
+- **Letters:** verified template wording is scanned separately from analyst edits and inserted
+  data (clean letters for clients with short codes like C3 no longer flag a person).
+- **Never silent:** a mapping run records whether the model was called and why not (cap reached,
+  cache hit, profile off, provider down, screen failed); logged, and shown on Exceptions with the
+  manual path; a cap during a recurring file says when it resets.
+- **Test reliability:** the suite no longer inherits deployment settings (the cause of the two
+  recurring tests' zero gateway calls with `MAPPING_EMBEDDER=gemini`); the recording gateway
+  fails `embed` like an outage.
+- **CI:** the full suite runs on both the full and light profiles (matrix).
+
 ### Hardening: early input is safe on every screen (ADR 0024)
 - Forms never submit natively; every action button starts disabled and is enabled when its screen
   has finished loading. Clients wires its create form before the list loads.

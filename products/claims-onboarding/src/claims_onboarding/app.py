@@ -58,7 +58,7 @@ def create_app(
     Uploads need ``CLAIMS_FILE_KEYS`` and ``CLAIMS_HASH_KEYS`` (and ``CLAIMS_STORAGE``);
     without them the rest of the app works and uploads answer 503.
     """
-    check_sensitive_mode()  # real data only with the evidence (ADR 0024); synthetic otherwise
+    check_sensitive_mode()  # real data only with the evidence (ADR 0025); synthetic otherwise
     injected_factory = session_factory is not None
     if run_migrations is None:
         run_migrations = get_bool("RUN_MIGRATIONS_ON_START", False)

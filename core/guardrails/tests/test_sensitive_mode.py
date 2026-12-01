@@ -1,4 +1,4 @@
-"""SENSITIVE_DATA_MODE fails closed (ADR 0024) and the committed results are consistent."""
+"""SENSITIVE_DATA_MODE fails closed (ADR 0025) and the committed results are consistent."""
 
 from __future__ import annotations
 

@@ -176,7 +176,7 @@ def _save_run(session: Session, scope: TenantScope, actor: User, file: ClaimsFil
     llm = result.llm
     data = result.to_json()
     data["column_texts"] = result.column_texts  # readable headers + shapes, no values
-    data["model_call"] = note  # called, or why not: never silent (ADR 0024)
+    data["model_call"] = note  # called, or why not: never silent (ADR 0025)
     record = MappingRun(
         id=uuid.uuid4(), tenant_id=scope.tenant_id, file_id=file.id, config=result.config[:200],
         model=(llm.model or None) if llm else None, cache_key=llm.cache_key if llm else None,

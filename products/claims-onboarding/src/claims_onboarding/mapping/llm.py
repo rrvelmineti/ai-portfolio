@@ -66,7 +66,7 @@ class LlmResult:
     error: str | None = None  # the call failed or was blocked: other signals still apply
     cache_key: str = ""
     cached: bool = False
-    # Why no model call was made, when none was (never silent, ADR 0024): one of SKIP_REASONS.
+    # Why no model call was made, when none was (never silent, ADR 0025): one of SKIP_REASONS.
     skipped: str | None = None
 
     def to_json(self) -> dict[str, Any]:

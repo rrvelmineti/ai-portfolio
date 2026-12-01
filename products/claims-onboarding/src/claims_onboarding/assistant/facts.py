@@ -103,7 +103,7 @@ WITHHELD = "(withheld from the model on this profile: open the sign-off screen t
 
 
 def staff_text(text: str) -> str:
-    """Staff-written free text for a fact. On the light profile (ADR 0024) it is *never* given
+    """Staff-written free text for a fact. On the light profile (ADR 0025) it is *never* given
     to a model: names are the weakest detection there, so the model gets structured facts only
     and a pointer to the screen where a person can read the words."""
     from claims_onboarding.summary import deploy_profile  # noqa: PLC0415

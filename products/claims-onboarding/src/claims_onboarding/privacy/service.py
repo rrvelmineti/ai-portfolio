@@ -122,7 +122,7 @@ def build_model_context(
     """Headers plus ``n`` masked, non-blank rows: the only claims data a model may see.
 
     ``no_sample_columns`` lists the free-text columns whose sample values must never reach a
-    model on the light profile (headings only, ADR 0024); empty on the full profile."""
+    model on the light profile (headings only, ADR 0025); empty on the full profile."""
     from claims_onboarding.privacy.mask import free_text_mode  # noqa: PLC0415
 
     file = service.get_file(session, scope, file_id)

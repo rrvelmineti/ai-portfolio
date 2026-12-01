@@ -107,7 +107,7 @@ NAME_LIKE = frozenset({"PERSON", "LOCATION", "DATE_TIME", "NRP", "ORGANIZATION",
 
 def letter_findings(content: dict[str, Any]) -> list[str]:
     """What the PII detector finds in the final letter. The numbers (rows, counts) are typed
-    integers, not text. Three kinds of text are told apart (ADR 0024):
+    integers, not text. Three kinds of text are told apart (ADR 0025):
 
     - **fixed template wording** (the summary exactly as the template writes it, the standard
       closing, the standard "how to fix" lines): validated once by a test, so only the

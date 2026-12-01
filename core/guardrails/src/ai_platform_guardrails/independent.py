@@ -1,4 +1,4 @@
-"""Full-name recall and false-positive rate on the independently labelled set (ADR 0024).
+"""Full-name recall and false-positive rate on the independently labelled set (ADR 0025).
 
 The set (``eval/independent_names``) comes from a public Apache-2.0 synthetic dataset, not from
 this project's author. Scoring rules, fixed in advance:
@@ -85,7 +85,7 @@ def render_markdown(results: dict[str, dict[str, Any]], manifest: dict[str, Any]
         "A name counts as caught only when every letter of it is hidden; a partly masked name is a "
         f"miss. Real personal data needs recall ≥ {RECALL_MIN:.0%} and a false-positive rate "
         f"≤ {FP_MAX:.0%} (clean documents with a PERSON found), and still needs paid no-training "
-        "model tiers and a signed BAA whatever the score (ADR 0024).",
+        "model tiers and a signed BAA whatever the score (ADR 0025).",
         "",
         "| spaCy model | Names | Fully masked | Partly visible | Not masked | Recall | "
         "False positives | Meets threshold |",

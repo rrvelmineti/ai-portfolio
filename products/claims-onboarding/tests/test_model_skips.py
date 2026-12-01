@@ -1,4 +1,4 @@
-"""A skipped model call is never silent (QA, ADR 0024): the run records whether the model was
+"""A skipped model call is never silent (QA, ADR 0025): the run records whether the model was
 called and, if not, why (cap reached, cache hit, profile off, provider down), the Exceptions
 data carries it with the manual path, and the settings of a deployment never change what the
 suite exercises."""
@@ -20,11 +20,22 @@ from claims_onboarding.recurring import service as rs
 from claims_onboarding.synthetic.dictionary import load_dictionary
 from sqlalchemy.orm import Session
 
-from conftest import DEPLOYMENT_SETTING_NAMES, deployment_settings_in
-
 from .conftest import Org, ingestion
 from .test_mapping import ENTRIES, _client, _fakes, _key_model, _masked_file  # noqa: F401
 from .test_recurring_flow import check_of, feed, rename_npi, variant, world  # noqa: F401
+
+
+def _root_conftest() -> Any:  # noqa: ANN401 - the repo-root conftest, loaded from its path
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[3] / "conftest.py"
+    spec = importlib.util.spec_from_file_location("repo_root_conftest", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
 
 __all__ = ["_fakes", "feed", "ingestion", "world"]
 
@@ -174,6 +185,9 @@ def test_the_mapping_run_logs_the_decision_and_the_fallback_reason(
 
 
 def test_deployment_settings_never_reach_a_test() -> None:
+    root = _root_conftest()
+    deployment_settings_in, DEPLOYMENT_SETTING_NAMES = (  # noqa: N806
+        root.deployment_settings_in, root.DEPLOYMENT_SETTING_NAMES)  # fmt: skip
     assert deployment_settings_in(os.environ) == []
     assert deployment_settings_in(
         {
