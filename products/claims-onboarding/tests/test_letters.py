@@ -16,6 +16,7 @@ from claims_onboarding.app import create_app
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.letters import build
 from claims_onboarding.letters import service as letters
+from claims_onboarding.letters import template as T
 from claims_onboarding.models import (
     FileStatus,
     IssueLetterRevision,
@@ -407,3 +408,70 @@ def test_the_time_phrase_allowlist(phrase: str, ok: bool) -> None:
     from claims_onboarding.letters.service import benign_time_phrase
 
     assert benign_time_phrase(phrase) is ok
+
+
+# ------------------------------------------------ fixed template wording vs edits and data (QA-04)
+
+
+def _both_models(monkeypatch: pytest.MonkeyPatch, model: str) -> None:
+    """Run a check against the full (lg) or light (sm) spaCy model."""
+    pytest.importorskip("spacy")
+    import spacy.util
+
+    if not spacy.util.is_package(model):
+        pytest.skip(f"{model} is not installed")
+    monkeypatch.setenv("GUARDRAILS_SPACY_MODEL", model)
+
+
+MODELS = ["en_core_web_lg", "en_core_web_sm"]
+
+
+def _content(code: str, *, source: str = "rules", reason: str | None = None) -> dict[str, Any]:
+    issues = [{"rule": "claim_id: required", "column": "Claim Id", "severity": "blocker",
+               "failed_rows": 3, "example_rows": [2], "key": "r1",
+               "fix": T.fix_for("required", found=True)}]  # fmt: skip
+    return {
+        "template_version": T.TEMPLATE_VERSION, "source": source, "client_code": code,
+        "file_sequence": 1, "rows": 500, "issues": issues, "closing": T.CLOSING,
+        "summary": T.summary_for(source=source, client_code=code, sequence=1, rows=500,
+                                 issues=1, blockers=1, reason=reason),
+    }  # fmt: skip
+
+
+@pytest.mark.parametrize("model", MODELS)
+@pytest.mark.parametrize("code", ["C3", "C7", "LSM", "BWB", "HHP"])
+def test_clean_template_letters_are_never_flagged_on_either_profile(
+    monkeypatch: pytest.MonkeyPatch, model: str, code: str
+) -> None:
+    """Client codes like C3 and C7 read as people to the small model inside the template's
+    own sentence; the verified fixed wording is not scanned for names."""
+    _both_models(monkeypatch, model)
+    assert letters.letter_findings(_content(code)) == []
+
+
+@pytest.mark.parametrize("model", MODELS)
+def test_names_in_analyst_edits_and_reviewer_notes_are_still_flagged(
+    monkeypatch: pytest.MonkeyPatch, model: str
+) -> None:
+    _both_models(monkeypatch, model)
+    edited = _content("C3")
+    edited["summary"] += " Please ask Maria Gonzalez at the plan."
+    assert "PERSON" in letters.letter_findings(edited)  # an analyst edit
+    fix = _content("C3")
+    fix["issues"][0]["fix"] = "Please fill this in; Maria Gonzalez knows the file."
+    assert "PERSON" in letters.letter_findings(fix)  # an edited "how to fix"
+    note = _content("C7", source="signoff_rejection", reason="Maria Gonzalez said the NPIs differ")
+    assert "PERSON" in letters.letter_findings(note)  # a reviewer's note inside fixed wording
+    closing = _content("C3")
+    closing["closing"] += " Ask Maria Gonzalez."
+    assert "PERSON" in letters.letter_findings(closing)
+
+
+def test_a_fixed_template_is_recognised_exactly() -> None:
+    assert T.summary_note(_content("C3")) == ""
+    rejected = _content("C7", source="signoff_rejection", reason="NPIs look wrong")
+    assert T.summary_note(rejected) == "NPIs look wrong"
+    changed = _content("C3")
+    changed["summary"] = changed["summary"].replace("must be fixed", "should be fixed")
+    assert T.summary_note(changed) is None  # an edit: scanned in full
+    assert T.summary_note(_content("C3", source="signoff_rejection")) == ""
