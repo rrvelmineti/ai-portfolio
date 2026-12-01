@@ -66,7 +66,7 @@ function newClient(me) {
   var q = new URLSearchParams(location.search);  // the Intake sample card links here with the client prefilled
   if (q.get("new")) { code.value = q.get("new"); name.value = q.get("name") || ""; name.focus(); }
   if (me && me.role === "viewer") {
-    go.disabled = true; msg.innerHTML = "<div class='note info'>Creating a client needs an analyst or manager login; you're signed in as a viewer.</div>"; return;
+    go.removeAttribute("data-boot"); go.disabled = true; msg.innerHTML = "<div class='note info'>Creating a client needs an analyst or manager login; you're signed in as a viewer.</div>"; return;
   }
   form.onsubmit = async function (ev) {
     ev.preventDefault(); msg.innerHTML = ""; code.removeAttribute("aria-invalid"); name.removeAttribute("aria-invalid");

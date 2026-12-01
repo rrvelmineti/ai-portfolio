@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Hardening: early input is safe on every screen (ADR 0024)
+- Forms never submit natively; every action button starts disabled and is enabled when its screen
+  has finished loading. Clients wires its create form before the list loads.
+- A Playwright test stalls the API and hits every screen early: no reload, no lost input, no
+  action fired.
+
 ### QA phase A: create clients, one error parser, AI allowance up front (ADR 0023)
 - **Clients: create a client** (analyst+; code, name) with values kept on failure, an inline
   alert, and a prefilled link from Intake's sample-files card. Guest logins: 5 new clients a day,

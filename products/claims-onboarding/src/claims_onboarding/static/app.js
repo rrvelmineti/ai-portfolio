@@ -266,10 +266,33 @@
     try { tenant = sessionStorage.getItem(KEY + "_tenant") || tenant; } catch (e) { /* keep default */ }
     me = Object.assign({tenant: tenant}, r.body);
   }
+  /* Early input is safe on every screen (the class of bug where a click before the data had
+     loaded reloaded the page or ran on half a screen):
+     1. a form never submits natively: a capturing listener cancels every submit event, so a
+        page's own handler (if it is wired yet) is the only thing that runs;
+     2. every action button in <main> starts disabled and is enabled when the screen has finished
+        loading (`ready`). A button the page already disables itself is left to the page. */
+  document.addEventListener("submit", function (ev) { ev.preventDefault(); }, true);
+  function hold() {
+    document.querySelectorAll("main button, main input[type=submit]").forEach(function (b) {
+      if (!b.disabled) { b.disabled = true; b.setAttribute("data-boot", "1"); }
+    });
+  }
+  function release() {
+    document.querySelectorAll("[data-boot]").forEach(function (b) {
+      b.removeAttribute("data-boot"); b.disabled = false;
+    });
+    document.documentElement.setAttribute("data-ready", "1");
+  }
+  hold();
   async function ready(fn) {
+    async function run(m) {
+      quotaStrip();
+      try { await fn(m); } finally { release(); }
+    }
     await whoami(); header();
-    if (me) { quotaStrip(); fn(me); }
-    else signin(function (m) { quotaStrip(); fn(m); });
+    if (me) await run(me);
+    else signin(run);
   }
 
   async function clientMap(fresh) {
@@ -293,11 +316,11 @@
     if (!chosen) { select.outerHTML = "<span class='muted'>No files yet.</span>"; return; }
     select.value = chosen;
     select.onchange = function () { history.replaceState(null, "", "?file=" + select.value); onchange(select.value); };
-    onchange(chosen);
+    await onchange(chosen);
   }
 
   /* A page anyone may read (no sign-in): just the header. */
-  async function publicPage() { await whoami(); header(); }
+  async function publicPage() { await whoami(); header(); release(); }
 
   window.App = {api: api, download: download, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
     filePicker: filePicker, clientMap: clientMap, explain: explain, showAlert: showAlert, clearAlert: clearAlert, quota: function () { return quotaNow; }, refreshQuota: refreshQuota,

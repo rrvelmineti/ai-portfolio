@@ -517,3 +517,74 @@ def test_a_brand_new_client_first_upload_errors_and_escaping(
     except BaseException:
         v.shot("failure-new-client")
         raise
+
+
+SCREENS = ("/ui/clients", "/ui/intake", "/ui/mapping", "/ui/rules", "/ui/exceptions",
+           "/ui/signoff", "/ui/privacy", "/ui/metrics")  # fmt: skip
+
+
+def test_early_clicks_and_submits_do_nothing_on_every_screen(visitor: Visitor) -> None:
+    """With the API stalled, a visitor who types, clicks and submits before a screen has loaded
+    must not reload the page, lose what they typed, or fire an action (hardening after two
+    live-walk failures of this kind). The API is released afterwards and the screen must
+    finish loading and come alive."""
+    p, v = visitor.page, visitor
+    v.sign_in_as(v.t.analyst)
+    held: list[Any] = []
+    posted: list[str] = []
+    stalling = {"on": False}
+
+    def stall(route: Any) -> None:  # noqa: ANN401 - playwright Route
+        req = route.request
+        path = req.url.replace(v.t.base, "")
+        if stalling["on"] and req.resource_type in ("fetch", "xhr") and "/ui/static" not in path:
+            if req.method != "GET":
+                posted.append(f"{req.method} {path}")
+            held.append(route)  # answered only when the test lets the API through
+        else:
+            route.continue_()
+
+    typed_js = """() => [...document.querySelectorAll(
+        'main input:not([type=file]):not([type=checkbox]):not([hidden]), main textarea')]
+      .filter(e => e.offsetParent !== null && !e.disabled && !e.readOnly)
+      .map((e, i) => { e.dataset.early = i; e.value = 'typed-' + i; return i; })"""
+    hit_js = """() => {
+        document.querySelectorAll('main button, main input[type=submit]').forEach(b => b.click());
+        document.querySelectorAll('main form').forEach(f => {
+          try { f.requestSubmit(); } catch (e) {
+            f.dispatchEvent(new Event('submit', {cancelable: true, bubbles: true})); }
+        });
+      }"""
+    value_js = """(i) => { const e = document.querySelector(`[data-early='${i}']`);
+                          return e ? e.value : null; }"""
+    p.route("**/*", stall)
+    try:
+        for path in SCREENS:
+            held.clear()
+            posted.clear()
+            stalling["on"] = True
+            p.goto(v.t.base + path, wait_until="domcontentloaded")
+            p.wait_for_selector("main")
+            p.evaluate("() => { window.__early = 1; }")  # gone if the page reloads
+            texts = p.evaluate(typed_js)
+            p.evaluate(hit_js)
+            p.wait_for_timeout(300)
+            assert p.evaluate("() => window.__early") == 1, f"{path}: reloaded on early input"
+            assert p.url.split("?")[0] == v.t.base + path, p.url
+            assert p.locator("html[data-ready='1']").count() == 0, f"{path}: not held"
+            for i in texts:
+                assert p.evaluate(value_js, i) in (f"typed-{i}", None), f"{path}: input {i} lost"
+            assert posted == [], f"{path}: an early click fired {posted}"
+            # let the API through: the screen finishes loading and its buttons come alive
+            stalling["on"] = False
+            for route in held:
+                route.continue_()
+            p.wait_for_selector("html[data-ready='1']")
+            assert p.locator("main [data-boot]").count() == 0, path
+            assert p.evaluate("() => window.__early") == 1, f"{path}: reloaded while loading"
+    except BaseException:
+        v.shot("failure-early-submit")
+        raise
+    finally:
+        stalling["on"] = False
+        p.unroute("**/*")
