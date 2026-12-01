@@ -588,3 +588,74 @@ def test_early_clicks_and_submits_do_nothing_on_every_screen(visitor: Visitor) -
     finally:
         stalling["on"] = False
         p.unroute("**/*")
+
+
+# ----------------------------------------------- the sliding session (ADR 0026), on a fake clock
+
+
+def _token(p: Page) -> str | None:
+    return p.evaluate(
+        "() => sessionStorage.getItem(Object.keys(sessionStorage)"
+        ".find(k => !k.endsWith('_tenant') && !k.endsWith('_notice')))"
+    )
+
+
+def _signed_out_with(p: Page, text: str) -> None:
+    p.wait_for_selector("#signin")  # the page reloaded to the sign-in card
+    assert text in p.inner_text("#signin [role=alert]")
+    assert _token(p) is None
+
+
+def test_the_session_renews_while_the_visitor_is_active(visitor: Visitor) -> None:
+    p, v = visitor.page, visitor
+    p.clock.install()
+    v.sign_in_as(v.t.analyst)
+    first = _token(p)
+    p.clock.run_for("08:00")  # eight quiet minutes: not yet inactive, the token is half used
+    with p.expect_request(lambda r: r.url.endswith("/auth/renew")) as renewal:
+        p.keyboard.press("Shift")  # activity
+    assert renewal.value.method == "POST"
+    p.wait_for_function(
+        "(t) => sessionStorage.getItem(Object.keys(sessionStorage)"
+        ".find(k => !k.endsWith('_tenant'))) !== t",
+        arg=first,
+    )
+    assert _token(p) != first and p.locator("#signin").count() == 0  # still signed in
+
+
+def test_idle_for_fifteen_minutes_warns_at_one_minute_then_clears_the_token(
+    visitor: Visitor,
+) -> None:
+    p, v = visitor.page, visitor
+    p.clock.install()
+    v.sign_in_as(v.t.analyst)
+    p.clock.run_for("13:50")
+    assert p.locator("#session-warning").count() == 0
+    p.clock.run_for("00:20")  # 14:10: one minute (and a little) left
+    warning = p.locator("#session-warning[role=alert]")
+    assert warning.count() == 1 and "1 minute" in warning.inner_text()
+    p.keyboard.press("Shift")  # staying active dismisses the idle warning and resets the timer
+    assert p.locator("#session-warning").count() == 0
+    p.clock.run_for("14:10")
+    assert p.locator("#session-warning[role=alert]").count() == 1
+    p.clock.run_for("01:00")  # nobody came back: signed out, token gone
+    _signed_out_with(p, "15 minutes of inactivity")
+
+
+def test_the_session_ends_at_sixty_minutes_however_active_the_visitor_is(
+    visitor: Visitor,
+) -> None:
+    p, v = visitor.page, visitor
+    p.clock.install()
+    v.sign_in_as(v.t.analyst)
+    for _ in range(10):  # active every few minutes for 58 minutes: renewed, never idle
+        p.clock.run_for("05:48")
+        p.keyboard.press("Shift")
+    assert p.locator("#signin").count() == 0
+    p.clock.run_for("01:00")  # past 59 minutes: the hard stop is announced
+    warning = p.locator("#session-warning[role=alert]")
+    assert warning.count() == 1 and "60-minute session" in warning.inner_text()
+    p.keyboard.press("Shift")  # activity does not postpone the absolute limit
+    assert p.locator("#session-warning").count() == 1
+    p.clock.run_for("01:30")
+    _signed_out_with(p, "60-minute session ended")
