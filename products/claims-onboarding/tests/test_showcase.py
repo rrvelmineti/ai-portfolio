@@ -164,10 +164,16 @@ def test_the_image_ships_what_the_showcase_reads() -> None:
     root = registry.repo_root()
     docker = (root / "Dockerfile").read_text("utf-8")
     ignore = (root / ".dockerignore").read_text("utf-8")
-    for needle in ("docs/prices.json", "docs/guardrails-results.md", "data/recurring"):
+    for needle in (
+        "docs/prices.json",
+        "docs/guardrails-results.md",
+        "data/recurring",
+        "docs/recorded-assistant-example.json",
+    ):
         assert needle in docker, needle
     assert "!products/claims-onboarding/docs/prices.json" in ignore
     assert "!docs/guardrails-results.md" in ignore
+    assert "!products/claims-onboarding/docs/recorded-assistant-example.json" in ignore
 
 
 def test_the_public_summary_has_the_results_and_no_tenant_data(http: TestClient) -> None:
@@ -179,3 +185,16 @@ def test_the_public_summary_has_the_results_and_no_tenant_data(http: TestClient)
         and "heldout_abstain_rate" in data["mapping"]
     )
     assert "files_processed" not in data and "commit" not in data  # nothing live, nothing tenant's
+
+
+def test_the_recorded_example_endpoint_serves_the_labelled_example(
+    http: TestClient, org_a: Org
+) -> None:
+    r = http.post("/auth/login", data={"username": f"{org_a.tenant.slug}/{org_a.viewer.username}",
+                                       "password": PASSWORD})  # fmt: skip
+    headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    body = http.get("/assistant/example", headers=headers)
+    assert body.status_code == 200
+    data = body.json()
+    assert data["question"] and data["items"] and "Recorded example" in data["label"]
+    assert http.get("/assistant/example").status_code == 401

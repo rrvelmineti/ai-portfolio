@@ -46,6 +46,20 @@ def build_showcase_router(auth: Auth) -> APIRouter:
             session, user.id, caps, rehearsal=is_rehearsal_user(session, user.id, caps)
         )
 
+    @router.get("/assistant/example")
+    def recorded_example(_user: Viewer) -> dict[str, Any]:
+        """The recorded example answer shown when a visitor's AI allowance is used up: a real,
+        verified answer about the evaluation's example organisation, labelled as recorded."""
+        import json
+
+        from claims_onboarding.assistant.recorded import EXAMPLE_PATH
+
+        try:
+            data: dict[str, Any] = json.loads(EXAMPLE_PATH.read_text("utf-8"))
+        except OSError:
+            raise HTTPException(404, "no recorded example is shipped with this build") from None
+        return data
+
     @router.get("/samples")
     def samples(_user: Viewer) -> list[dict[str, str]]:
         """The synthetic sample files a visitor can download and upload."""

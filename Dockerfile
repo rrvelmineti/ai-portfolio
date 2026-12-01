@@ -53,7 +53,8 @@ COPY --chown=app:app products/claims-onboarding/data/dictionary claims/data/dict
 COPY --chown=app:app products/claims-onboarding/data/synthetic claims/data/synthetic
 COPY --chown=app:app products/claims-onboarding/data/heldout claims/data/heldout
 COPY --chown=app:app products/claims-onboarding/data/recurring claims/data/recurring
-COPY --chown=app:app products/claims-onboarding/docs/*-results*.json products/claims-onboarding/docs/prices.json claims/docs/
+COPY --chown=app:app products/claims-onboarding/docs/*-results*.json products/claims-onboarding/docs/prices.json \
+     products/claims-onboarding/docs/recorded-assistant-example.json claims/docs/
 # the guardrails results the metrics screen reads (the PII recall table)
 COPY --chown=app:app docs/guardrails-results.md claims/docs/
 ENV PATH=/app/.venv/bin:$PATH \
