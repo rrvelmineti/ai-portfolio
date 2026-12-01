@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>Exceptions · Claims onboarding</title>
-<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main>
+<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main data-ai>
 <h1>Exceptions</h1>
 <p class="lead">After go-live, each new file is checked against the client's approved mapping and its
 recent files. Unchanged columns carry their mapping with no model; a clean file is accepted by the
@@ -97,6 +97,13 @@ App.ready(async function (me) {
         if (!res.ok) { msg.className = "bad action-msg"; msg.textContent = App.message(res); b.disabled = false; return; }
         await renderWaiting(); await renderAuto(); }; });
     }
+    function syncSuggest() {
+      var q = App.quota(), spent = q && q.enabled && q.exhausted;
+      waiting.querySelectorAll(".suggest-go").forEach(function (b) {
+        if (spent) { b.disabled = true; b.title = "No AI calls left today: choose the targets by hand on Mapping (or use its no-model button)"; }
+      });
+    }
+    document.addEventListener("ai-quota", syncSuggest); syncSuggest();
     act(".suggest-go", "/suggestions", {alias: "gemini-35-flash-lite"}, "Asking the model about the changed columns…");
     act(".rules-go", "/rules/run", null, "Running the rules…");
     waiting.querySelectorAll(".accept").forEach(function (box) {

@@ -36,7 +36,8 @@
       res = {ok: false, status: 0, body: {}, network: true};
     }
     if (method !== "GET") {  // every action: a failure is shown wherever the page puts (or forgets) it
-      if (res.ok) { clearAlert(); refreshPickersSoon(); }
+      if (res.ok) { clearAlert(); refreshPickersSoon(); refreshQuotaSoon(); }
+      else if (res.status === 429) { refreshQuotaSoon(); if (!opts.quiet) showAlert(res); }
       else if (!opts.quiet) showAlert(res);
     }
     return res;
@@ -183,6 +184,48 @@
     return files.slice().sort(function (a, b) { return (cs[a.client_id] || {}).code > (cs[b.client_id] || {}).code ? 1 : -1; });
   }
 
+
+  /* "AI calls left": asked before a button is pressed, not discovered after. Shown on every
+     screen that can spend one; pages react to the "ai-quota" event (disable, offer the no-model
+     path, show the recorded example). */
+  var SCOPES = {guest_daily: "your login's daily allowance", global_daily: "the demo's daily allowance",
+    global_monthly: "the demo's monthly allowance", tokens_daily: "the free model providers' daily budget",
+    rehearsal_daily: "the rehearsal allowance for today", rehearsal_monthly: "the rehearsal allowance for this month"};
+  var quotaNow = null, quotaTimer = null;
+  function untilText(iso) {
+    var ms = new Date(iso) - new Date(); if (isNaN(ms) || ms <= 0) return "soon";
+    var h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+    return "in " + (h ? h + " h " : "") + m + " min";
+  }
+  function renderQuota(q) {
+    var el = $("quota"); if (!el) return;
+    if (!q || !q.enabled) { el.innerHTML = ""; return; }
+    var tight = (q.limits || []).filter(function (l) { return l.scope === q.binding; })[0] || (q.limits || [])[0] || {};
+    var at = when(q.resets_at), rel = untilText(q.resets_at);
+    if (q.exhausted) {
+      el.innerHTML = "<div class='note warn' role='status'><strong>No AI calls left</strong> (" + esc(SCOPES[q.binding] || q.binding) +
+        "). It resets " + esc(rel) + ", at " + esc(at) + ". What doesn't need a model still works.</div>";
+    } else {
+      el.innerHTML = "<p class='muted quota-line'>" + (q.kind === "rehearsal" ? "Rehearsal allowance: " : "AI calls left: ") +
+        "<strong>" + esc(q.remaining) + "</strong>" + (tight.limit != null ? " of " + esc(tight.limit) : "") +
+        (q.binding === "guest_daily" || q.kind === "rehearsal" ? "" : " (" + esc(SCOPES[q.binding] || q.binding) + ")") +
+        " · resets " + esc(rel) + " (" + esc(at) + ")</p>";
+    }
+  }
+  async function refreshQuota() {
+    var r = await api("/usage/ai"); if (!r.ok) return null;
+    quotaNow = r.body; renderQuota(quotaNow);
+    document.dispatchEvent(new CustomEvent("ai-quota", {detail: quotaNow}));
+    return quotaNow;
+  }
+  function refreshQuotaSoon() { clearTimeout(quotaTimer); quotaTimer = setTimeout(refreshQuota, 400); }
+  function quotaStrip() {
+    if (!document.querySelector("main[data-ai]") || $("quota")) return;
+    var h1 = document.querySelector("main h1"), div = document.createElement("div");
+    div.id = "quota"; div.setAttribute("aria-live", "polite"); (h1 || document.querySelector("main")).insertAdjacentElement("afterend", div);
+    refreshQuota();
+  }
+
   function signin(done) {
     var main = document.querySelector("main"), box = document.createElement("div");
     box.className = "card signin"; box.id = "signin";
@@ -225,7 +268,8 @@
   }
   async function ready(fn) {
     await whoami(); header();
-    if (me) fn(me); else signin(fn);
+    if (me) { quotaStrip(); fn(me); }
+    else signin(function (m) { quotaStrip(); fn(m); });
   }
 
   async function clientMap(fresh) {
@@ -256,6 +300,6 @@
   async function publicPage() { await whoami(); header(); }
 
   window.App = {api: api, download: download, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
-    filePicker: filePicker, clientMap: clientMap, explain: explain, showAlert: showAlert, clearAlert: clearAlert,
+    filePicker: filePicker, clientMap: clientMap, explain: explain, showAlert: showAlert, clearAlert: clearAlert, quota: function () { return quotaNow; }, refreshQuota: refreshQuota,
     ruleLabel: ruleLabel, statusLabel: statusLabel, humanize: humanize, refreshPickers: refreshPickers, me: function () { return me; }};
 })();

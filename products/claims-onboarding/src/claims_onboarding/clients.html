@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>Clients · Claims onboarding</title>
-<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main>
+<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main data-ai>
 <h1>Clients</h1>
 <p class="lead">Each client's onboarding status and its latest file. Synthetic data only.</p>
 <h2>Ask about onboarding</h2>
@@ -117,20 +117,35 @@ function assistant() {
       if (blocking && a.items.length + missing.length < blocking)
         h += "<p class='muted'>Some lines cover more than one of the " + blocking + " blockers (see the facts below).</p>";
     }
-    if (a.links.length) h += "<p>" + a.links.map(function (l) { return link(l.href, l.label).trim(); }).join(" ") + "</p>";
-    var note = how[a.answered_by] || "";
+    if ((a.links || []).length) h += "<p>" + a.links.map(function (l) { return link(l.href, l.label).trim(); }).join(" ") + "</p>";
+    var note = a.label ? "" : how[a.answered_by] || "";
     if (a.fallback_used) note = "the model wasn't used for this answer; " + note;
     if (note) h += "<p class='muted'>" + App.esc(note) + (a.dropped ? "; " + a.dropped + " unsupported statement(s) removed" : "") + (a.backfilled ? "; " + a.backfilled + " blocker(s) added from the facts" : "") + ".</p>";
     if (a.facts.length) h += "<details><summary>Facts used (" + a.facts.length + ")</summary><ul>" + a.facts.map(function (f) {
       return "<li><code>" + App.esc(f.id) + "</code> " + App.esc(App.humanize(f.text)) + (f.blocking ? " <span class='badge bad'>blocking</span>" : "") + "</li>"; }).join("") + "</ul></details>";
+    if (a.label) h = "<p class='note warn' role='note'><strong>Recorded example</strong></p><p class='muted'>" + App.esc(a.label) + "</p>" + h;
     res.innerHTML = h;
   }
+  // No AI calls left (or the server just said so): show the labelled recorded example instead
+  async function recorded(why) {
+    var r = await App.api("/assistant/example");
+    if (!r.ok) return App.err(res, r);
+    render(r.body);
+    res.insertAdjacentHTML("afterbegin", "<p class='muted'>" + App.esc(why) + "</p>");
+  }
+  function spent() { var q = App.quota(); return !!(q && q.enabled && q.exhausted); }
+  function syncAsk() {
+    document.getElementById("ask-go").textContent = spent() ? "Show recorded example" : "Ask";
+  }
+  document.addEventListener("ai-quota", syncAsk);
   async function ask(q) {
     q = (q || "").trim();
     if (!q) return;
+    if (spent()) return recorded("You have no AI calls left, so this is not an answer to your question.");
     res.innerHTML = "<p class='muted'>Thinking…</p>"; document.getElementById("ask-go").disabled = true;
     var r = await App.api("/assistant/ask", {method: "POST", body: JSON.stringify({question: q})});
     document.getElementById("ask-go").disabled = false;
+    if (r.status === 429) return recorded(App.message(r) + " Here is a recorded example instead; it is not an answer to your question.");
     if (!r.ok) return App.err(res, r);
     render(r.body);
   }

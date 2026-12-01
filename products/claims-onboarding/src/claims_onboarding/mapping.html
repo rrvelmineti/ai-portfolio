@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>Mapping · Claims onboarding</title>
-<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main>
+<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main data-ai>
 <h1>Column mapping</h1>
 <p class="lead">Suggestions combine three signals: heading heuristics, similar approved
 columns, and one model call on headers plus <strong>masked</strong> samples. Confidence is
@@ -10,7 +10,9 @@ calibrated; when unsure the system abstains instead of guessing. You decide ever
 <div class="card row"><label>File <select id="pick"></select></label>
 <label>Model <select id="alias"><option value="gemini-35-flash-lite">Gemini 3.5 Flash-Lite</option>
 <option value="groq-oss">Groq gpt-oss-120b</option></select></label>
-<button id="run" disabled title="Loading the file list…">Suggest mappings</button></div>
+<button id="run" disabled title="Loading the file list…">Suggest mappings</button>
+<button id="run-nomodel" class="secondary" disabled title="Loading the file list…">Suggest without a model</button></div>
+<p class="muted" id="nomodel-note">"Suggest without a model" uses the column headings alone (no AI call, nothing counted against your allowance): fewer suggestions, each one explained.</p>
 <div id="out" aria-live="polite"></div>
 </main><script src="/ui/static/app.js"></script><script>
 function configName(c) {
@@ -59,16 +61,27 @@ App.ready(function () {
     $("out").innerHTML = html;
     $("save").onclick = save;
   }
+  // the two suggest buttons: the model one also needs AI calls left; the no-model one never does
+  var canSuggest = false, fileLoaded = false;
+  function syncButtons() {
+    var q = App.quota(), spent = q && q.enabled && q.exhausted;
+    $("run").disabled = !(fileLoaded && canSuggest) || spent;
+    $("run").title = !fileLoaded ? "Loading the file list…" : !canSuggest ? "Suggestions are made for a masked file" :
+      spent ? "No AI calls left: use Suggest without a model" : "";
+    $("run-nomodel").disabled = !(fileLoaded && canSuggest);
+    $("run-nomodel").title = $("run-nomodel").disabled ? $("run").title : "No AI call: column headings only";
+    $("run-nomodel").className = spent && canSuggest ? "" : "secondary";  // the way forward when the allowance is spent
+  }
+  document.addEventListener("ai-quota", syncButtons);
   var seq = 0;  // a response for a file the visitor has already moved away from is dropped
   async function load(id) {
     var mine = ++seq;
     fileId = id; $("out").innerHTML = "<p class='muted'>Loading…</p>";
-    $("run").disabled = false; $("run").title = "";  // the previous file's state doesn't carry over
+    fileLoaded = true; canSuggest = true; syncButtons();  // the previous file's state doesn't carry over
     var res = await App.api("/files/" + encodeURIComponent(id) + "/suggestions");
     if (mine !== seq) return;
     if (!res.ok) { $("out").innerHTML = "<div class='note info'>No suggestions for this file yet: choose a model and press <strong>Suggest mappings</strong>.</div>"; return; }
-    $("run").disabled = res.body.file_status !== "masked";
-    $("run").title = $("run").disabled ? "Suggestions are made for a masked file; this one is " + res.body.file_status : "";
+    canSuggest = res.body.file_status === "masked"; syncButtons();
     view = res.body; render();
   }
   async function save() {
@@ -91,11 +104,16 @@ App.ready(function () {
       "<div class='note ok'>Every column has a decision, so the file moved to <strong>Under review</strong> by itself. " +
       "Next: <a href='/ui/rules?file=" + encodeURIComponent(view.file_id) + "'>run the rules →</a></div>");
   }
-  $("run").onclick = async function () {
-    $("out").innerHTML = "<div class='note info'>Working: one model call on headers and masked samples (free tiers can take a few seconds)…</div>";
-    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/suggestions",
-      {method: "POST", body: JSON.stringify({alias: $("alias").value})});
-    if (!res.ok) return App.err($("out"), res); view = res.body; render();
+  async function suggest(body, working) {
+    $("out").innerHTML = "<div class='note info'>" + working + "</div>";
+    var res = await App.api("/files/" + encodeURIComponent(fileId) + "/suggestions", {method: "POST", body: JSON.stringify(body)});
+    if (!res.ok) return App.err($("out"), res); view = res.body; canSuggest = false; syncButtons(); render();
+  }
+  $("run").onclick = function () {
+    suggest({alias: $("alias").value}, "Working: one model call on headers and masked samples (free tiers can take a few seconds)…");
+  };
+  $("run-nomodel").onclick = function () {
+    suggest({signals: ["heuristics"]}, "Working: matching the column headings (no model is called)…");
   };
   App.filePicker($("pick"), ["masked", "mapped"], load);
 });

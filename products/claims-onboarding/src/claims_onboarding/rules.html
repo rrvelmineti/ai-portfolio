@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>Rules · Claims onboarding</title>
-<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main>
+<link rel="stylesheet" href="/ui/static/app.css"></head><body><header class="app"></header><main data-ai>
 <h1>Data-quality rules</h1>
 <p class="lead">Rules run on the original values on the server; this screen only shows
 counts and <strong>masked</strong> example values. A blocker failure sends the file back to
@@ -48,12 +48,20 @@ App.ready(function (me) {
     var p; try { p = JSON.parse($("b_params").value || "{}"); } catch (e) { p = null; }
     return p && {field: $("b_field").value, type: $("b_type").value, params: p, severity: $("b_sev").value};
   }
+  // "Suggest rules (AI)" needs a file and AI calls left; the rest of the screen needs no model
+  var suggestReady = false;
+  function syncSuggest() {
+    var q = App.quota(), spent = q && q.enabled && q.exhausted;
+    $("suggest").disabled = !suggestReady || spent;
+    $("suggest").title = spent ? "No AI calls left today: the rules and the letter still work" : "";
+  }
+  document.addEventListener("ai-quota", syncSuggest);
   var seq = 0;  // a response for a file the visitor has already moved away from is dropped
   async function load(id) {
     var mine = ++seq;
     if (id) { fileId = id; }
     fileId = current();
-    $("suggest").disabled = false;
+    suggestReady = true; syncSuggest();
     $("letter").innerHTML = ""; $("compare").innerHTML = "";
     var f = await App.api("/files/" + encodeURIComponent(fileId));
     if (mine !== seq) return;
