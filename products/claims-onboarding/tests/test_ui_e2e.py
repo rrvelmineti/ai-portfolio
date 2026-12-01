@@ -659,7 +659,9 @@ def test_idle_for_fifteen_minutes_warns_at_one_minute_then_clears_the_token(
     p.clock.run_for("00:20")  # 14:10: one minute (and a little) left
     warning = p.locator("#session-warning[role=alert]")
     assert warning.count() == 1 and "1 minute" in warning.inner_text()
-    p.keyboard.press("Shift")  # staying active dismisses the idle warning and resets the timer
+    with p.expect_response(lambda r: r.url.endswith("/auth/renew")):
+        p.keyboard.press("Shift")  # staying active dismisses the idle warning and renews
+    p.wait_for_load_state("networkidle")  # nothing in flight when the clock moves on
     assert p.locator("#session-warning").count() == 0
     p.clock.run_for("14:10")
     assert p.locator("#session-warning[role=alert]").count() == 1

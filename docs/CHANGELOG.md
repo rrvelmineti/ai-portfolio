@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed: a late session renewal could bring back a cleared token
+- A renewal still in flight when the idle limit signed the visitor out could write its token back
+  (and a late 401 could replace the idle notice). The answer is now ignored unless the session it
+  was sent for still exists. Found when the idle-timeout browser test failed once on CI.
+
 ### QA phase C1: browser security, accessibility, browser engines (ADR 0026)
 - **Strict CSP, no `'unsafe-inline'`:** every screen's script is an external file, no inline style;
   one middleware sends the CSP, HSTS, `nosniff`, a referrer policy and a permissions policy on every

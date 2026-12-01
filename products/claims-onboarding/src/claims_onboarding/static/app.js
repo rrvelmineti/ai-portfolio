@@ -264,13 +264,17 @@
   async function renew() {
     if (sess.renewing || !token()) return;
     sess.renewing = true; sess.lastRenew = Date.now();
+    var sent = token();
     try {
-      var r = await fetch("/auth/renew", {method: "POST", headers: {Authorization: "Bearer " + token()}});
+      var r = await fetch("/auth/renew", {method: "POST", headers: {Authorization: "Bearer " + sent}});
       var b = await r.json().catch(function () { return {}; });
+      // The session may have ended (idle timeout, sign-out, another renewal) while this was in
+      // flight: a late answer must never bring a cleared token back, or change the reason shown.
+      if (token() !== sent) return;
       if (r.ok && b.access_token) setToken(b.access_token);
       else if (r.status === 401) endSession("absolute");  // the hard stop, or the account was disabled
     } catch (e) { /* offline: the next activity tries again */ }
-    sess.renewing = false;
+    finally { sess.renewing = false; }
   }
   function touch() {
     if (!token()) return;
