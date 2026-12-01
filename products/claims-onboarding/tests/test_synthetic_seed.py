@@ -159,6 +159,7 @@ def test_clear_removes_every_claims_row_of_that_tenant_only(
         headers=["Claim"],
         previous_file_id=first.id,
     )
+    visitor_id = visitor.id
     other = service.create_client(session, org_b.scope, org_b.analyst, code="KEEP", name="Kept")
 
     counts = clear_demo_claims(session, demo.id)
@@ -170,6 +171,8 @@ def test_clear_removes_every_claims_row_of_that_tenant_only(
             {"t": demo.id},
         )
         assert n == 0, table
+    session.expire_all()
+    assert session.get(Client, visitor_id) is None  # a client a guest created is gone too
     assert session.get(Client, other.id) is not None  # other tenants are untouched
     cleared = session.scalar(
         select(AuditLog.details).where(

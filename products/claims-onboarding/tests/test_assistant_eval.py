@@ -226,3 +226,17 @@ def test_the_held_out_questions_are_new_balanced_and_resolvable(
     for qid, code in expect.items():
         match = resolve.find(clients, held[qid].text)
         assert match.client is not None and match.client.code == code, qid
+
+
+def test_the_recorded_example_is_exactly_the_replay_of_an_evaluated_answer(
+    session: Session, world: Org
+) -> None:
+    """The example shown when an allowance is spent is a real answer: regenerating it from the
+    cached evaluation gives the committed file, byte for byte (no network)."""
+    from claims_onboarding.assistant import recorded
+
+    built = recorded.build_example(session, world.scope)
+    assert built == json.loads(recorded.EXAMPLE_PATH.read_text("utf-8"))
+    assert built["answered_by"] == "model" and built["model"].startswith("gemini")
+    assert "not live and not about your data" in built["label"]
+    assert not any("href" in str(i) or "/ui/" in str(i) for i in built["items"])  # no links in it

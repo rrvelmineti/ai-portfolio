@@ -27,12 +27,18 @@
     var h = {Authorization: "Bearer " + token()};
     if (typeof opts.body === "string") h["Content-Type"] = "application/json";
     opts.headers = Object.assign(h, opts.headers || {});
-    var r = await fetch(path, opts), b = await r.json().catch(function () { return {}; });
-    if (r.status === 401) { setToken(null); }
-    var res = {ok: r.ok, status: r.status, body: b}, method = String(opts.method || "GET").toUpperCase();
+    var method = String(opts.method || "GET").toUpperCase(), res;
+    try {
+      var r = await fetch(path, opts), b = await r.json().catch(function () { return {}; });
+      if (r.status === 401) { setToken(null); }
+      res = {ok: r.ok, status: r.status, body: b, retryAfter: r.headers.get("Retry-After")};
+    } catch (e) {  // offline, DNS, a dropped connection: there is no response to read
+      res = {ok: false, status: 0, body: {}, network: true};
+    }
     if (method !== "GET") {  // every action: a failure is shown wherever the page puts (or forgets) it
-      if (r.ok) { clearAlert(); refreshPickersSoon(); }
-      else if (r.status !== 401 && !opts.quiet) showAlert(message(res));
+      if (res.ok) { clearAlert(); refreshPickersSoon(); refreshQuotaSoon(); }
+      else if (res.status === 429) { refreshQuotaSoon(); if (!opts.quiet) showAlert(res); }
+      else if (!opts.quiet) showAlert(res);
     }
     return res;
   }
@@ -45,13 +51,54 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     return true;
   }
-  function message(res) {
-    var d = res.body && res.body.detail;
-    if (typeof d === "string") return d;
-    if (Array.isArray(d) && d.length) return d.map(function (x) { return x.msg; }).join("; ");
-    return "Something went wrong (HTTP " + res.status + ").";
+  /* One parser for every failed request: what went wrong, in the app's own words, and what to do
+     next. It reads every shape the app answers with: a plain `detail`, a validation list, a
+     rejected upload's intake report (a 422 with no `detail`), a usage cap (429 with when it
+     resets), a server error, and no response at all. */
+  var FIELD = {code: "Client code", name: "Client name", username: "User", password: "Password",
+    question: "Question", note: "Note", reason: "Reason", file: "File", target: "Target"};
+  function validation(list) {
+    return list.map(function (x) {
+      var loc = (x.loc || []).filter(function (p) { return p !== "body" && p !== "query"; }), key = String(loc[loc.length - 1] || "");
+      var name = FIELD[key] || (key ? key.replace(/_/g, " ") : "A field");
+      var what = {string_pattern_mismatch: "can use only letters, digits, '.', '_' and '-'", missing: "is required",
+        string_too_short: "is too short", string_too_long: "is too long", value_error: "isn't valid"}[x.type] || x.msg || "isn't valid";
+      if (x.type === "string_too_long" && x.ctx && x.ctx.max_length) what = "can be at most " + x.ctx.max_length + " characters";
+      return name + " " + what;
+    }).join("; ");
   }
-  function err(el, res) { el.innerHTML = "<div class='note bad'>" + esc(message(res)) + "</div>"; }
+  var UPLOAD_NEXT = [[/empty/, "Choose a file that isn't empty."], [/bytes \(limit|too large|limit/, "Choose a smaller file, or split it."],
+    [/files aren't accepted|extension/, "Use a .csv, .txt, .tsv or .xlsx file."],
+    [/Excel workbook|isn't an Excel/, "Export it again in the format its name says, or rename it."],
+    [/zip bomb|compressed/, "Export the workbook again without compression tricks."]];
+  function when(iso) {
+    var d = new Date(iso); if (isNaN(d)) return "";
+    return d.toLocaleString([], {hour: "2-digit", minute: "2-digit", month: "short", day: "numeric"}) + " your time (" + iso.slice(0, 16).replace("T", " ") + " UTC)";
+  }
+  function explain(res) {
+    var b = res.body || {}, d = b.detail, st = res.status, reason = "", next = "";
+    if (res.network) return {reason: "The server couldn't be reached.", next: "Check your connection and try again; a sleeping free host can take a minute to wake."};
+    if (b.status === "rejected" && b.report && b.report.rejected_reasons) {  // an upload turned away at intake
+      var rs = b.report.rejected_reasons; reason = "The file was not accepted: " + rs.join("; ") + ".";
+      for (var i = 0; i < UPLOAD_NEXT.length && !next; i++) if (UPLOAD_NEXT[i][0].test(rs.join(" "))) next = UPLOAD_NEXT[i][1];
+      return {reason: reason, next: next || "Fix the problem and upload it again."};
+    }
+    if (typeof d === "string") reason = d;
+    else if (Array.isArray(d) && d.length) reason = validation(d) + ".";
+    if (st === 401) return {reason: reason || "Your sign-in ended.", next: "Sign in again."};
+    if (st === 403) return {reason: reason || "Your role can't do this.", next: "Sign in as a user with the right role (an analyst or a manager)."};
+    if (st === 404) return {reason: reason || "That wasn't found.", next: "Reload the page: it may have been removed, or belong to another organisation."};
+    if (st === 409) return {reason: reason || "That conflicts with the file's current state.", next: "Open the file on its screen to see where it stands, then try again."};
+    if (st === 422) return {reason: reason || "Some of what you entered isn't valid.", next: "Correct the field and try again."};
+    if (st === 429) return {reason: reason || "A limit was reached.", next: b.resets_at ? "Try again after " + when(b.resets_at) + "." : "Try again later."};
+    if (st >= 500) return {reason: reason || "The server had a problem (HTTP " + st + ").", next: "Nothing was changed. Try again, and if it keeps happening tell the demo's owner."};
+    return {reason: reason || "Something went wrong (HTTP " + st + ").", next: "Reload the page and try again."};
+  }
+  function message(res) { var e = explain(res); return e.reason + (e.next ? " " + e.next : ""); }
+  function err(el, res) {
+    var e = explain(res);
+    el.innerHTML = "<div class='note bad' role='alert'><strong>" + esc(e.reason) + "</strong>" + (e.next ? " " + esc(e.next) : "") + "</div>";
+  }
   function badge(status) {
     var s = STATUS[status] || [String(status).replace(/_/g, " "), ""];
     return "<span class='badge " + s[1] + "'>" + esc(s[0]) + "</span>";
@@ -74,14 +121,17 @@
 
   /* A failed action is always visible: one alert at the top of the page, cleared by the next
      action that works. Pages may also show the message next to the button. */
-  function showAlert(text) {
+  function showAlert(what) {
     var main = document.querySelector("main"); if (!main) return;
+    var ex = typeof what === "string" ? {reason: what, next: ""} : explain(what);
     var el = $("app-alert");
     if (!el) {
-      el = document.createElement("div"); el.id = "app-alert"; el.className = "note bad"; el.setAttribute("role", "alert");
+      el = document.createElement("div"); el.id = "app-alert"; el.className = "note bad";
+      el.setAttribute("role", "alert"); el.setAttribute("aria-live", "assertive");
       main.insertBefore(el, main.firstChild);
     }
-    el.innerHTML = "<strong>That didn't work.</strong> " + esc(text) + " <button type='button' class='secondary' id='app-alert-x'>Dismiss</button>";
+    el.innerHTML = "<strong>That didn't work.</strong> " + esc(ex.reason) + (ex.next ? " <span class='next'>" + esc(ex.next) + "</span>" : "") +
+      " <button type='button' class='secondary' id='app-alert-x'>Dismiss</button>";
     $("app-alert-x").onclick = clearAlert;
     el.scrollIntoView({block: "nearest"});
   }
@@ -134,6 +184,48 @@
     return files.slice().sort(function (a, b) { return (cs[a.client_id] || {}).code > (cs[b.client_id] || {}).code ? 1 : -1; });
   }
 
+
+  /* "AI calls left": asked before a button is pressed, not discovered after. Shown on every
+     screen that can spend one; pages react to the "ai-quota" event (disable, offer the no-model
+     path, show the recorded example). */
+  var SCOPES = {guest_daily: "your login's daily allowance", global_daily: "the demo's daily allowance",
+    global_monthly: "the demo's monthly allowance", tokens_daily: "the free model providers' daily budget",
+    rehearsal_daily: "the rehearsal allowance for today", rehearsal_monthly: "the rehearsal allowance for this month"};
+  var quotaNow = null, quotaTimer = null;
+  function untilText(iso) {
+    var ms = new Date(iso) - new Date(); if (isNaN(ms) || ms <= 0) return "soon";
+    var h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+    return "in " + (h ? h + " h " : "") + m + " min";
+  }
+  function renderQuota(q) {
+    var el = $("quota"); if (!el) return;
+    if (!q || !q.enabled) { el.innerHTML = ""; return; }
+    var tight = (q.limits || []).filter(function (l) { return l.scope === q.binding; })[0] || (q.limits || [])[0] || {};
+    var at = when(q.resets_at), rel = untilText(q.resets_at);
+    if (q.exhausted) {
+      el.innerHTML = "<div class='note warn' role='status'><strong>No AI calls left</strong> (" + esc(SCOPES[q.binding] || q.binding) +
+        "). It resets " + esc(rel) + ", at " + esc(at) + ". What doesn't need a model still works.</div>";
+    } else {
+      el.innerHTML = "<p class='muted quota-line'>" + (q.kind === "rehearsal" ? "Rehearsal allowance: " : "AI calls left: ") +
+        "<strong>" + esc(q.remaining) + "</strong>" + (tight.limit != null ? " of " + esc(tight.limit) : "") +
+        (q.binding === "guest_daily" || q.kind === "rehearsal" ? "" : " (" + esc(SCOPES[q.binding] || q.binding) + ")") +
+        " · resets " + esc(rel) + " (" + esc(at) + ")</p>";
+    }
+  }
+  async function refreshQuota() {
+    var r = await api("/usage/ai"); if (!r.ok) return null;
+    quotaNow = r.body; renderQuota(quotaNow);
+    document.dispatchEvent(new CustomEvent("ai-quota", {detail: quotaNow}));
+    return quotaNow;
+  }
+  function refreshQuotaSoon() { clearTimeout(quotaTimer); quotaTimer = setTimeout(refreshQuota, 400); }
+  function quotaStrip() {
+    if (!document.querySelector("main[data-ai]") || $("quota")) return;
+    var h1 = document.querySelector("main h1"), div = document.createElement("div");
+    div.id = "quota"; div.setAttribute("aria-live", "polite"); (h1 || document.querySelector("main")).insertAdjacentElement("afterend", div);
+    refreshQuota();
+  }
+
   function signin(done) {
     var main = document.querySelector("main"), box = document.createElement("div");
     box.className = "card signin"; box.id = "signin";
@@ -176,10 +268,12 @@
   }
   async function ready(fn) {
     await whoami(); header();
-    if (me) fn(me); else signin(fn);
+    if (me) { quotaStrip(); fn(me); }
+    else signin(function (m) { quotaStrip(); fn(m); });
   }
 
-  async function clientMap() {
+  async function clientMap(fresh) {
+    if (fresh) clients = null;
     if (!clients) { var r = await api("/clients"); clients = {}; (r.body || []).forEach(function (c) { clients[c.id] = c; }); }
     return clients;
   }
@@ -206,6 +300,6 @@
   async function publicPage() { await whoami(); header(); }
 
   window.App = {api: api, download: download, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
-    filePicker: filePicker, clientMap: clientMap, showAlert: showAlert, clearAlert: clearAlert,
+    filePicker: filePicker, clientMap: clientMap, explain: explain, showAlert: showAlert, clearAlert: clearAlert, quota: function () { return quotaNow; }, refreshQuota: refreshQuota,
     ruleLabel: ruleLabel, statusLabel: statusLabel, humanize: humanize, refreshPickers: refreshPickers, me: function () { return me; }};
 })();

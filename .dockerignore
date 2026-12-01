@@ -22,8 +22,10 @@ products/**/docs
 # ...except the committed results the claims home screen reads
 !products/claims-onboarding/docs/*-results*.json
 !products/claims-onboarding/docs/prices.json
+!products/claims-onboarding/docs/recorded-assistant-example.json
 **/tests
 *.md
 !README.md
 # the metrics screen reads this one table (the PII recall numbers)
 !docs/guardrails-results.md
+!docs/deploy-profiles.md

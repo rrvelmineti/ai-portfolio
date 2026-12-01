@@ -105,6 +105,8 @@ App.ready(async function () {
     var r = await App.api("/samples"); if (!r.ok || !r.body.length) return;
     $("samplelist").innerHTML = "<table><thead><tr><th>File</th><th>Upload to client</th><th>Step</th><th></th></tr></thead><tbody>" +
       r.body.map(function (x) { return "<tr><td>" + esc(x.label) + "</td><td><code>" + esc(x.client_code) + "</code> " + esc(x.client_name) +
+        (Object.keys(cs).some(function (id) { return cs[id].code === x.client_code; }) ? "" :
+          "<br><a href='/ui/clients?new=" + encodeURIComponent(x.client_code) + "&name=" + encodeURIComponent(x.client_name) + "#new-client'>Create this client on Clients →</a>") +
         "</td><td>" + esc(x.step) + "</td><td><button class='secondary dl' data-n='" + esc(x.name) + "'>Download</button></td></tr>"; }).join("") + "</tbody></table>";
     $("samples").hidden = false;
     document.querySelectorAll(".dl").forEach(function (b) { b.onclick = function () { App.download("/samples/" + encodeURIComponent(b.dataset.n), b.dataset.n + ".txt"); }; });
@@ -128,6 +130,8 @@ App.ready(async function () {
       open.map(function (f) { return "<option value='" + esc(f.id) + "'>file " + f.sequence + " · " + esc(f.filename) + " (issues sent)</option>"; }).join("");
     if (open.length) $("replaces").value = open[0].id;
   }
+  var wantClient = new URLSearchParams(location.search).get("client");  // from Clients' "Upload its first file"
+  if (wantClient && cs[wantClient]) { $("client").value = wantClient; document.querySelector("details.card").open = true; }
   $("client").onchange = replacesOptions; replacesOptions();
   $("upload").onclick = async function () {
     var f = $("file").files[0]; if (!f) { App.showAlert("Choose a file to upload first."); return; }

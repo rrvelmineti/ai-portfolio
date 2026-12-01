@@ -69,12 +69,23 @@ def migrate(url: str | URL) -> None:
 DEFAULT_TOKEN_BUDGETS = {"gemini": 500_000, "groq": 180_000}
 
 
+REHEARSAL_USERS = ("demo-rehearsal",)
+
+
 @dataclass(frozen=True)
 class UsageCaps:
     per_guest_daily: int = 15
     global_daily: int = 60
     global_monthly: int = 1500
     daily_tokens: Mapping[str, int] = field(default_factory=lambda: dict(DEFAULT_TOKEN_BUDGETS))
+    # A private rehearsal login (not on the sign-in card) has an allowance of its own: bounded,
+    # and kept out of the visitors' per-guest and global counters. The provider token budgets
+    # above still apply to it, because they protect the free providers' quotas for everyone.
+    rehearsal_daily: int = 40
+    rehearsal_monthly: int = 400
+    rehearsal_users: tuple[str, ...] = REHEARSAL_USERS
+    # Clients a guest login may create per UTC day (a public demo lets guests create them).
+    guest_clients_daily: int = 5
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> UsageCaps:
@@ -95,6 +106,15 @@ class UsageCaps:
                 p: value(f"DEMO_AI_TOKENS_DAILY_{p.upper()}", n)
                 for p, n in DEFAULT_TOKEN_BUDGETS.items()
             },  # fmt: skip
+            rehearsal_daily=value("DEMO_AI_REHEARSAL_DAILY_CAP", cls.rehearsal_daily),
+            rehearsal_monthly=value("DEMO_AI_REHEARSAL_MONTHLY_CAP", cls.rehearsal_monthly),
+            rehearsal_users=tuple(
+                u.strip()
+                for u in (get_env("DEMO_REHEARSAL_USERS", environ) or "").split(",")
+                if u.strip()
+            )
+            or REHEARSAL_USERS,  # fmt: skip
+            guest_clients_daily=value("DEMO_CLIENT_GUEST_DAILY_CAP", cls.guest_clients_daily),
         )
 
 
@@ -109,6 +129,9 @@ class DemoLimitReached(CallRefused):
         "global_daily": "The demo has used today's AI calls.",
         "global_monthly": "The demo has used this month's AI calls.",
         "tokens_daily": "The demo's free AI providers have used today's token budget.",
+        "rehearsal_daily": "Today's rehearsal allowance is used.",
+        "rehearsal_monthly": "This month's rehearsal allowance is used.",
+        "guest_clients": "You've created today's clients for this guest account.",
     }
 
     def __init__(self, scope: str, resets_at: datetime) -> None:
@@ -144,20 +167,41 @@ def _bump(session: Session, period: str, subject: str) -> int:
     return int(session.execute(stmt).scalar_one())
 
 
+def _checks(user_id: uuid.UUID, caps: UsageCaps, now: datetime,
+            rehearsal: bool) -> list[tuple[str, str, int, str, datetime]]:  # fmt: skip
+    """The counters one AI call is held against: ``(period, subject, limit, scope, resets_at)``.
+    A rehearsal login has its own two (and touches none of the visitors')."""
+    day, month = f"day:{now:%Y-%m-%d}", f"month:{now:%Y-%m}"
+    if rehearsal:
+        return [
+            (day, f"rehearsal:{user_id}", caps.rehearsal_daily, "rehearsal_daily", _next_day(now)),
+            (month, f"rehearsal:{user_id}", caps.rehearsal_monthly, "rehearsal_monthly",
+             _next_month(now)),
+        ]  # fmt: skip
+    return [
+        (day, f"user:{user_id}", caps.per_guest_daily, "guest_daily", _next_day(now)),
+        (day, "global", caps.global_daily, "global_daily", _next_day(now)),
+        (month, "global", caps.global_monthly, "global_monthly", _next_month(now)),
+    ]
+
+
+def is_rehearsal_user(session: Session, user_id: uuid.UUID, caps: UsageCaps) -> bool:
+    """Is this user one of the private rehearsal logins (by username)?"""
+    name = session.execute(text("SELECT username FROM auth.users WHERE id = :i"),
+                           {"i": user_id}).scalar()  # fmt: skip
+    return name in caps.rehearsal_users
+
+
 def reserve_ai_call(
-    session: Session, user_id: uuid.UUID, caps: UsageCaps, now: datetime | None = None
-) -> None:
+    session: Session, user_id: uuid.UUID, caps: UsageCaps, now: datetime | None = None,
+    *, rehearsal: bool = False,
+) -> None:  # fmt: skip
     """Count one AI call against every cap, or raise ``DemoLimitReached`` and count nothing.
 
     Runs in a savepoint: the caller's transaction commits the reservation.
     """
     now = (now or datetime.now(UTC)).astimezone(UTC)
-    day, month = f"day:{now:%Y-%m-%d}", f"month:{now:%Y-%m}"
-    checks = [
-        (day, f"user:{user_id}", caps.per_guest_daily, "guest_daily", _next_day(now)),
-        (day, "global", caps.global_daily, "global_daily", _next_day(now)),
-        (month, "global", caps.global_monthly, "global_monthly", _next_month(now)),
-    ]
+    checks = _checks(user_id, caps, now, rehearsal)
     savepoint = session.begin_nested()
     try:
         for period, subject, limit, scope, resets_at in checks:
@@ -222,3 +266,71 @@ def token_snapshot(session: Session, now: datetime | None = None) -> dict[str, i
     rows = session.execute(ai_usage.select().where(
         ai_usage.c.period == day, ai_usage.c.subject.like("tokens:%"))).all()  # fmt: skip
     return {r.subject.split(":", 1)[1]: int(r.calls) for r in rows}
+
+
+def reserve_client(session: Session, user_id: uuid.UUID, caps: UsageCaps,
+                   now: datetime | None = None) -> None:  # fmt: skip
+    """Count one client created by a guest today, or raise ``DemoLimitReached("guest_clients")``."""
+    now = (now or datetime.now(UTC)).astimezone(UTC)
+    savepoint = session.begin_nested()
+    if _bump(session, f"day:{now:%Y-%m-%d}", f"clients:{user_id}") > caps.guest_clients_daily:
+        savepoint.rollback()
+        raise DemoLimitReached("guest_clients", _next_day(now))
+    savepoint.commit()
+
+
+def _used(session: Session, period: str, subject: str) -> int:
+    row = session.execute(
+        ai_usage.select().where(ai_usage.c.period == period, ai_usage.c.subject == subject)
+    ).first()
+    return int(row.calls) if row else 0
+
+
+TOKEN_PROBE = 2_000  # a small call's tokens: "can any provider still take a call?"
+
+
+def quota_status(
+    session: Session,
+    user_id: uuid.UUID,
+    caps: UsageCaps,
+    *,
+    rehearsal: bool = False,
+    now: datetime | None = None,
+) -> dict[str, object]:
+    """What this user may still do, for the screens (counts only; reads, never counts).
+
+    ``remaining`` is the smallest room across the counters that apply, ``binding`` names the
+    one that is tightest, and ``resets_at`` is when that one resets. ``exhausted`` is also true
+    when every provider's token budget is spent (the calls would be refused for everyone)."""
+    now = (now or datetime.now(UTC)).astimezone(UTC)
+    limits = []
+    for period, subject, limit, scope, resets_at in _checks(user_id, caps, now, rehearsal):
+        used = _used(session, period, subject)
+        limits.append(
+            {
+                "scope": scope,
+                "used": used,
+                "limit": limit,
+                "remaining": max(0, limit - used),
+                "resets_at": resets_at.isoformat(),
+            }
+        )
+    tokens_ok = any(tokens_used_today(session, p, now) + TOKEN_PROBE <= caps.daily_tokens.get(p, 0)
+                    for p in caps.daily_tokens)  # fmt: skip
+    tightest = min(limits, key=lambda x: (int(str(x["remaining"])), str(x["resets_at"])))
+    exhausted = int(str(tightest["remaining"])) == 0 or not tokens_ok
+    binding = (
+        tightest
+        if tokens_ok
+        else {"scope": "tokens_daily", "resets_at": _next_day(now).isoformat(), "remaining": 0}
+    )
+    return {
+        "enabled": True,
+        "kind": "rehearsal" if rehearsal else "guest",
+        "limits": limits,
+        "remaining": 0 if not tokens_ok else tightest["remaining"],
+        "binding": binding["scope"],
+        "resets_at": binding["resets_at"],
+        "exhausted": exhausted,
+        "now": now.isoformat(),
+    }

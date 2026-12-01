@@ -48,9 +48,10 @@ counts. A test fails if this table differs from those documents.
 | Mapping accuracy on suggestions (held-out) | **100%** | 97 held-out columns; 3.1% left for a person | [mapping-results.md](../products/claims-onboarding/docs/mapping-results.md) |
 | Wrong and confident (held-out) | **0** | of 97 held-out columns | [mapping-results.md](../products/claims-onboarding/docs/mapping-results.md) |
 | Mapping accuracy, hosted demo profile (held-out) | **100%** | 97 held-out columns; 1% left for a person | [mapping-results-light.md](../products/claims-onboarding/docs/mapping-results-light.md) |
-| PII columns left unmasked | **0 of 208** | 158 development + 50 held-out columns, default-deny masking | [mapping-results.md](../products/claims-onboarding/docs/mapping-results.md) |
+| PII columns left unmasked (column level) | **0 of 208** | 158 development + 50 held-out columns, default-deny masking; a column-level measure, not about names inside free text | [mapping-results.md](../products/claims-onboarding/docs/mapping-results.md) |
 | PII recall, development set | **99.5% (961/966)** | all entity types combined; the set the detectors were tuned on | [guardrails-results.md](../docs/guardrails-results.md) |
 | PII recall, held-out set | **76.9% (50/65)** | all entity types combined; unseen text, much smaller | [guardrails-results.md](../docs/guardrails-results.md) |
+| Free-text names caught, light profile | **73.7% (held-out v2)** | PERSON recall on unseen text with the 512 MB model; 95.6% on the development set; the full profile reaches 78.9% | [deploy-profiles.md](../docs/deploy-profiles.md) |
 | Planted data errors found by the rules | **681 of 681** | across 26 files; 0 files disagree | [rules-results.md](../products/claims-onboarding/docs/rules-results.md) |
 | Assistant routing, held-out (Gemini) | **90%** | 9 of 10 questions routed correctly | [assistant-results.md](../products/claims-onboarding/docs/assistant-results.md) |
 | Assistant routing, held-out (Groq) | **88.9%** | 8 of 9 questions routed correctly | [assistant-results.md](../products/claims-onboarding/docs/assistant-results.md) |

@@ -1,0 +1,68 @@
+{
+  "question": "What's blocking Cedar Valley?",
+  "model": "gemini-3.5-flash-lite",
+  "answered_by": "model",
+  "summary": "3 open blockers found for this client.",
+  "items": [
+    {
+      "text": "The blocker rule 'greater than 0' on field billed_amount failed on 12 rows.",
+      "facts": [
+        "F3"
+      ],
+      "next_step": "The client fixes these rows and sends a corrected file."
+    },
+    {
+      "text": "The blocker rule 'required' on field claim_id failed on 7 rows.",
+      "facts": [
+        "F4"
+      ],
+      "next_step": "The client fixes these rows and sends a corrected file."
+    },
+    {
+      "text": "The issue letter was approved (revision 1) and the client was told what to fix, but hasn't sent a corrected file.",
+      "facts": [
+        "F6"
+      ],
+      "next_step": "Wait for the client's corrected file, then register it (analyst)."
+    }
+  ],
+  "facts": [
+    {
+      "id": "F1",
+      "text": "Cedar Valley Health (synthetic) (code CVH) is onboarding.",
+      "blocking": false
+    },
+    {
+      "id": "F2",
+      "text": "The latest file is cvh_week1.csv (file 1 of 1, 800 rows), at status 'issues_sent'.",
+      "blocking": false
+    },
+    {
+      "id": "F3",
+      "text": "The blocker rule 'greater than 0' on field billed_amount failed on 12 rows.",
+      "blocking": true
+    },
+    {
+      "id": "F4",
+      "text": "The blocker rule 'required' on field claim_id failed on 7 rows.",
+      "blocking": true
+    },
+    {
+      "id": "F5",
+      "text": "1 warning rule failed on this file; warnings don't block go-live.",
+      "blocking": false
+    },
+    {
+      "id": "F6",
+      "text": "The issue letter was approved (revision 1). The client was told what to fix and hasn't sent a corrected file.",
+      "blocking": true
+    },
+    {
+      "id": "F7",
+      "text": "3 open blockers found for this client.",
+      "blocking": false
+    }
+  ],
+  "label": "Recorded example, not live and not about your data: a real answer from the evaluation's fixed example organisation, worded by Gemini 3.5 Flash-Lite and checked against its facts like any answer.",
+  "source": "products/claims-onboarding/docs/assistant-results.md"
+}

@@ -24,7 +24,13 @@ from ai_platform_common.context import current
 from ai_platform_gateway import hooks
 from sqlalchemy.orm import Session, sessionmaker
 
-from ai_platform_demo.usage import UsageCaps, add_tokens, providers_with_budget, reserve_ai_call
+from ai_platform_demo.usage import (
+    UsageCaps,
+    add_tokens,
+    is_rehearsal_user,
+    providers_with_budget,
+    reserve_ai_call,
+)
 
 FREE_PROVIDERS = ["gemini", "groq"]
 GUARD_OVERHEAD_TOKENS = 300  # standing instructions and canary the guard adds
@@ -48,7 +54,9 @@ def install_metering(session_factory: sessionmaker[Session], caps: UsageCaps) ->
         user_id = ctx.user_id if ctx is not None and ctx.user_id else SYSTEM_USER
         with session_factory() as session, session.begin():
             providers_with_budget(session, FREE_PROVIDERS, caps, estimate(pre))
-            reserve_ai_call(session, user_id, caps)
+            reserve_ai_call(
+                session, user_id, caps, rehearsal=is_rehearsal_user(session, user_id, caps)
+            )
 
     def after(record: hooks.CallRecord) -> None:
         if (record.operation != "complete" or record.status != "ok" or not record.provider
