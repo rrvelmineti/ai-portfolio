@@ -38,6 +38,7 @@ from ai_platform_auth.models import Role, User
 from ai_platform_auth.ratelimit import InMemoryRateLimiter, RateLimiter
 from ai_platform_auth.schemas import (
     RefreshRequest,
+    RenewResponse,
     TenantCreate,
     TenantOut,
     TokenResponse,
@@ -220,6 +221,24 @@ class Auth:
                 access_token=pair.access_token,
                 refresh_token=pair.refresh_token,
                 expires_in=pair.expires_in,
+            )
+
+        @router.post("/renew", response_model=RenewResponse)
+        def renew(
+            token: Annotated[str | None, Depends(self.oauth2)], session: SessionDep
+        ) -> RenewResponse:
+            """Exchange a still-valid access token for a fresh one: the browser UI calls this
+            while the person is active (a sliding session). The login time is kept, so the
+            session ends at the absolute limit (``SESSION_ABSOLUTE_MINUTES``) whatever happens."""
+            if not token:
+                raise TokenInvalid("Not authenticated")
+            claims = decode_access_token(token, self.settings)
+            new_token, fresh = svc.renew(session, claims)
+            _mark_audited()  # the service wrote its own audit row
+            return RenewResponse(
+                access_token=new_token,
+                expires_in=int((fresh.expires_at - fresh.issued_at).total_seconds()),
+                session_ends_at=claims.auth_time + self.settings.session_absolute_ttl,
             )
 
         @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

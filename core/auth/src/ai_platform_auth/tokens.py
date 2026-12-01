@@ -27,6 +27,7 @@ class AccessClaims:
     jti: str
     issued_at: datetime
     expires_at: datetime
+    auth_time: datetime  # when the user logged in: constant across renewals
 
 
 def create_access_token(
@@ -36,16 +37,23 @@ def create_access_token(
     role: Role,
     settings: AuthSettings,
     now: datetime | None = None,
+    auth_time: datetime | None = None,
 ) -> tuple[str, AccessClaims]:
-    """Sign a short-lived access token. Returns ``(token, claims)``."""
+    """Sign a short-lived access token. Returns ``(token, claims)``.
+
+    ``auth_time`` is the login time (default: now). A renewed token keeps it, and its expiry is
+    capped at ``auth_time + session_absolute_ttl``, so a session cannot be kept alive forever."""
     issued = (now or datetime.now(UTC)).replace(microsecond=0)
+    started = (auth_time or issued).replace(microsecond=0)
+    expires = min(issued + settings.access_token_ttl, started + settings.session_absolute_ttl)
     claims = AccessClaims(
         user_id=user_id,
         tenant_id=tenant_id,
         role=role,
         jti=uuid.uuid4().hex,
         issued_at=issued,
-        expires_at=issued + settings.access_token_ttl,
+        expires_at=expires,
+        auth_time=started,
     )
     payload = {
         "sub": str(user_id),
@@ -54,6 +62,7 @@ def create_access_token(
         "jti": claims.jti,
         "iat": int(issued.timestamp()),
         "exp": int(claims.expires_at.timestamp()),
+        "auth_time": int(started.timestamp()),
     }
     token = jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
     return token, claims
@@ -75,6 +84,8 @@ def decode_access_token(token: str, settings: AuthSettings) -> AccessClaims:
             jti=str(payload["jti"]),
             issued_at=datetime.fromtimestamp(int(payload["iat"]), UTC),
             expires_at=datetime.fromtimestamp(int(payload["exp"]), UTC),
+            # tokens issued before sliding sessions have no auth_time: their issue time stands in
+            auth_time=datetime.fromtimestamp(int(payload.get("auth_time", payload["iat"])), UTC),
         )
     except jwt.ExpiredSignatureError as exc:
         raise TokenInvalid("Token expired") from exc

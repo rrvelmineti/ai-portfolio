@@ -414,3 +414,87 @@ def test_audit_write_failure_never_breaks_the_response(
         r = c.post("/ping")
     assert r.status_code == 200
     assert any(rec.getMessage() == "audit.write_failed" for rec in caplog.records)
+
+
+# ------------------------------------------------------------------ sliding session (QA, ADR 0026)
+def _claims(token: str) -> dict[str, Any]:
+    """The token's claims, signature checked but not the clock (the fake clock runs ahead)."""
+    import jwt
+
+    out: dict[str, Any] = jwt.decode(
+        token, SETTINGS.jwt_secret, algorithms=["HS256"],
+        options={"verify_exp": False, "verify_iat": False},
+    )  # fmt: skip
+    return out
+
+
+def test_renew_gives_a_fresh_token_and_keeps_the_login_time(
+    client: TestClient, session: Session, tenant_users: dict[str, User]
+) -> None:
+    tokens = login(client, "ana")
+    first = _claims(tokens["access_token"])
+    assert first["auth_time"] == first["iat"] and first["exp"] - first["iat"] == 900
+    r = client.post("/auth/renew", headers=bearer(tokens))
+    assert r.status_code == 200, r.text
+    body = r.json()
+    renewed = _claims(body["access_token"])
+    assert renewed["auth_time"] == first["auth_time"]  # the session's start never moves
+    assert renewed["jti"] != first["jti"] and body["expires_in"] == 900
+    assert body["session_ends_at"].startswith(
+        __import__("datetime")
+        .datetime.fromtimestamp(first["auth_time"] + 3600, __import__("datetime").UTC)
+        .strftime("%Y-%m-%dT%H:%M")
+    )
+    assert client.get("/auth/me", headers=bearer(body)).status_code == 200  # the new token works
+    assert any(a.action == "auth.session_renewed" for a in audit_rows(session))
+
+
+def test_renew_needs_a_valid_token(client: TestClient, tenant_users: dict[str, User]) -> None:
+    assert client.post("/auth/renew").status_code == 401
+    bad = client.post("/auth/renew", headers={"Authorization": "Bearer not-a-token"})
+    assert bad.status_code == 401
+
+
+def test_a_renewed_token_never_outlives_the_absolute_limit(
+    client: TestClient, clock: FakeClock, tenant_users: dict[str, User]
+) -> None:
+    tokens = login(client, "ana")
+    start = _claims(tokens["access_token"])["auth_time"]
+    clock.advance(minutes=50)  # active the whole time: a renewal at minute 50
+    r = client.post("/auth/renew", headers=bearer(tokens))
+    assert r.status_code == 200
+    capped = _claims(r.json()["access_token"])
+    assert capped["exp"] == start + 3600  # not minute 65: the hard stop wins
+    assert r.json()["expires_in"] == 600
+
+
+def test_renew_is_refused_after_the_absolute_limit(
+    client: TestClient, clock: FakeClock, tenant_users: dict[str, User]
+) -> None:
+    tokens = login(client, "ana")
+    clock.advance(minutes=60, seconds=1)
+    r = client.post("/auth/renew", headers=bearer(tokens))
+    assert r.status_code == 401 and "Session limit reached" in r.json()["detail"]
+
+
+def test_renew_stops_for_a_disabled_user(
+    client: TestClient, session: Session, tenant_users: dict[str, User]
+) -> None:
+    tokens = login(client, "ana")
+    tenant_users["analyst"].is_active = False
+    session.commit()
+    assert client.post("/auth/renew", headers=bearer(tokens)).status_code == 401
+
+
+def test_a_token_from_before_sliding_sessions_still_works_and_counts_from_its_issue_time(
+    tenant_users: dict[str, User],
+) -> None:
+    import jwt
+    from ai_platform_auth.tokens import decode_access_token
+
+    user = tenant_users["analyst"]
+    payload = {"sub": str(user.id), "tenant_id": str(user.tenant_id), "role": "analyst",
+               "jti": "legacy", "iat": 1_700_000_000, "exp": 4_000_000_000}  # fmt: skip
+    token = jwt.encode(payload, SETTINGS.jwt_secret, algorithm="HS256")
+    claims = decode_access_token(token, SETTINGS)
+    assert int(claims.auth_time.timestamp()) == 1_700_000_000

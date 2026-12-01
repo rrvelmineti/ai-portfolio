@@ -97,7 +97,7 @@ def test_access_token_roundtrip() -> None:
     assert decoded == claims
     assert decoded.expires_at - decoded.issued_at == timedelta(minutes=15)
     payload = jwt.decode(token, options={"verify_signature": False})
-    assert set(payload) == {"sub", "tenant_id", "role", "jti", "iat", "exp"}
+    assert set(payload) == {"sub", "tenant_id", "role", "jti", "iat", "exp", "auth_time"}
     assert jwt.get_unverified_header(token)["alg"] == "HS256"
 
 

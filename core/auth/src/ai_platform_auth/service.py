@@ -29,7 +29,12 @@ from ai_platform_auth.models import ROLE_RANK, RefreshToken, Role, Tenant, User
 from ai_platform_auth.passwords import dummy_verify, hash_password, verify_password
 from ai_platform_auth.scope import TenantScope
 from ai_platform_auth.settings import AuthSettings
-from ai_platform_auth.tokens import create_access_token, hash_refresh_token, new_refresh_token
+from ai_platform_auth.tokens import (
+    AccessClaims,
+    create_access_token,
+    hash_refresh_token,
+    new_refresh_token,
+)
 
 log = get_logger("ai_platform_auth")
 
@@ -100,6 +105,24 @@ class AuthService:
             .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
             .values(revoked_at=self.clock())
         )
+
+    # ------------------------------------------------------------------ sliding session
+    def renew(self, session: Session, claims: AccessClaims) -> tuple[str, AccessClaims]:
+        """A new access token for an active session, until the absolute limit. The user is
+        loaded again, so a disabled account or changed role takes effect at the next renewal."""
+        now = self.clock()
+        if now >= claims.auth_time + self.settings.session_absolute_ttl:
+            raise TokenInvalid("Session limit reached: sign in again")
+        user = self.load_user(session, claims.user_id, claims.tenant_id)
+        token, fresh = create_access_token(
+            user_id=user.id, tenant_id=user.tenant_id, role=user.role,
+            settings=self.settings, now=now, auth_time=claims.auth_time,
+        )  # fmt: skip
+        audit(session, "auth.session_renewed", tenant_id=user.tenant_id, user_id=user.id,
+              resource_type="user", resource_id=str(user.id),
+              details={"session_started": claims.auth_time.isoformat()})  # fmt: skip
+        session.commit()
+        return token, fresh
 
     # ------------------------------------------------------------------ login
     def login(self, session: Session, tenant_slug: str, username: str, password: str) -> TokenPair:

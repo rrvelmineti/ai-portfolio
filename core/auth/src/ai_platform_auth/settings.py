@@ -34,6 +34,9 @@ class AuthSettings:
     jwt_secret: bytes = field(repr=False)
     access_token_ttl: timedelta = timedelta(minutes=15)
     refresh_token_ttl: timedelta = timedelta(days=7)
+    # A sliding session (the browser UI renews the access token while the user is active) can
+    # never outlive this, counted from the login (``auth_time``): the hard stop.
+    session_absolute_ttl: timedelta = timedelta(minutes=60)
     max_failed_logins: int = 5
     lockout_duration: timedelta = timedelta(minutes=15)
     login_rate_limit: int = 10
@@ -70,6 +73,7 @@ class AuthSettings:
             jwt_secret=secret.encode("utf-8"),
             access_token_ttl=timedelta(minutes=_int("ACCESS_TOKEN_TTL_MINUTES", 15, environ)),
             refresh_token_ttl=timedelta(days=_int("REFRESH_TOKEN_TTL_DAYS", 7, environ)),
+            session_absolute_ttl=timedelta(minutes=_int("SESSION_ABSOLUTE_MINUTES", 60, environ)),
             max_failed_logins=_int("MAX_FAILED_LOGINS", 5, environ),
             lockout_duration=timedelta(minutes=_int("LOCKOUT_MINUTES", 15, environ)),
             login_rate_limit=_int("LOGIN_RATE_LIMIT", 10, environ),
