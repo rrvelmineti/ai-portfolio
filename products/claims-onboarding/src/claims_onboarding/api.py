@@ -13,6 +13,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 
 from ai_platform_auth import Auth, NotFound, Role, TenantScope, User, audit
+from ai_platform_common.config import get_bool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
@@ -435,6 +436,18 @@ class WebhookCreated(WebhookOut):
 # ---------------------------------------------------------------- router
 
 
+def _cap_guest_clients(session: Session, user: User) -> None:
+    """On the public demo a guest login may create only a few clients a day (a 429 that says
+    when it resets). Everyone else, and a demo with caps off, is not limited."""
+    if not get_bool("DEMO_AI_CAPS", False):
+        return
+    from ai_platform_demo.landing import GUESTS  # noqa: PLC0415
+    from ai_platform_demo.usage import UsageCaps, reserve_client  # noqa: PLC0415
+
+    if user.username in {g.username for g in GUESTS}:
+        reserve_client(session, user.id, UsageCaps.from_env())
+
+
 def build_router(auth: Auth, ingestion: Ingestion | None = None,
                  notifier: Notifier | None = None) -> APIRouter:  # fmt: skip
     router = APIRouter(tags=["claims"])
@@ -461,6 +474,7 @@ def build_router(auth: Auth, ingestion: Ingestion | None = None,
                       session: SessionDep) -> ClientOut:  # fmt: skip
         client = service.create_client(session, scope, user, code=body.code, name=body.name,
                                        go_live_target=body.go_live_target)  # fmt: skip
+        _cap_guest_clients(session, user)  # after the create: over the cap rolls it back (429)
         session.commit()
         return ClientOut.model_validate(client)
 

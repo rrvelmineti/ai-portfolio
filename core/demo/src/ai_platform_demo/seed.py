@@ -29,10 +29,13 @@ DEMO_USERS: list[tuple[str, Role, str]] = [
     # A public guest who can make the manager decisions (sign-off, letters, accepting an
     # exception) but is not an admin: no users, sources or subscribers (ADR 0021).
     ("demo-manager", Role.MANAGER, "DEMO_MANAGER_PASSWORD"),
+    # The owner's private rehearsal login: an analyst with an AI allowance of its own (usage.py).
+    # Never on the sign-in card (landing.GUESTS), created only when its password is set.
+    ("demo-rehearsal", Role.ANALYST, "DEMO_REHEARSAL_PASSWORD"),
 ]
 # Optional so a deployment from before ADR 0021 keeps working: without the secret the user
 # isn't created and the sign-in card lists no manager guest.
-OPTIONAL_PASSWORD_VARS = frozenset({"DEMO_MANAGER_PASSWORD"})
+OPTIONAL_PASSWORD_VARS = frozenset({"DEMO_MANAGER_PASSWORD", "DEMO_REHEARSAL_PASSWORD"})
 
 
 class SeedError(RuntimeError):

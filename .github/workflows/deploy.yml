@@ -12,6 +12,7 @@
 # Secrets: NEON_OWNER_DATABASE_URL, APP_DB_PASSWORD, DEMO_ADMIN_PASSWORD,
 #          DEMO_ANALYST_PASSWORD, DEMO_VIEWER_PASSWORD, DEMO_REVIEWER_PASSWORD,
 #          DEMO_MANAGER_PASSWORD (optional: without it no manager guest),
+#          DEMO_REHEARSAL_PASSWORD (optional: the private rehearsal login),
 #          CLAIMS_FILE_KEYS, CLAIMS_HASH_KEYS (the same values as on Render)
 # Variables: DEPLOY_ENABLED, DEMO_BASE_URL
 name: Deploy demo
@@ -65,6 +66,7 @@ jobs:
           DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
           DEMO_REVIEWER_PASSWORD: ${{ secrets.DEMO_REVIEWER_PASSWORD }}
           DEMO_MANAGER_PASSWORD: ${{ secrets.DEMO_MANAGER_PASSWORD }}
+          DEMO_REHEARSAL_PASSWORD: ${{ secrets.DEMO_REHEARSAL_PASSWORD }}
           CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
           CLAIMS_HASH_KEYS: ${{ secrets.CLAIMS_HASH_KEYS }}
           # the story's raw files land on the runner and are discarded; their parsed rows

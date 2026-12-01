@@ -95,6 +95,7 @@ jobs:
           DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
           DEMO_REVIEWER_PASSWORD: ${{ secrets.DEMO_REVIEWER_PASSWORD }}
           DEMO_MANAGER_PASSWORD: ${{ secrets.DEMO_MANAGER_PASSWORD }}
+          DEMO_REHEARSAL_PASSWORD: ${{ secrets.DEMO_REHEARSAL_PASSWORD }}
           CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
           CLAIMS_HASH_KEYS: ${{ secrets.CLAIMS_HASH_KEYS }}
           CLAIMS_STORAGE: local

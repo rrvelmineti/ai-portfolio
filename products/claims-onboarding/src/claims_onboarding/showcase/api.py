@@ -6,6 +6,7 @@ from dataclasses import asdict
 from typing import Annotated, Any
 
 from ai_platform_auth import Auth, Role, TenantScope, User
+from ai_platform_common.config import get_bool
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
@@ -30,6 +31,20 @@ def build_showcase_router(auth: Auth) -> APIRouter:
         except (OSError, KeyError, ValueError):  # results not shipped in this build
             evaluation = []
         return {"live": live_metrics(session, scope), "evaluation": evaluation}
+
+    @router.get("/usage/ai")
+    def ai_usage(user: Viewer, session: SessionDep) -> dict[str, Any]:
+        """What AI the signed-in user may still use today, before they press a button (counts
+        and times only; reading it counts nothing). ``enabled`` is false when the host has no
+        caps (a local demo)."""
+        if not get_bool("DEMO_AI_CAPS", False):
+            return {"enabled": False}
+        from ai_platform_demo.usage import UsageCaps, is_rehearsal_user, quota_status
+
+        caps = UsageCaps.from_env()
+        return quota_status(
+            session, user.id, caps, rehearsal=is_rehearsal_user(session, user.id, caps)
+        )
 
     @router.get("/samples")
     def samples(_user: Viewer) -> list[dict[str, str]]:
