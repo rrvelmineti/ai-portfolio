@@ -53,7 +53,11 @@ def results_numbers(docs_dir: Path = DOCS_DIR, profile: str = "full") -> dict[st
                 "pii_columns_unmasked": sum(n["pii_columns_unmasked"] for n in numbers.values()),
             }
     out["names"] = None
-    profiles = find_doc(docs_dir, "deploy-profiles.md")
+    profiles = (
+        find_doc(docs_dir, "deploy-profiles.md")
+        if docs_dir == DOCS_DIR
+        else docs_dir / "deploy-profiles.md"
+    )
     if profiles.is_file():
         try:
             rows = person_recall_rows(profiles.read_text("utf-8"))

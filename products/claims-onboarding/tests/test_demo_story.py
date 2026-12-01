@@ -162,7 +162,7 @@ def test_walkthrough_endpoints(http: TestClient) -> None:
 
 def test_results_numbers_without_docs(tmp_path: Path) -> None:
     assert results_numbers(tmp_path) == {"mapping": None, "rules_agreement": None,
-                                         "privacy": None}  # fmt: skip
+                                         "privacy": None, "names": None}  # fmt: skip
 
 
 def test_every_screen_and_its_assets(http: TestClient) -> None:
