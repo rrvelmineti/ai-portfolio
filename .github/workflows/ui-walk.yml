@@ -3,6 +3,7 @@
 # A real browser clicks the whole visitor story (products/claims-onboarding/tests/test_ui_e2e.py):
 # upload with "this replaces", privacy, mapping, rules and the comparison, a letter drafted,
 # edited and approved, sign-off, an exception finished and accepted, and every screen at 375px.
+# Before it, the security headers are checked as the browser receives them through Render's edge.
 #
 # It signs in as dedicated users (smoke-analyst, smoke-reviewer, smoke-manager) that exist only for
 # the run: fresh random passwords, created with the owner role, not on the sign-in card, so the
@@ -62,6 +63,11 @@ jobs:
 
       - name: Create the smoke users
         run: uv run python scripts/smoke_users.py
+
+      # What a browser receives through Render's edge (which adds no security headers of its own):
+      # a strict CSP on every screen, HSTS and the rest on every response, docs off (ADR 0026).
+      - name: Security headers at the edge
+        run: uv run python scripts/check_headers.py "${{ vars.DEMO_BASE_URL }}"
 
       - name: Walk the story in a browser
         env:

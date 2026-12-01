@@ -22,7 +22,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
 from .conftest import JWT_SECRET, PASSWORD, Org
+from .test_ui_e2e import browser, e2e_factory, target  # noqa: F401 - the in-process live server
 
+__all__ = ["browser", "e2e_factory", "target"]
 SRC = Path(__file__).resolve().parents[1] / "src" / "claims_onboarding"
 COMMON = {
     "Strict-Transport-Security": HSTS,
@@ -152,3 +154,43 @@ def test_no_screen_has_inline_script_inline_style_or_an_event_handler() -> None:
         assert not re.search(r"\son[a-z]+\s*=\s*['\\\"]", js, re.I), f"{script.name}: handler"
         assert "eval(" not in js and "new Function" not in js, script.name
     assert all(name in STATIC for name in [f"{Path(p).stem}.js" for p in PAGES.values()])
+
+
+# ----------------------------------------------- the post-deploy edge check (check_headers.py)
+
+
+def _edge_script() -> Any:  # noqa: ANN401 - loaded from its path
+    import importlib.util
+
+    root = Path(__file__).resolve().parents[3]
+    spec = importlib.util.spec_from_file_location(
+        "check_headers", root / "scripts/check_headers.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def demo_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_ENV", "demo")  # as on Render: docs off
+
+
+def test_the_edge_check_passes_against_the_app_configured_as_the_demo(
+    demo_env: None,
+    target: Any,  # noqa: ANN401
+) -> None:
+    script = _edge_script()
+    assert script.main([target.base]) == 0
+
+
+def test_the_edge_check_reports_a_missing_header_and_an_unsafe_csp() -> None:
+    script = _edge_script()
+    bare = script.Answer(200, {"content-security-policy": "script-src 'self' 'unsafe-inline'"})
+    found = script.problems_for("/ui", bare, UI_CSP)
+    assert any("strict-transport-security" in p for p in found)
+    assert any("allows inline or eval" in p for p in found) and any("CSP is" in p for p in found)
+    good = script.Answer(200, {**{k.lower(): v for k, v in COMMON.items()},
+                               "content-security-policy": UI_CSP})  # fmt: skip
+    assert script.problems_for("/ui", good, UI_CSP) == []
