@@ -15,6 +15,8 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from .factories import TEST_SECRET
 
+pytestmark = pytest.mark.usefixtures("full_profile")
+
 ROOT = Path(__file__).resolve().parents[3]
 PASSWORDS = {
     "DEMO_ADMIN_PASSWORD": "demo-admin-passphrase",
@@ -199,7 +201,7 @@ def test_models_load_lazily_not_at_startup_or_login(
 ) -> None:  # fmt: skip
     """Health checks, crawlers and logins must not pay the model-load cost."""
     from ai_platform_guardrails.injection import ml
-    from ai_platform_guardrails.pii.engine import get_analyzer
+    from ai_platform_guardrails.pii.engine import _build_analyzer as get_analyzer
 
     monkeypatch.setenv("JWT_SECRET", TEST_SECRET.decode())
     seed_mod.seed(session, seed_mod.read_passwords(PASSWORDS))

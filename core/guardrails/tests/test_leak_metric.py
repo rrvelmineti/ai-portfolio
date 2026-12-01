@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from ai_platform_guardrails.evaluation import (
     EntityScore,
     EvalSet,
@@ -13,6 +14,8 @@ from ai_platform_guardrails.evaluation import (
     span_coverage,
 )
 from ai_platform_guardrails.pii.engine import Detection
+
+pytestmark = pytest.mark.usefixtures("full_profile")
 
 TEXT = "Mail to 12 Elm St, Cody, WY 82414 today"
 GOLD = (8, 33)  # "12 Elm St, Cody, WY 82414"

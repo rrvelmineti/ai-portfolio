@@ -42,10 +42,16 @@ class Detection:
     score: float
 
 
-@lru_cache(maxsize=4)
 def get_analyzer(model_name: str | None = None) -> AnalyzerEngine:
-    """Build the analyzer with our recognizers. Cached: the spaCy model loads once."""
-    name = model_name or spacy_model_name()
+    """The analyzer for ``model_name`` (default: the environment's model). The cache is keyed by
+    the *resolved* model name, so a process that switches ``GUARDRAILS_SPACY_MODEL`` (the
+    profile matrix, the independent-set scorer) gets the model it asked for, not the first."""
+    return _build_analyzer(model_name or spacy_model_name())
+
+
+@lru_cache(maxsize=4)
+def _build_analyzer(name: str) -> AnalyzerEngine:
+    """Build the analyzer with our recognizers. Cached: each spaCy model loads once."""
     # Presidio's DEBUG logs include context words from the analysed text: never emit them.
     logging.getLogger("presidio-analyzer").setLevel(logging.WARNING)
     with _lock:

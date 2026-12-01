@@ -38,6 +38,8 @@ from .assistant_helpers import (
 from .conftest import JWT_SECRET, PASSWORD, Org
 from .test_letters import blocker_file
 
+pytestmark = pytest.mark.usefixtures("full_profile")
+
 CLIENT_Q = "What's blocking Northwind?"
 ROUTE_CLIENT = {"intent": "client_blockers", "client": "Northwind", "stage": None, "refusal": None}
 

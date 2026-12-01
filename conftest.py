@@ -109,3 +109,14 @@ def _no_deployment_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each test starts from the defaults, whatever the host exports (see the docstring)."""
     for name in deployment_settings_in(os.environ):
         monkeypatch.delenv(name)
+
+
+@pytest.fixture
+def full_profile(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin the full profile for a test (or module) that asserts the *full* profile's own
+    behaviour: spaCy ``lg`` name quality, free text scanned, staff text shown to the assistant.
+    The light matrix leg then still runs everything that is profile-neutral, and the light
+    behaviours have tests that pin the light profile themselves."""
+    monkeypatch.setenv("DEPLOY_PROFILE", "full")
+    monkeypatch.setenv("CLAIMS_FREE_TEXT", "scan")
+    monkeypatch.setenv("GUARDRAILS_SPACY_MODEL", "en_core_web_lg")
