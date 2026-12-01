@@ -44,6 +44,10 @@ QUICK_DELAYS = (1.0, 4.0)  # seconds slept between the quick attempts of one cal
 MAX_ATTEMPTS = 8  # in all, across calls, restarts and the retry command
 RETRY_BASE_SECONDS = 300
 RETRY_CAP_SECONDS = 6 * 3600
+# While a worker is sending an event it holds a lease on it (next_attempt_at moves this far on):
+# another worker, process or the retry command sees it as not due. If the worker dies mid-send the
+# lease runs out and the event is tried again (at least once, never twice at the same time).
+CLAIM_LEASE = timedelta(minutes=5)
 FINAL_STATUSES = frozenset(range(400, 500)) - {408, 429}
 
 
@@ -155,22 +159,31 @@ class Notifier:
                 due = list(session.scalars(stmt))
             for row_id in due:
                 outcome = self._deliver_one(row_id)
-                counts[outcome] += 1
+                if outcome in counts:  # "skip": another worker holds the lease on this event
+                    counts[outcome] += 1
         except Exception:  # noqa: BLE001 - delivery must never break its caller
             log.exception("notification delivery failed")  # type + traceback, no payload
         return counts
 
     def _deliver_one(self, row_id: uuid.UUID) -> str:
         with self.factory() as session:
-            row = session.get(OutboxEvent, row_id)
-            if row is None or row.status != OutboxStatus.PENDING:
+            # Lock the row so two workers cannot both take it (SKIP LOCKED: the loser moves on),
+            # and take the lease below inside the same transaction.
+            row = session.scalar(select(OutboxEvent).where(OutboxEvent.id == row_id)
+                                 .with_for_update(skip_locked=True))  # fmt: skip
+            if row is None:
+                return "skip"  # locked by another worker right now
+            if row.status != OutboxStatus.PENDING:
                 return "sent"
+            if row.next_attempt_at > datetime.now(UTC):
+                return "skip"  # another worker holds the lease (or it is not due yet)
             code: str | None = None
             http_status: int | None = None
             # Claim the row before sending: count this attempt and commit. A HubSpot sync reads
             # the client's state when it runs, so a change that comes in after that must queue
             # a new sync, and ``crm.events.emit_sync`` only joins rows nobody has picked up.
             row.attempts += 1
+            row.next_attempt_at = datetime.now(UTC) + CLAIM_LEASE
             session.commit()
             for n in range(len(QUICK_DELAYS) + 1):
                 if n > 0:

@@ -22,6 +22,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from .conftest import Org
+from .test_ui_e2e import e2e_factory  # noqa: F401 - a database that really commits
+
+__all__ = ["e2e_factory"]
 
 
 def free_port() -> int:
@@ -182,3 +185,90 @@ def test_an_event_whose_answer_was_lost_is_resent_but_the_receiver_acts_once(
     (row,) = _rows(session)
     assert row.status == OutboxStatus.SENT and row.attempts == 2
     assert len(receiver.received) == 1 and receiver.received[0]["delivery"] == str(row.id)
+
+
+# ----------------------------------------------- two workers, one event (ADR 0027)
+
+
+def _committed_subscription(
+    factory: sessionmaker[Session],
+    ingestion: Any,  # noqa: ANN401
+) -> None:
+    import uuid
+
+    from ai_platform_auth import Role, TenantScope
+    from ai_platform_auth.models import Tenant
+
+    from .conftest import make_user
+
+    with factory() as s:
+        tenant = Tenant(id=uuid.uuid4(), slug=f"race-{uuid.uuid4().hex[:6]}", name="Race")
+        s.add(tenant)
+        s.flush()
+        admin = make_user(s, tenant, "adm", Role.ADMIN)
+        sub, _ = subscriptions.create(s, TenantScope(tenant.id), admin, ingestion.file_keys,
+                                      name="ops", url="http://127.0.0.1:9/hook")  # fmt: skip
+        events.emit_ping(s, TenantScope(tenant.id), sub)
+        s.commit()
+
+
+def test_two_workers_never_send_the_same_event_at_the_same_time(
+    e2e_factory: sessionmaker[Session],
+    ingestion: Any,  # noqa: ANN401, F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The app's startup resend, a kick after commit and the retry command can overlap. The row
+    is locked and leased while one worker sends it, so the other leaves it alone."""
+    monkeypatch.setenv("ALLOWED_SOURCE_HOSTS", "127.0.0.1")
+    _committed_subscription(e2e_factory, ingestion)
+    posts: list[float] = []
+
+    class Slow:
+        def post(self, url: str, body: bytes, headers: dict[str, str], *, guard: bool,
+                 proxy: bool) -> int:  # fmt: skip
+            posts.append(time.time())
+            time.sleep(0.5)  # long enough for the second worker to arrive mid-send
+            return 204
+
+    def worker() -> None:
+        _notifier(e2e_factory, ingestion, Slow()).deliver()
+
+    threads = [threading.Thread(target=worker) for _ in range(3)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(posts) == 1, "the same event was sent more than once"
+    with e2e_factory() as s:
+        (row,) = s.scalars(select(OutboxEvent)).all()
+        assert row.status == OutboxStatus.SENT and row.attempts == 1
+
+
+def test_an_event_whose_worker_died_mid_send_is_tried_again_after_the_lease(
+    e2e_factory: sessionmaker[Session],
+    ingestion: Any,  # noqa: ANN401, F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ALLOWED_SOURCE_HOSTS", "127.0.0.1")
+    _committed_subscription(e2e_factory, ingestion)
+    with e2e_factory() as s:  # a worker took the lease and then died: attempts=1, leased ahead
+        row = s.scalars(select(OutboxEvent)).one()
+        row.attempts = 1
+        row.next_attempt_at = datetime.now(UTC) + timedelta(minutes=5)
+        s.commit()
+
+    class Ok:
+        calls = 0
+
+        def post(self, url: str, body: bytes, headers: dict[str, str], *, guard: bool,
+                 proxy: bool) -> int:  # fmt: skip
+            Ok.calls += 1
+            return 204
+
+    notifier = _notifier(e2e_factory, ingestion, Ok())
+    assert notifier.deliver() == {"sent": 0, "retry": 0, "dead": 0} and Ok.calls == 0  # leased
+    with e2e_factory() as s:  # the lease runs out
+        row = s.scalars(select(OutboxEvent)).one()
+        row.next_attempt_at = datetime.now(UTC) - timedelta(seconds=1)
+        s.commit()
+    assert notifier.deliver() == {"sent": 1, "retry": 0, "dead": 0} and Ok.calls == 1
