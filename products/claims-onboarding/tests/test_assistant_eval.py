@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 
 from .conftest import Org
 
+pytestmark = pytest.mark.usefixtures("full_profile")
+
 
 @pytest.fixture
 def world(session: Session, org_a: Org) -> Org:

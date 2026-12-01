@@ -13,6 +13,7 @@ and learn from approvals (ADR 0013). Tenant-scoped and audited, like ``service.p
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import Sequence
 from decimal import Decimal
@@ -101,6 +102,9 @@ class DbCache:
         """Stored with the run itself (``MappingRun.result["llm"]``)."""
 
 
+log = logging.getLogger(__name__)
+
+
 def run(
     session: Session,
     scope: TenantScope,
@@ -135,6 +139,8 @@ def run(
             "headers": [context["headers"][i] for i in positions],
             "sample_rows": [[row[i] if i < len(row) else "" for i in positions]
                             for row in context["sample_rows"]],
+            "no_sample_columns": [positions.index(i) for i in context.get("no_sample_columns", [])
+                                  if i in positions],
         }  # fmt: skip
     dictionary = load_dictionary()
     emb = embedder or get_embedder()
@@ -142,7 +148,15 @@ def run(
     result = run_pipeline(context, dictionary, signals=signals, index=index, embedder=emb,
                           alias=alias, gateway=gateway, cache=DbCache(session, scope),
                           source=str(file.id))  # fmt: skip
-    record = _save_run(session, scope, actor, file, result)
+    note = llm_module.model_call_note(result.llm, signals)
+    log.info("mapping.model_call", extra={"fields": {
+        "file_id": str(file.id), "changed_columns": len(positions),
+        "total_columns": len(context["headers"]) if only_columns is None else None,
+        "signals": list(signals), "provider_decision": {"alias": alias,
+                                                        "model": note.get("model") or None},
+        "called": note["called"], "fallback_reason": note["reason"],
+        "detail": note["detail"]}})  # fmt: skip
+    record = _save_run(session, scope, actor, file, result, note)
     columns = service.file_columns(session, scope, file.id)
     for s in result.suggestions:
         if s.decision != "suggest" or s.target is None:
@@ -158,10 +172,11 @@ def run(
 
 
 def _save_run(session: Session, scope: TenantScope, actor: User, file: ClaimsFile,
-              result: PipelineResult) -> MappingRun:  # fmt: skip
+              result: PipelineResult, note: dict[str, Any]) -> MappingRun:  # fmt: skip
     llm = result.llm
     data = result.to_json()
     data["column_texts"] = result.column_texts  # readable headers + shapes, no values
+    data["model_call"] = note  # called, or why not: never silent (ADR 0025)
     record = MappingRun(
         id=uuid.uuid4(), tenant_id=scope.tenant_id, file_id=file.id, config=result.config[:200],
         model=(llm.model or None) if llm else None, cache_key=llm.cache_key if llm else None,

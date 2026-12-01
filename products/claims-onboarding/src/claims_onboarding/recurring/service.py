@@ -41,6 +41,7 @@ from claims_onboarding.models import (
     FileProfile,
     FileRow,
     FileStatus,
+    MappingRun,
     MappingStatus,
     RecurringCheck,
     RecurringOutcome,
@@ -78,7 +79,7 @@ NEXT_STEP = {
     "blockers": "Blocker rules failed: send the corrected-file letter to the client.",
     "no_baseline": "Not enough accepted files to compare with: a manager decides.",
     "suggestions_unavailable": "The mapping suggestions could not be made: run them on the "
-                               "Mapping screen.",
+                               "Mapping screen, or choose the targets by hand.",
     "auto_accept_off": "Every check passed; auto-accept is off for this tenant, so a manager "
                        "accepts it.",
 }  # fmt: skip
@@ -386,9 +387,18 @@ def _suggest_changed(session: Session, scope: TenantScope, actor: User, file: Cl
     try:
         mapping.run(session, scope, actor, file.id, only_columns=positions, gateway=gateway,
                     embedder=embedder)  # fmt: skip
-    except (GatewayError, CallRefused) as exc:
+    except CallRefused as exc:  # a usage cap: say so, with when it resets
+        detail: dict[str, Any] = {"error": type(exc).__name__, "why": "cap_reached",
+                                  "message": exc.message}  # fmt: skip
+        if (resets := getattr(exc, "resets_at", None)) is not None:
+            detail["resets_at"] = resets.isoformat()
+        check.reasons = [*check.reasons, {"kind": "suggestions_unavailable", "detail": detail}]
+        return
+    except GatewayError as exc:
         check.reasons = [*check.reasons, {"kind": "suggestions_unavailable",
-                                           "detail": {"error": type(exc).__name__}}]  # fmt: skip
+                                           "detail": {"error": type(exc).__name__,
+                                                      "why": "provider_down"}}]  # fmt: skip
+        return
 
 
 def after_rules(session: Session, scope: TenantScope, actor: User, file: ClaimsFile,
@@ -548,8 +558,10 @@ def backfill_versions(session: Session, scope: TenantScope, actor: User) -> int:
 # ---------------------------------------------------------------- views
 
 
-def _item(check: RecurringCheck, file: ClaimsFile, client: Client) -> dict[str, Any]:
+def _item(check: RecurringCheck, file: ClaimsFile, client: Client,
+          model: dict[str, Any] | None = None) -> dict[str, Any]:  # fmt: skip
     return {
+        "model_call": model,
         "file_id": file.id, "client_id": client.id, "client_code": client.code,
         "client_name": client.name, "file_sequence": file.sequence, "filename": file.filename,
         "status": str(file.status), "outcome": str(check.outcome),
@@ -578,7 +590,22 @@ def exceptions(session: Session, scope: TenantScope) -> list[dict[str, Any]]:
                RecurringCheck.outcome.in_(WAITING),
                ClaimsFile.status.notin_(DONE_STATUSES))
         .order_by(RecurringCheck.created_at, Client.code)).all()  # fmt: skip
-    return [_item(c, f, cl) for c, f, cl in rows]
+    notes = _model_notes(session, scope, [f.id for _, f, _ in rows])
+    return [_item(c, f, cl, notes.get(f.id)) for c, f, cl in rows]
+
+
+def _model_notes(session: Session, scope: TenantScope,
+                 file_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:  # fmt: skip
+    """For each file, what its latest mapping run recorded about the model call."""
+    if not file_ids:
+        return {}
+    runs = session.scalars(scope.apply(select(MappingRun), MappingRun)
+                           .where(MappingRun.file_id.in_(file_ids))
+                           .order_by(MappingRun.created_at.desc())).all()  # fmt: skip
+    out: dict[uuid.UUID, dict[str, Any]] = {}
+    for r in runs:
+        out.setdefault(r.file_id, r.result.get("model_call") or {})
+    return out
 
 
 def recent_auto_accepted(session: Session, scope: TenantScope, *, days: int = 7,

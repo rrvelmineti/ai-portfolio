@@ -61,6 +61,11 @@ class RecordingGateway:
         self.prompts.append(prompt)
         raise ProviderUnavailable("the evaluation never calls a model")
 
+    def embed(self, *_args: Any, **_kwargs: Any) -> Any:  # noqa: ANN401
+        """No embedding provider either: a settings leak (``MAPPING_EMBEDDER=gemini``) then
+        degrades retrieval like a real outage instead of crashing before the model call."""
+        raise ProviderUnavailable("the evaluation never calls a model")
+
 
 @dataclass
 class Timed:

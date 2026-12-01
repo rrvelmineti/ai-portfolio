@@ -24,6 +24,8 @@ from .assistant_helpers import (
 from .conftest import Org
 from .test_service import _client
 
+pytestmark = pytest.mark.usefixtures("full_profile")
+
 
 def sheet_for(session: Session, org: Org, file: ClaimsFile) -> fx.FactSheet:
     client = service.get_client(session, org.scope, file.client_id)

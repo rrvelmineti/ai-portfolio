@@ -22,6 +22,8 @@ from ai_platform_guardrails.evaluation import (
 )
 from ai_platform_guardrails.pii.config import spacy_model_name
 
+pytestmark = pytest.mark.usefixtures("full_profile")
+
 ROOT = Path(__file__).resolve().parents[3]
 EVAL = ROOT / "eval"
 

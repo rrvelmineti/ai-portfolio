@@ -24,7 +24,7 @@ from ai_platform_auth.db import migrate as migrate_auth
 from ai_platform_common.config import get_bool, get_env
 from ai_platform_common.db import database_url, get_engine, make_session_factory
 from ai_platform_gateway.hooks import CallRefused
-from ai_platform_guardrails import install_guardrails
+from ai_platform_guardrails import check_sensitive_mode, install_guardrails
 from ai_platform_guardrails.db import migrate as migrate_guardrails
 from ai_platform_observability import install_observability
 from ai_platform_observability.db import migrate as migrate_observability
@@ -58,6 +58,7 @@ def create_app(
     Uploads need ``CLAIMS_FILE_KEYS`` and ``CLAIMS_HASH_KEYS`` (and ``CLAIMS_STORAGE``);
     without them the rest of the app works and uploads answer 503.
     """
+    check_sensitive_mode()  # real data only with the evidence (ADR 0025); synthetic otherwise
     injected_factory = session_factory is not None
     if run_migrations is None:
         run_migrations = get_bool("RUN_MIGRATIONS_ON_START", False)

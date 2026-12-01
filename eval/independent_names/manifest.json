@@ -1,0 +1,23 @@
+{
+  "source": "https://huggingface.co/datasets/gretelai/gretel-pii-masking-en-v1",
+  "revision": "e06eb1499ca8d54470f085021cd8e54f9efac7fd",
+  "split": "test",
+  "source_file_sha256": "c89a6bffa838edb0f2fc6686bf35da4930944519ac97308b0b6e32298594b5b1",
+  "license": "Apache-2.0",
+  "license_text": "eval/independent_names/LICENSE-2.0.txt",
+  "generator": "Gretel Navigator (mistral-nemo-2407): not this project's code or author",
+  "seed": 20260101,
+  "selection": "100 health/insurance documents with a name entity first, then random documents with a name entity up to 300; 150 random clean documents (no name-, address- or company-like entity) for false positives",
+  "name_types": [
+    "first_name",
+    "last_name",
+    "name"
+  ],
+  "gold": "every occurrence of a labelled name string in its document is one gold span",
+  "frozen_file_sha256": "7e3b1ec3105297ea4918641b650c90c32515c8b9940b3754d52aad7785d0bb30",
+  "name_documents": 300,
+  "clean_documents": 150,
+  "available_name_documents": 1847,
+  "available_clean_documents": 2085,
+  "name_spans": 545
+}

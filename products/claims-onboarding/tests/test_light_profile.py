@@ -79,6 +79,7 @@ def test_retrieval_steps_aside_when_the_remote_embedder_fails() -> None:
     assert result.config.endswith("(retrieval unavailable)")
 
 
+@pytest.mark.usefixtures("full_profile")
 def test_light_profile_reports_its_own_mapping_results(monkeypatch: pytest.MonkeyPatch) -> None:
     assert deploy_profile() == "full"
     full = results_numbers(DOCS_DIR, "full")

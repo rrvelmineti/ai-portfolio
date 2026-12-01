@@ -31,6 +31,8 @@ from ai_platform_guardrails.pii.masking import set_config
 from ai_platform_guardrails.pii.recognizers import luhn_valid, npi_valid
 from ai_platform_guardrails.pii.records import header_entity
 
+pytestmark = pytest.mark.usefixtures("full_profile")
+
 TEXT = (
     "Patient Will Grant (DOB 03/14/1961) lives at 1458 Maple Avenue Apt 2B, Springfield, "
     "IL 62704. SSN 536-22-8471, phone (217) 555-0143, email will.grant@example.com, "

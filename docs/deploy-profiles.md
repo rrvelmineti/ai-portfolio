@@ -85,6 +85,14 @@ nothing reaches the borderline band.
   prompts. In one synthetic notes column, `sm` would have caught none of the 400 names
   and `lg` 226.
 
+### Independent check (names in free text)
+
+Our own sets are author-tuned. On an independent, public Apache-2.0 sample (545 names, 150 clean
+documents; [results](independent-names-results.md), [ADR 0025](decisions/0025-sensitive-data-and-model-minimisation.md))
+the full profile catches 84.0 % of names fully (12.7 % clean documents falsely flagged) and the
+light profile 70.8 % (25.3 %). Neither meets the bar for real data, so the light profile
+minimises instead: free-text values never go to a model, and `SENSITIVE_DATA_MODE=on` is refused.
+
 ## How to reproduce
 
 | What | Light | Full |

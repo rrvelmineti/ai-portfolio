@@ -63,6 +63,13 @@ def person_recall_rows(markdown: str) -> dict[str, dict[str, float]]:
     return out
 
 
+def independent_name_rows(text: str) -> dict[str, dict[str, Any]]:
+    """Per spaCy model, the committed result on the independent public name set
+    (``docs/independent-names-results.json``): recall, false-positive rate and counts."""
+    parsed: dict[str, dict[str, Any]] = json.loads(text)["results"]
+    return parsed
+
+
 def find_doc(docs_dir: Path, name: str) -> Path:
     """A generated doc: shipped beside the results (the image), else the checkout's ``docs/``."""
     return next(
@@ -161,12 +168,28 @@ def build(root: Path | None = None, docs_dir: Path | None = None) -> list[Result
     names = person_recall_rows(profiles.read_text("utf-8")) if profiles.is_file() else {}
     if "heldout_v2" in names:
         light = names["heldout_v2"]["light"]
-        out.append(Result("person_recall_light", "Free-text names caught, light profile",
-                          f"{_pct(light)} (held-out v2)",
+        label = "Free-text names caught, light profile (our own held-out set)"
+        out.append(Result("person_recall_light", label, f"{_pct(light)} (held-out v2)",
                           f"PERSON recall on unseen text with the 512 MB model; "
                           f"{_pct(names['dev']['light'])} on the development set; the full "
                           f"profile reaches {_pct(names['heldout_v2']['full'])}",
                           "docs/deploy-profiles.md", "privacy"))  # fmt: skip
+
+    independent_json = find_doc(docs_dir, "independent-names-results.json")
+    independent = (independent_name_rows(independent_json.read_text("utf-8"))
+                   if independent_json.is_file() else {})  # fmt: skip
+    for key, model, profile in (("names_independent_light", "en_core_web_sm", "light"),
+                                ("names_independent_full", "en_core_web_lg", "full")):  # fmt: skip
+        r = independent.get(model)
+        if r is None:
+            continue
+        label = f"Free-text names fully masked, {profile} profile (independent set)"
+        out.append(Result(key, label,
+                          f"{_pct(r['recall'])} ({r['fully_masked']}/{r['names']})",
+                          f"a public Apache-2.0 synthetic set not written by this project; a "
+                          f"partly masked name is a miss; {_pct(r['false_positive_rate'])} of "
+                          f"{r['clean_documents']} clean documents falsely flagged",
+                          "docs/independent-names-results.md", "privacy"))  # fmt: skip
 
     ag = rules["agreement"]
     matched = ag["keyed_errors"] if not ag["disagreeing_files"] else None

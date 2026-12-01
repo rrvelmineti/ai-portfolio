@@ -119,11 +119,21 @@ def correct_classifications(
 def build_model_context(
     session: Session, scope: TenantScope, file_id: uuid.UUID, n: int = DEFAULT_SAMPLE_ROWS
 ) -> dict[str, Any]:
-    """Headers plus ``n`` masked, non-blank rows: the only claims data a model may see."""
+    """Headers plus ``n`` masked, non-blank rows: the only claims data a model may see.
+
+    ``no_sample_columns`` lists the free-text columns whose sample values must never reach a
+    model on the light profile (headings only, ADR 0025); empty on the full profile."""
+    from claims_onboarding.privacy.mask import free_text_mode  # noqa: PLC0415
+
     file = service.get_file(session, scope, file_id)
-    get_report(session, scope, file.id)  # refuses a file that hasn't been masked
+    report = get_report(session, scope, file.id)  # refuses a file that hasn't been masked
+    no_sample: list[int] = []
+    if free_text_mode() == "mask":  # the light profile
+        no_sample = [i for i, c in enumerate(report.report.get("columns", []))
+                     if c.get("type") == "FREE_TEXT"]  # fmt: skip
     headers = [c.header for c in service.file_columns(session, scope, file.id)]
     masked = session.scalars(scope.apply(select(FileRow.masked), FileRow).where(
         FileRow.file_id == file.id, FileRow.blank.is_(False), FileRow.masked.is_not(None))
         .order_by(FileRow.row_number).limit(n)).all()  # fmt: skip
-    return {"headers": headers, "sample_rows": [list(m) for m in masked if m is not None]}
+    return {"headers": headers, "sample_rows": [list(m) for m in masked if m is not None],
+            "no_sample_columns": no_sample}  # fmt: skip

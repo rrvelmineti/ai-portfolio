@@ -117,6 +117,7 @@ def test_mask_table_masks_by_column_type_and_counts() -> None:
     assert table.counts == {"PERSON": 2, "DATE_OF_BIRTH": 2, "ZIP_CODE": 2, "MEMBER_ID": 1}
 
 
+@pytest.mark.usefixtures("full_profile")
 def test_free_text_is_scanned_with_presidio() -> None:
     note = "Member Ana Ruiz called on 03/14/2024 from 555-201-3344 about her claim"
     table = mask_table([[note]], _classes("FREE_TEXT"), KEY, as_of_year=2026)

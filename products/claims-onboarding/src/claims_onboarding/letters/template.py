@@ -65,6 +65,37 @@ def summary_for(*, source: str, client_code: str, sequence: int, rows: int | Non
     )
 
 
+_SENTINEL = "\u0001note\u0001"
+
+
+def summary_note(content: dict[str, Any]) -> str | None:
+    """If the summary is exactly the template's wording for this letter's facts, return the
+    reviewer's note it carries (``""`` if none); ``None`` if an analyst changed it. The fixed
+    wording is validated here once, so it need not be re-scanned for names on every approval
+    (a short client code in "...that you sent for C3." reads as a person to a small model)."""
+    issues = content["issues"]
+    kwargs = {"source": content["source"], "client_code": content["client_code"],
+              "sequence": content["file_sequence"], "rows": content["rows"],
+              "issues": len(issues),
+              "blockers": sum(1 for i in issues if i["severity"] == "blocker")}  # fmt: skip
+    summary: str = content["summary"]
+    if summary == summary_for(reason=None, **kwargs):
+        return ""
+    if content["source"] != "signoff_rejection":
+        return None
+    prefix, _, suffix = summary_for(reason=_SENTINEL, **kwargs).partition(_SENTINEL)
+    if (
+        summary.startswith(prefix)
+        and summary.endswith(suffix)
+        and len(summary) >= len(prefix) + len(suffix)
+    ):
+        return summary[len(prefix) : len(summary) - len(suffix)]
+    return None
+
+
+FIXED_FIXES = frozenset({*FIX_BY_TYPE.values(), FIX_NOT_FOUND, FIX_DEFAULT})
+
+
 def editable_texts(content: dict[str, Any]) -> list[str]:
     """Every text an analyst can change, for checks (length, PII)."""
     return [content["summary"], content["closing"], *(i["fix"] for i in content["issues"])]

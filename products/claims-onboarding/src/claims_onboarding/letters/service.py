@@ -107,13 +107,31 @@ NAME_LIKE = frozenset({"PERSON", "LOCATION", "DATE_TIME", "NRP", "ORGANIZATION",
 
 def letter_findings(content: dict[str, Any]) -> list[str]:
     """What the PII detector finds in the final letter. The numbers (rows, counts) are typed
-    integers, not text, so only the strings are read: the wording an analyst can edit (all
-    kinds) and the headings and rule labels (structured kinds)."""
-    wording = "\n".join([content["summary"], content["closing"],
-                         *(i["fix"] for i in content["issues"])])  # fmt: skip
+    integers, not text. Three kinds of text are told apart (ADR 0025):
+
+    - **fixed template wording** (the summary exactly as the template writes it, the standard
+      closing, the standard "how to fix" lines): validated once by a test, so only the
+      *structured* kinds are checked in it, never the guessed name-like ones (a short client
+      code such as ``C3`` reads as a person to the light profile's small model);
+    - **inserted data** (client code, rule texts, column headings): structured kinds only;
+    - **analyst edits** and a reviewer's note: every kind, always.
+    """
+    fixed: list[str] = []
+    edited: list[str] = []
+    note = T.summary_note(content)
+    if note is None:
+        edited.append(content["summary"])
+    else:
+        fixed.append(content["summary"].replace(note, " ") if note else content["summary"])
+        if note:
+            edited.append(note)
+    (fixed if content["closing"] == T.CLOSING else edited).append(content["closing"])
+    for i in content["issues"]:
+        (fixed if i["fix"] in T.FIXED_FIXES else edited).append(i["fix"])
     labels = "\n".join([content["client_code"], *(i["rule"] for i in content["issues"]),
                         *(i["column"] or "" for i in content["issues"])])  # fmt: skip
-    return sorted(set(pii_findings(wording)) | (set(pii_findings(labels)) - NAME_LIKE))
+    structured = set(pii_findings("\n".join([*fixed, labels]))) - NAME_LIKE
+    return sorted(set(pii_findings("\n".join(edited))) | structured)
 
 
 def get_letter(session: Session, scope: TenantScope, file_id: uuid.UUID) -> IssueLetter:

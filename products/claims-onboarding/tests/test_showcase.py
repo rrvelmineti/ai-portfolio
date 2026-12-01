@@ -47,7 +47,11 @@ def test_person_recall_parser_and_the_name_measure_sit_beside_the_column_one() -
     got = registry.by_key(registry.build())
     assert "column level" in got["pii_columns_unmasked"].label
     assert got["person_recall_light"].value == "73.7% (held-out v2)"
-    assert got["person_recall_light"].source == "docs/deploy-profiles.md"
+    assert got["person_recall_light"].source == "docs/deploy-profiles.md"  # our own held-out set
+    light = got["names_independent_light"]  # the most independent number we have
+    assert light.value.startswith("70.8%") and "Apache-2.0" in light.detail
+    assert light.source == "docs/independent-names-results.md"
+    assert got["names_independent_full"].value.startswith("84% (458")
 
 
 def test_documents_match_the_registry() -> None:
@@ -199,7 +203,9 @@ def test_the_public_summary_has_the_results_and_no_tenant_data(http: TestClient)
         and "heldout_abstain_rate" in data["mapping"]
     )
     assert "files_processed" not in data and "commit" not in data  # nothing live, nothing tenant's
-    assert 0 < data["names"]["light"] < data["names"]["full"] < 1  # the name measure, both profiles
+    names = data["names"]  # the headline is the independent public set, held-out kept beside it
+    assert names["independent"]["names"] >= 200 and names["independent"]["clean_documents"] >= 100
+    assert 0 < names["independent"]["recall"] < 1 and 0 < names["heldout"]["recall"] < 1
 
 
 def test_the_recorded_example_endpoint_serves_the_labelled_example(

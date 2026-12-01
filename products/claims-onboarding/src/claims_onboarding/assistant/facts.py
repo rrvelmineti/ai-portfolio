@@ -99,6 +99,18 @@ def quoted(text: str, limit: int = REASON_CHARS) -> str:
     return f"{QUOTE_OPEN}{clean(text, limit)}{QUOTE_CLOSE}"
 
 
+WITHHELD = "(withheld from the model on this profile: open the sign-off screen to read it)"
+
+
+def staff_text(text: str) -> str:
+    """Staff-written free text for a fact. On the light profile (ADR 0025) it is *never* given
+    to a model: names are the weakest detection there, so the model gets structured facts only
+    and a pointer to the screen where a person can read the words."""
+    from claims_onboarding.summary import deploy_profile  # noqa: PLC0415
+
+    return WITHHELD if deploy_profile() == "light" else quoted(text)
+
+
 def without_quotes(text: str) -> str:
     """``text`` with every quoted staff-text span removed."""
     return re.sub(f"{QUOTE_OPEN}[^{QUOTE_CLOSE}]*{QUOTE_CLOSE}", " ", text)
@@ -237,7 +249,7 @@ def _status_facts(session: Session, scope: TenantScope, sheet: FactSheet, client
                            .order_by(GoLiveSignoff.signed_at.desc()).limit(1)).first()  # fmt: skip
     if last is not None and last.decision == SignoffDecision.REJECTED:
         sheet.add("last_signoff", "The last go-live sign-off was rejected. The reason given: "
-                  f"{quoted(last.reason)}.", link=link)  # fmt: skip
+                  f"{staff_text(last.reason)}.", link=link)  # fmt: skip
 
 
 def _letter(session: Session, scope: TenantScope, file_id: uuid.UUID) -> IssueLetter | None:

@@ -28,6 +28,8 @@ from ai_platform_guardrails.gateway_guard import (
 from ai_platform_guardrails.pii import unmask
 from ai_platform_observability.redaction import redact_content, set_content_redactor
 
+pytestmark = pytest.mark.usefixtures("full_profile")
+
 PROMPT = "Draft a letter to member Ana Ruiz (SSN 536-22-8471) about claim CLM-2024-0012345."
 
 

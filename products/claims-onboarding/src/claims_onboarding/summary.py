@@ -15,7 +15,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from claims_onboarding.models import ClaimsFile, FileStatus
-from claims_onboarding.showcase.results import find_doc, person_recall_rows
+from claims_onboarding.showcase.results import (
+    find_doc,
+    independent_name_rows,
+    person_recall_rows,
+)
 from claims_onboarding.synthetic.dictionary import DOCS_DIR
 
 # the configuration the home screen reports (the demo's primary model; ADR 0014)
@@ -28,6 +32,36 @@ def deploy_profile() -> str:
     if profile not in ("full", "light"):
         raise ValueError("DEPLOY_PROFILE must be 'full' or 'light'")
     return profile
+
+
+def _names(docs_dir: Path, profile: str) -> dict[str, Any] | None:
+    """The free-text name measure for the live profile. The headline is the *independent* set
+    (a public Apache-2.0 sample, not written by this project); our own held-out figure is kept
+    for the Metrics screen."""
+    own = docs_dir if docs_dir != DOCS_DIR else None
+
+    def doc(name: str) -> Path:
+        return find_doc(docs_dir, name) if own is None else docs_dir / name
+
+    names: dict[str, Any] = {}
+    profiles = doc("deploy-profiles.md")
+    if profiles.is_file():
+        try:
+            rows = person_recall_rows(profiles.read_text("utf-8"))
+        except (IndexError, ValueError):  # a doc without the table: say nothing, not wrong
+            rows = {}
+        if "heldout_v2" in rows:
+            names["heldout"] = {"set": "held-out v2", "recall": rows["heldout_v2"][profile]}
+    indep = doc("independent-names-results.json")
+    if indep.is_file():
+        model = "en_core_web_sm" if profile == "light" else "en_core_web_lg"
+        r = independent_name_rows(indep.read_text("utf-8")).get(model)
+        if r is not None:
+            names["independent"] = {
+                "recall": r["recall"], "false_positive_rate": r["false_positive_rate"],
+                "names": r["names"], "clean_documents": r["clean_documents"], "model": model,
+            }  # fmt: skip
+    return names or None
 
 
 @lru_cache(maxsize=4)
@@ -52,20 +86,7 @@ def results_numbers(docs_dir: Path = DOCS_DIR, profile: str = "full") -> dict[st
                 "pii_columns": sum(n["pii_columns"] for n in numbers.values()),
                 "pii_columns_unmasked": sum(n["pii_columns_unmasked"] for n in numbers.values()),
             }
-    out["names"] = None
-    profiles = (
-        find_doc(docs_dir, "deploy-profiles.md")
-        if docs_dir == DOCS_DIR
-        else docs_dir / "deploy-profiles.md"
-    )
-    if profiles.is_file():
-        try:
-            rows = person_recall_rows(profiles.read_text("utf-8"))
-        except (IndexError, ValueError):  # a doc without the table: say nothing, not wrong
-            rows = {}
-        if "heldout_v2" in rows:
-            out["names"] = {"set": "held-out v2", "light": rows["heldout_v2"]["light"],
-                            "full": rows["heldout_v2"]["full"]}  # fmt: skip
+    out["names"] = _names(docs_dir, profile)
     if rules_path.is_file():
         agreement = json.loads(rules_path.read_text("utf-8"))["agreement"]
         keyed = int(agreement["keyed_errors"])

@@ -13,9 +13,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The suite runs once per deployment profile, so CI matches what is deployed (ADR 0025):
+  # full = local models (spaCy lg, the default); light = the 512 MB host's profile (spaCy sm,
+  # free text masked whole). Only the *profile* variables differ: a deployment's other
+  # settings (caps, the Gemini embedder, the guard classifiers) are removed from every test
+  # by conftest.py, so neither leg depends on what a host exports.
   lint-and-test:
+    name: lint-and-test (${{ matrix.profile }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [full, light]
     services:
       postgres:
         # Same image as docker-compose.yml. Throwaway, CI-only credentials.
@@ -39,6 +49,10 @@ jobs:
       # Local injection classifier (ADR 0007): pinned files, cached below, verified on load.
       GUARD_MODEL_DIR: ${{ github.workspace }}/.models
       REQUIRE_GUARD_MODEL: "1"
+      # the profile under test (the light values are the ones render.yaml deploys)
+      DEPLOY_PROFILE: ${{ matrix.profile }}
+      CLAIMS_FREE_TEXT: ${{ matrix.profile == 'light' && 'mask' || 'scan' }}
+      GUARDRAILS_SPACY_MODEL: ${{ matrix.profile == 'light' && 'en_core_web_sm' || 'en_core_web_lg' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -70,13 +84,17 @@ jobs:
       - name: Download and verify local models
         run: uv run python scripts/download_guard_model.py
 
+      # Static checks do not depend on the profile: once is enough.
       - name: Ruff lint
+        if: matrix.profile == 'full'
         run: uv run ruff check --output-format=github .
 
       - name: Ruff format check
+        if: matrix.profile == 'full'
         run: uv run ruff format --check .
 
       - name: Mypy type check
+        if: matrix.profile == 'full'
         run: uv run mypy
 
       # The browser test (products/claims-onboarding/tests/test_ui_e2e.py) needs Chromium.
@@ -90,10 +108,11 @@ jobs:
 
       # The number the README badge shows: the total from this very run, as JSON.
       - name: Coverage total (JSON)
+        if: matrix.profile == 'full'
         run: uv run coverage json -o "$RUNNER_TEMP/coverage.json" -q
 
       - name: Keep the coverage total for the badge job
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: matrix.profile == 'full' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v5
         with:
           name: coverage-total
@@ -103,6 +122,7 @@ jobs:
       # Report only (ADR 0006/0007): prints development vs held-out v1 and v2 numbers, never
       # fails the build. The development targets are enforced by the pytest gate above.
       - name: Guardrails held-out report
+        if: matrix.profile == 'full'
         run: |
           uv run python scripts/guardrails_report.py --heldout --heldout-v2 \
             --out "$RUNNER_TEMP/guardrails-results.md" 2>/dev/null \

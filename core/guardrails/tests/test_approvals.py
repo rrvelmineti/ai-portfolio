@@ -21,6 +21,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+pytestmark = pytest.mark.usefixtures("full_profile")
+
 SECRET = b"approvals-test-jwt-secret-" + b"k" * 32
 PASSWORD = "synthetic-pass-phrase-1"
 
