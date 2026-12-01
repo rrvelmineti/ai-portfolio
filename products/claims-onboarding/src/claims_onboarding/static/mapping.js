@@ -36,7 +36,7 @@ App.ready(function () {
       var cands = c.decision !== "suggest" && c.candidates.length ? "<div class='muted'>maybe: " + c.candidates.map(function (x) { return esc(x[0]) + " (" + Math.round(x[1] * 100) + "%)"; }).join(", ") + "</div>" : "";
       html += "<tr><td><code>" + esc(c.header) + "</code></td><td>" + badge(c) + "</td><td>" + (c.target ? "<strong>" + esc(c.target) + "</strong>" : "<span class='muted'>–</span>") + cands +
         "</td><td><span class='bar-meter' data-w='" + pct * 0.6 + "'></span>" + pct + "%</td><td class='muted'>" + esc(c.reason) +
-        "</td><td>" + (isCarried ? "<span class='muted'>carried: nothing to decide</span><select data-i='" + i + "' class='pick' hidden></select>" : "<select data-i='" + i + "' class='pick'>" + opts + "</select>") +
+        "</td><td>" + (isCarried ? "<span class='muted'>carried: nothing to decide</span><select data-i='" + i + "' class='pick' aria-label='Target field for " + esc(c.header) + "' hidden></select>" : "<select data-i='" + i + "' class='pick' aria-label='Target field for " + esc(c.header) + "'>" + opts + "</select>") +
         (c.mapping && c.mapping.status === "suggested" ? " <label><input type='checkbox' class='ok-box' data-i='" + i + "' " + (c.confidence >= 0.8 ? "checked" : "") + "> approve</label>" : "") +
         "</td></tr>";
     });

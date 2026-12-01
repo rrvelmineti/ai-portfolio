@@ -364,10 +364,23 @@
       el.style.width = el.getAttribute("data-w") + "px";
     });
   }
+  /* A table in its own scroll box must be reachable and named for keyboard and screen-reader
+     users (a scrollable region needs focus to be scrolled with the arrow keys). */
+  function openScrollBoxes(root) {
+    var boxes = root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll(".scroll:not([data-sr])")) : [];
+    if (root.matches && root.matches(".scroll:not([data-sr])")) boxes.push(root);  // the added node itself
+    boxes.forEach(function (el) {
+      el.setAttribute("data-sr", "1"); el.setAttribute("tabindex", "0"); el.setAttribute("role", "region");
+      var h = el, label = "Table";
+      while (h && !(h.previousElementSibling && /^H[1-6]$/.test(h.previousElementSibling.tagName))) h = h.parentElement;
+      if (h && h.previousElementSibling) label = h.previousElementSibling.textContent.trim().slice(0, 60) || label;
+      el.setAttribute("aria-label", label + " (scrollable)");
+    });
+  }
   new MutationObserver(function (muts) {
-    muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) sizeBars(n); }); });
+    muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { sizeBars(n); openScrollBoxes(n); } }); });
   }).observe(document.body, {childList: true, subtree: true});
-  sizeBars(document);
+  sizeBars(document); openScrollBoxes(document);
   hold();
   async function ready(fn) {
     async function run(m) {
