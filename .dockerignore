@@ -29,3 +29,4 @@ products/**/docs
 # the metrics screen reads this one table (the PII recall numbers)
 !docs/guardrails-results.md
 !docs/deploy-profiles.md
+!docs/independent-names-results.json

@@ -61,7 +61,12 @@ distribution; it is evidence about names in free text, nothing more.
    calls), and `DEMO_AI_CAPS=true` queried a usage table the test database does not have. The repo
    conftest now removes deployment settings from every test (profile variables are kept) and the
    recording gateway fails `embed` like an outage. A usage cap or a cache hit did not cause it.
-7. **CI runs the whole suite on both profiles** (a matrix), with only the profile variables
+7. **The public number is the most independent one.** The homepage free-text name tile shows the
+   independent-set result for the live profile (light: 70.8 % fully masked, 25.3 % of clean
+   documents falsely flagged), with the column-level measure beside it. Our own held-out figure
+   (73.7 %) stays on the Metrics screen, labelled as our own set. Licence: Apache-2.0 (declared on
+   the dataset card; text and a notice listing our changes are in `eval/independent_names`).
+8. **CI runs the whole suite on both profiles** (a matrix), with only the profile variables
    differing, so CI matches what is deployed.
 
 ## Consequences

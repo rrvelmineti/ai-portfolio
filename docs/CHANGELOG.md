@@ -21,6 +21,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Test reliability:** the suite no longer inherits deployment settings (the cause of the two
   recurring tests' zero gateway calls with `MAPPING_EMBEDDER=gemini`); the recording gateway
   fails `embed` like an outage.
+- **Homepage:** the free-text name tile now shows the independent-set result for the live profile
+  (light: 70.8 % fully masked, 25.3 % of clean documents falsely flagged); the held-out figure
+  stays on Metrics.
 - **CI:** the full suite runs on both the full and light profiles (matrix).
 
 ### Hardening: early input is safe on every screen (ADR 0024)
