@@ -1,0 +1,27 @@
+# The destination of the GitHub workflow_dispatch integration check (ADR 0027): it does nothing
+# but record that it was dispatched, with the inputs the claims app sends. Its run name carries
+# the file id, so the check can count exactly one run per event. It creates no issue and touches
+# nothing (unlike claims-followup.yml, which opens a follow-up issue).
+name: Integration check target
+
+run-name: "integration check ${{ inputs.file_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      client_code: {description: Client code, required: true}
+      file_id: {description: File id, required: true}
+      failed_blockers: {description: Failed blocker rules, required: true}
+      failed_warnings: {description: Failed warning rules, required: true}
+      failed_rows: {description: Failed rows, required: true}
+      link: {description: Link, required: true}
+
+permissions: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Record the dispatch
+        run: echo "dispatched for client ${{ inputs.client_code }} file ${{ inputs.file_id }}"
