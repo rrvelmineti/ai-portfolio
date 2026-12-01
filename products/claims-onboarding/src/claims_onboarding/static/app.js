@@ -115,7 +115,7 @@
     var el = document.querySelector("header.app");
     el.innerHTML = "<div class='bar'><a class='brand' href='/ui'>Claims onboarding<small>synthetic data</small></a><nav>" + nav +
       "</nav><div class='who'>" + who + "</div></div>";
-    if (me) $("app-switch").onclick = function () { setToken(null); me = null; location.reload(); };
+    if (me) $("app-switch").onclick = function () { setToken(null); me = null; reloadPage(); };
   }
 
 
@@ -241,12 +241,15 @@
       return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     } catch (e) { return null; }
   }
+  // The page reloads when a session ends. A test seam can replace that, so the end of a session can
+  // be observed (and a late answer released) while the page is still alive.
+  var reloadPage = function () { location.reload(); };
   function endSession(why) {
     var notes = {idle: "You were signed out after 15 minutes of inactivity. Sign in to continue.",
       absolute: "Your 60-minute session ended. Sign in to continue."};
     setToken(null);
     try { sessionStorage.setItem(KEY + "_notice", notes[why] || notes.absolute); } catch (e) { /* private mode */ }
-    location.reload();
+    reloadPage();
   }
   function warning(kind) {
     var el = $("session-warning");
@@ -264,13 +267,17 @@
   async function renew() {
     if (sess.renewing || !token()) return;
     sess.renewing = true; sess.lastRenew = Date.now();
+    var sent = token();
     try {
-      var r = await fetch("/auth/renew", {method: "POST", headers: {Authorization: "Bearer " + token()}});
+      var r = await fetch("/auth/renew", {method: "POST", headers: {Authorization: "Bearer " + sent}});
       var b = await r.json().catch(function () { return {}; });
+      // The session may have ended (idle timeout, sign-out, another renewal) while this was in
+      // flight: a late answer must never bring a cleared token back, or change the reason shown.
+      if (token() !== sent) return;
       if (r.ok && b.access_token) setToken(b.access_token);
       else if (r.status === 401) endSession("absolute");  // the hard stop, or the account was disabled
     } catch (e) { /* offline: the next activity tries again */ }
-    sess.renewing = false;
+    finally { sess.renewing = false; }
   }
   function touch() {
     if (!token()) return;
@@ -420,7 +427,7 @@
   /* A page anyone may read (no sign-in): just the header. */
   async function publicPage() { await whoami(); header(); release(); }
 
-  window.App = {api: api, download: download, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
+  window.App = {testSeam: {replaceReload: function (fn) { reloadPage = fn; }}, api: api, download: download, esc: esc, err: err, message: message, badge: badge, ready: ready, publicPage: publicPage,
     filePicker: filePicker, clientMap: clientMap, explain: explain, showAlert: showAlert, clearAlert: clearAlert, quota: function () { return quotaNow; }, refreshQuota: refreshQuota,
     ruleLabel: ruleLabel, statusLabel: statusLabel, humanize: humanize, refreshPickers: refreshPickers, me: function () { return me; }};
 })();
