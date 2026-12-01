@@ -1,0 +1,39 @@
+{
+  "results": {
+    "en_core_web_lg": {
+      "clean_documents": 150,
+      "clean_documents_flagged": 19,
+      "false_positive_rate": 0.1267,
+      "fully_masked": 458,
+      "meets_threshold": false,
+      "model": "en_core_web_lg",
+      "names": 545,
+      "not_masked": 65,
+      "partly_visible": 22,
+      "person_typed_recall": 0.8807,
+      "recall": 0.8404,
+      "thresholds": {
+        "false_positive_max": 0.05,
+        "recall_min": 0.95
+      }
+    },
+    "en_core_web_sm": {
+      "clean_documents": 150,
+      "clean_documents_flagged": 38,
+      "false_positive_rate": 0.2533,
+      "fully_masked": 386,
+      "meets_threshold": false,
+      "model": "en_core_web_sm",
+      "names": 545,
+      "not_masked": 129,
+      "partly_visible": 30,
+      "person_typed_recall": 0.7633,
+      "recall": 0.7083,
+      "thresholds": {
+        "false_positive_max": 0.05,
+        "recall_min": 0.95
+      }
+    }
+  },
+  "set_sha256": "7e3b1ec3105297ea4918641b650c90c32515c8b9940b3754d52aad7785d0bb30"
+}

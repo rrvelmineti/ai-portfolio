@@ -27,6 +27,7 @@ from ai_platform_guardrails.pii import (
     unmask,
 )
 from ai_platform_guardrails.policy import ProductPolicy, load_policy
+from ai_platform_guardrails.sensitive import SensitiveDataRefused, check_sensitive_mode
 
 __all__ = [
     "ApprovalRequest",
@@ -37,8 +38,10 @@ __all__ = [
     "MaskResult",
     "ProductPolicy",
     "ScanResult",
+    "SensitiveDataRefused",
     "build_guard",
     "check_links",
+    "check_sensitive_mode",
     "check_tool_calls",
     "configure_guardrails",
     "install_guardrails",
