@@ -52,7 +52,12 @@ def test_app_role_gets_exactly_the_granted_privileges(demo_db: DemoDb) -> None:
     granted: dict[str, set[str]] = {}
     for table, privilege in rows:
         granted.setdefault(table, set()).add(privilege)
-    assert granted == {t: set(p) for t, p in GRANTS.items()}
+    # a table granted nothing (the audit chain's head and anchor) does not appear at all
+    assert granted == {t: set(p) for t, p in GRANTS.items() if p}
+    assert {t for t, p in GRANTS.items() if not p} == {
+        "auth.audit_chain_head",
+        "auth.audit_chain_anchor",
+    }
     owner.dispose()
 
 
@@ -198,3 +203,36 @@ def test_migrate_and_bootstrap_script(
     with admin.connect() as conn:
         conn.execute(text(f'DROP ROLE IF EXISTS "{role}"'))
     admin.dispose()
+
+
+def test_the_app_role_writes_the_chain_through_the_trigger_but_cannot_touch_it(
+    demo_db: DemoDb,
+) -> None:
+    """The head and anchor tables belong to the trigger (SECURITY DEFINER): the app role has no
+    privilege on them, so it cannot rewrite the chain, yet its audit inserts are chained and it
+    can ask the database to verify the chain."""
+    app = demo_db.app_engine()
+    first, second = _insert_audit(app), _insert_audit(app)
+    assert second > first
+    for statement in (
+        "SELECT * FROM auth.audit_chain_head",
+        "UPDATE auth.audit_chain_head SET last_hash = 'x'",
+        "DELETE FROM auth.audit_chain_anchor",
+        "INSERT INTO auth.audit_chain_anchor VALUES (gen_random_uuid(), 1, 'x')",
+    ):
+        assert "permission denied" in _denied(app, statement)
+    with app.connect() as conn:
+        seqs = (
+            conn.execute(
+                text(
+                    "SELECT chain_seq FROM auth.audit_log WHERE tenant_id = :t ORDER BY chain_seq"
+                ),
+                {"t": TENANT},
+            )
+            .scalars()
+            .all()
+        )
+        results = conn.execute(text("SELECT out_ok FROM auth.verify_audit_chain(:t)"),
+                               {"t": TENANT}).scalars().all()  # fmt: skip
+    assert seqs == [1, 2] and results == [True]
+    app.dispose()

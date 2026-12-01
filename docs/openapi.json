@@ -3536,6 +3536,35 @@
         ]
       }
     },
+    "/auth/audit/verify": {
+      "get": {
+        "description": "Recompute the audit log's hash chains (superadmin): which are intact, and the first\nbad row of any that are not (an edited or deleted row).",
+        "operationId": "verify_audit_auth_audit_verify_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Verify Audit Auth Audit Verify Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Verify Audit",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "description": "OAuth2 password login. Give ``tenant``, or ``username`` as ``tenant/user``.",

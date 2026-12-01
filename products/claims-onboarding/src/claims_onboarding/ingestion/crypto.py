@@ -11,9 +11,10 @@ are low-entropy PHI, and a plain hash could be brute-forced back to the row. The
 own SHA-256 (exact duplicate detection) stays plain: it covers the whole file.
 
 **Rotation** (both secrets): a comma-separated list; the first key is used for new data,
-every key still works for old data. ``CLAIMS_FILE_KEYS`` rotation re-wraps nothing: old
-wrapped keys keep decrypting while the old key stays listed. Hashes record which hash key
-made them (a fingerprint), so comparisons use the right one.
+every key still works for old data. For ``CLAIMS_FILE_KEYS``, the ``rewrap`` command of
+``python -m claims_onboarding.ingestion`` re-encrypts every wrapped data key and sealed
+credential under the first key, so the old key can then be removed (see the runbook). Hashes
+record which hash key made them (a fingerprint), so comparisons use the right one.
 
 A value that isn't a Fernet key but is a secret of 32+ characters is turned into one with
 SHA-256 (the original claims app's approach), so hosting-generated secrets work too.
@@ -61,14 +62,31 @@ class FileKeys:
     """The key-encryption keys (``CLAIMS_FILE_KEYS``)."""
 
     kek: MultiFernet
+    primary: Fernet | None = None  # the first listed key: the one that encrypts new data
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None) -> FileKeys:
-        return cls(
-            MultiFernet(
-                [_fernet(s, "CLAIMS_FILE_KEYS") for s in _secrets("CLAIMS_FILE_KEYS", environ)]
-            )
-        )
+        keys = [_fernet(s, "CLAIMS_FILE_KEYS") for s in _secrets("CLAIMS_FILE_KEYS", environ)]
+        return cls(MultiFernet(keys), primary=keys[0])
+
+    def is_current(self, token: bytes) -> bool:
+        """Is this wrapped value already under the first (newest) key?"""
+        if self.primary is None:
+            return False
+        try:
+            self.primary.decrypt(token)
+        except InvalidToken:
+            return False
+        return True
+
+    def rewrapped(self, token: bytes) -> bytes:
+        """The same secret, encrypted with the first key (any listed key can read ``token``)."""
+        try:
+            return self.kek.rotate(token)
+        except InvalidToken:
+            raise KeyConfigError(
+                "a stored value can't be decrypted with CLAIMS_FILE_KEYS (was its key removed?)"
+            ) from None
 
     def new_data_key(self) -> tuple[DataKey, bytes]:
         """A fresh data key and its wrapped form (the only form ever stored)."""

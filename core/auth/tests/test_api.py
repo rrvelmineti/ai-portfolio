@@ -11,7 +11,7 @@ from typing import Annotated, Any
 
 import pytest
 from ai_platform_auth import Auth, AuthSettings, ConfigError, Role, TenantScope, User
-from ai_platform_auth.models import AuditLog
+from ai_platform_auth.models import AuditLog, Tenant
 from ai_platform_auth.ratelimit import InMemoryRateLimiter
 from ai_platform_common.logging import JsonFormatter
 from fastapi import Depends, FastAPI
@@ -498,3 +498,21 @@ def test_a_token_from_before_sliding_sessions_still_works_and_counts_from_its_is
     token = jwt.encode(payload, SETTINGS.jwt_secret, algorithm="HS256")
     claims = decode_access_token(token, SETTINGS)
     assert int(claims.auth_time.timestamp()) == 1_700_000_000
+
+
+def test_audit_verify_endpoint_is_for_superadmins_and_reports_the_chain(
+    client: TestClient, session: Session, tenant_users: dict[str, User]
+) -> None:
+    tenant = session.get(Tenant, tenant_users["admin"].tenant_id)
+    assert tenant is not None
+    root = make_user(session, tenant, "root", Role.ADMIN, superadmin=True)
+    session.commit()
+    assert client.get("/auth/audit/verify").status_code == 401
+    admin = login(client, "ada")  # an admin of one tenant is not a superadmin
+    assert client.get("/auth/audit/verify", headers=bearer(admin)).status_code == 403
+    tokens = login(client, root.username)
+    r = client.get("/auth/audit/verify", headers=bearer(tokens))
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is True and body["chains"]
+    assert all(c["ok"] and c["checked"] >= 1 for c in body["chains"])

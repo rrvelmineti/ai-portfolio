@@ -1,0 +1,81 @@
+# Live integration checks (ADR 0027), run on request: each destination verified once with a test
+# destination, then the same event again to prove a duplicate is delivered once.
+#
+# - signed webhooks: to our own receiver on the runner (always runs);
+# - Slack: only if the secret SLACK_WEBHOOK_URL is set, otherwise SKIPPED (and says so);
+# - GitHub workflow_dispatch: dispatches integration-check-target.yml in this repository with the
+#   workflow's own GITHUB_TOKEN (actions: write), no personal token;
+# - HubSpot: HUBSPOT_TOKEN / HUBSPOT_TENANT (the test account holds synthetic records only): a
+#   synthetic company and deal synced twice, then archived.
+#
+# The result table goes to the job summary and an artifact; docs/integration-checks.md records the
+# dated runs with their links.
+name: Integration checks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # to dispatch the target workflow with the built-in token
+
+concurrency:
+  group: integration-checks
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://ci:ci-only-not-a-secret@localhost:5432/ci
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      HUBSPOT_TOKEN: ${{ secrets.HUBSPOT_TOKEN }}
+      HUBSPOT_TENANT: ${{ vars.HUBSPOT_TENANT }}
+      GITHUB_DISPATCH_REPO: ${{ github.repository }}
+      GITHUB_DISPATCH_TOKEN: ${{ github.token }}
+      GITHUB_DISPATCH_WORKFLOW: integration-check-target.yml
+      GITHUB_DISPATCH_REF: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: |
+          uv python install
+          uv sync --locked --no-default-groups --group dev
+
+      - name: Run the checks
+        run: uv run python scripts/integration_checks.py --summary "$RUNNER_TEMP/integration-checks.md"
+
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/integration-checks.md" ]; then
+            cat "$RUNNER_TEMP/integration-checks.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: integration-checks
+          path: ${{ runner.temp }}/integration-checks.md
+          if-no-files-found: ignore
+          retention-days: 30

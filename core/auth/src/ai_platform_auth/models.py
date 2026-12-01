@@ -117,7 +117,10 @@ class AuditLog(Base):
     """Append-only. The code only inserts; a DB trigger blocks UPDATE/DELETE/TRUNCATE."""
 
     __tablename__ = "audit_log"
-    __table_args__ = (Index("ix_audit_log_tenant_created", "tenant_id", "created_at"),)
+    __table_args__ = (
+        Index("ix_audit_log_tenant_created", "tenant_id", "created_at"),
+        Index("ux_audit_log_chain", "chain_key", "chain_seq", unique=True),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
@@ -130,3 +133,32 @@ class AuditLog(Base):
     request_id: Mapped[str | None] = mapped_column(String(100), index=True)
     details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = _created_at()
+    # The tamper-evident chain, set by a database trigger (migration 0004, ADR 0027): never by code.
+    chain_key: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    chain_seq: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    prev_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    hash: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class AuditChainHead(Base):
+    """The newest (seq, hash) of each audit chain. Written only by the insert trigger."""
+
+    __tablename__ = "audit_chain_head"
+
+    chain_key: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    last_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    last_seq: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    last_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = _created_at()
+
+
+class AuditChainAnchor(Base):
+    """What the retention prune removed: the newest pruned row's seq and hash, so a chain still
+    verifies from there. Written only by the delete trigger."""
+
+    __tablename__ = "audit_chain_anchor"
+
+    chain_key: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    pruned_through_seq: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    pruned_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = _created_at()

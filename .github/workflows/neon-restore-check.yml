@@ -1,0 +1,62 @@
+# Try a point-in-time restore on Neon and record what works (ADR 0027), on request.
+#
+# Creates a branch at a past timestamp from the default branch (a restore), checks its row counts
+# and the audit hash chain there, then deletes it. Needs the secret NEON_API_KEY, the variable
+# NEON_PROJECT_ID and the existing NEON_OWNER_DATABASE_URL (read-only use). What the free plan
+# cannot do shows up as a FINDING in the summary: it is documented as a production gap, not hidden.
+name: Neon restore check
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes_ago:
+        description: How far back to restore (minutes)
+        default: "30"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-database   # never overlaps a deploy or the nightly reset
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: |
+          uv python install
+          uv sync --locked --no-default-groups --group dev
+
+      - name: Restore to a branch and check it
+        run: >-
+          uv run python scripts/neon_restore_check.py
+          --minutes-ago "${{ inputs.minutes_ago }}"
+          --summary "$RUNNER_TEMP/neon-restore.md"
+
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/neon-restore.md" ]; then
+            cat "$RUNNER_TEMP/neon-restore.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: neon-restore
+          path: ${{ runner.temp }}/neon-restore.md
+          if-no-files-found: ignore
+          retention-days: 30

@@ -135,6 +135,72 @@ hold identifiers.
 
 **Escalate:** any unmasked personal-data column, always.
 
+## 7. Rotate the file-encryption key
+
+**When:** on a schedule, when a person who knew the key leaves, or if the key may have leaked.
+`CLAIMS_FILE_KEYS` wraps each file's data key and the sealed webhook and watch-folder credentials.
+Raw files and parsed rows are encrypted by the per-file data keys, so they are never rewritten.
+
+**Do:**
+1. Generate a new key (`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`)
+   and put it **first** in the list: `CLAIMS_FILE_KEYS=<new>,<old>`. Deploy. New data is now wrapped
+   with the new key; old data still reads with the old one.
+2. Run `python -m claims_onboarding.ingestion rewrap --dry-run`, then `python -m claims_onboarding.ingestion rewrap`
+   (owner database URL). It re-encrypts everything under the new key, is safe to repeat, and writes one
+   audit row. If it reports values it cannot read, the key they were written with is missing from the list:
+   add it back, run again, and only then continue.
+3. `python -m claims_onboarding.ingestion rewrap --check` exits 0 and says "old keys can be removed".
+4. Remove the old key from `CLAIMS_FILE_KEYS`. Deploy. Confirm one file opens and one webhook test delivers.
+
+**Don't:** remove the old key before step 3; stored values written with it become unreadable.
+`CLAIMS_HASH_KEYS` rotates differently (hashes record which key made them; keep old keys listed).
+
+## 8. Audit log verification fails
+
+**See:** the nightly "Audit verify" workflow fails and opens an issue; or `python -m ai_platform_auth.audit_chain verify`
+exits 1; or `GET /auth/audit/verify` (superadmin) reports a chain that is not ok.
+
+**Why:** a row was edited or deleted (the report names the first bad row and the kind of break), or the
+head published by the previous run is no longer in the chain (someone rewrote a chain consistently).
+This is a possible tampering incident until explained; it is not a routine fault.
+
+**Do:**
+1. Read the report: chain (the tenant id, or all zeros for platform events), first bad row id, reason.
+2. Stop writing to the database if you suspect compromise; preserve the evidence (do not "repair" rows).
+3. Compare with a restore from before the break (runbook 9): the same chain on the restored copy shows
+   what the rows were.
+4. Rotate the owner database credentials and review who had owner access.
+
+**Don't:** re-chain or delete rows to make the check pass. After a legitimate prune the chain still
+verifies (the retention job leaves an anchor); if verification fails only after a prune, report it as a bug.
+
+## 9. Restore the database
+
+**See:** data loss or a bad change that must be undone.
+
+**Do (Neon, point in time):** see `docs/backup-and-restore.md` for what the plan allows and the last
+dated check. In short: create a branch from the default branch at a timestamp inside the history
+window, inspect it (row counts, `auth.verify_audit_chain()`), then either copy the data you need or
+repoint the app at the branch. The "Neon restore check" workflow rehearses exactly this and deletes its
+branch afterwards.
+
+**Don't:** restore over the live branch without first taking a branch of the current state.
+
+## 10. A webhook receiver is down, or events are stuck
+
+**See:** deliveries retrying with growing delays; the outbox has pending rows with `last_error` codes.
+
+**Why:** the receiver is down or refusing. Delivery retries three times quickly, then with growing
+delays (5 minutes doubling, capped at 6 hours), and marks the event dead after 8 attempts.
+
+**Do:** fix the receiver; pending events send by themselves on the next round, on app start, or with
+`python -m claims_onboarding.notify retry`. Delivery is at least once: a delivery that was received but
+whose answer was lost is sent again with the same `X-Claims-Delivery` id, so a receiver that must act once
+keeps the ids it has seen (the reference receiver does). Two workers never send one event at the same
+time. `docs/recovery-drill.md` is a recorded run of an outage and recovery.
+
+**Escalate:** events marked dead that matter (replay by re-running the action that produced them).
+
 ## Evidence and records
 
 Record each incident with time, scenario number, the action taken and who did it. The audit log already

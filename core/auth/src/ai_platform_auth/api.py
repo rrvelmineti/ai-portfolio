@@ -14,7 +14,7 @@ No ``from __future__ import annotations`` in this module: FastAPI must see the r
 
 import uuid
 from collections.abc import Callable, Iterator
-from typing import Annotated
+from typing import Annotated, Any
 
 from ai_platform_common.context import current, ensure_request_context, set_user
 from fastapi import APIRouter, Depends, FastAPI, Form, Request, status
@@ -240,6 +240,18 @@ class Auth:
                 expires_in=int((fresh.expires_at - fresh.issued_at).total_seconds()),
                 session_ends_at=claims.auth_time + self.settings.session_absolute_ttl,
             )
+
+        @router.get("/audit/verify")
+        def verify_audit(actor: SuperDep, session: SessionDep) -> dict[str, Any]:
+            """Recompute the audit log's hash chains (superadmin): which are intact, and the first
+            bad row of any that are not (an edited or deleted row)."""
+            from dataclasses import asdict
+
+            from ai_platform_auth.audit_chain import verify
+
+            results = verify(session)
+            _mark_audited()
+            return {"ok": all(r.ok for r in results), "chains": [asdict(r) for r in results]}
 
         @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
         def logout(body: RefreshRequest, session: SessionDep) -> None:
