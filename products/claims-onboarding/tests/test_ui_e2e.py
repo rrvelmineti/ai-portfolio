@@ -134,18 +134,28 @@ def target(
     set_embedder(None)
 
 
+ENGINES = ("chromium", "firefox", "webkit")
+
+
 @pytest.fixture
 def browser() -> Iterator[Any]:
-    exe = os.environ.get("E2E_CHROMIUM") or next(
-        iter(glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome")), None
-    )
+    """The engine under test: ``E2E_BROWSER`` = chromium (default), firefox or webkit. CI runs
+    the visitor walk on all three; the live walk after a deploy stays on Chromium."""
+    name = os.environ.get("E2E_BROWSER", "chromium").lower()
+    assert name in ENGINES, f"E2E_BROWSER must be one of {ENGINES}"
     with playwright_sync.sync_playwright() as p:
         try:
-            b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+            if name == "chromium":
+                exe = os.environ.get("E2E_CHROMIUM") or next(
+                    iter(glob.glob("/opt/pw-browsers/chromium-*/chrome-linux*/chrome")), None
+                )
+                b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"])
+            else:
+                b = getattr(p, name).launch()
         except Exception as exc:  # noqa: BLE001 - no browser here
             if os.environ.get("E2E_REQUIRE"):
                 raise
-            pytest.skip(f"no Chromium available: {exc}")
+            pytest.skip(f"no {name} available: {exc}")
         yield b
         b.close()
 
@@ -160,6 +170,19 @@ class Visitor:
         self.page: Page = self.ctx.new_page()
         self.page.set_default_timeout(SLOW)
         self.who = ""
+        # Any CSP violation, anywhere in the walk, fails it (ADR 0026): the browser logs one to
+        # the console and fires `securitypolicyviolation`; both are collected.
+        self.csp: list[str] = []
+        self.page.on("console", self._console)
+        self.page.add_init_script(
+            "document.addEventListener('securitypolicyviolation', e => console.error("
+            "'CSP-VIOLATION ' + e.violatedDirective + ' ' + e.blockedURI + ' at ' + e.sourceFile));"
+        )
+
+    def _console(self, msg: Any) -> None:  # noqa: ANN401 - playwright ConsoleMessage
+        text = msg.text
+        if "Content Security Policy" in text or "CSP-VIOLATION" in text:
+            self.csp.append(text[:300])
 
     def sign_in_as(self, who: tuple[str, str]) -> None:
         p = self.page
@@ -219,6 +242,7 @@ def visitor(browser: Any, target: Target, tmp_path: Path) -> Iterator[Visitor]: 
     v = Visitor(browser, target, Path(os.environ.get("E2E_ARTIFACTS") or tmp_path / "shots"))
     yield v
     v.ctx.close()
+    assert v.csp == [], f"the browser reported Content Security Policy violations: {v.csp}"
 
 
 def test_a_visitor_clicks_the_whole_story(visitor: Visitor, target: Target,
@@ -588,3 +612,75 @@ def test_early_clicks_and_submits_do_nothing_on_every_screen(visitor: Visitor) -
     finally:
         stalling["on"] = False
         p.unroute("**/*")
+
+
+# ----------------------------------------------- the sliding session (ADR 0026), on a fake clock
+
+
+def _token(p: Page) -> str | None:
+    found: str | None = p.evaluate(
+        "() => sessionStorage.getItem(Object.keys(sessionStorage)"
+        ".find(k => !k.endsWith('_tenant') && !k.endsWith('_notice')))"
+    )
+    return found
+
+
+def _signed_out_with(p: Page, text: str) -> None:
+    p.wait_for_selector("#signin")  # the page reloaded to the sign-in card
+    assert text in p.inner_text("#signin [role=alert]")
+    assert _token(p) is None
+
+
+def test_the_session_renews_while_the_visitor_is_active(visitor: Visitor) -> None:
+    p, v = visitor.page, visitor
+    p.clock.install()
+    v.sign_in_as(v.t.analyst)
+    first = _token(p)
+    p.clock.run_for("08:00")  # eight quiet minutes: not yet inactive, the token is half used
+    with p.expect_request(lambda r: r.url.endswith("/auth/renew")) as renewal:
+        p.keyboard.press("Shift")  # activity
+    assert renewal.value.method == "POST"
+    p.wait_for_function(
+        "(t) => sessionStorage.getItem(Object.keys(sessionStorage)"
+        ".find(k => !k.endsWith('_tenant'))) !== t",
+        arg=first,
+    )
+    assert _token(p) != first and p.locator("#signin").count() == 0  # still signed in
+
+
+def test_idle_for_fifteen_minutes_warns_at_one_minute_then_clears_the_token(
+    visitor: Visitor,
+) -> None:
+    p, v = visitor.page, visitor
+    p.clock.install()
+    v.sign_in_as(v.t.analyst)
+    p.clock.run_for("13:50")
+    assert p.locator("#session-warning").count() == 0
+    p.clock.run_for("00:20")  # 14:10: one minute (and a little) left
+    warning = p.locator("#session-warning[role=alert]")
+    assert warning.count() == 1 and "1 minute" in warning.inner_text()
+    p.keyboard.press("Shift")  # staying active dismisses the idle warning and resets the timer
+    assert p.locator("#session-warning").count() == 0
+    p.clock.run_for("14:10")
+    assert p.locator("#session-warning[role=alert]").count() == 1
+    p.clock.run_for("01:00")  # nobody came back: signed out, token gone
+    _signed_out_with(p, "15 minutes of inactivity")
+
+
+def test_the_session_ends_at_sixty_minutes_however_active_the_visitor_is(
+    visitor: Visitor,
+) -> None:
+    p, v = visitor.page, visitor
+    p.clock.install()
+    v.sign_in_as(v.t.analyst)
+    for _ in range(10):  # active every few minutes for 58 minutes: renewed, never idle
+        p.clock.run_for("05:48")
+        p.keyboard.press("Shift")
+    assert p.locator("#signin").count() == 0
+    p.clock.run_for("01:00")  # past 59 minutes: the hard stop is announced
+    warning = p.locator("#session-warning[role=alert]")
+    assert warning.count() == 1 and "60-minute session" in warning.inner_text()
+    p.keyboard.press("Shift")  # activity does not postpone the absolute limit
+    assert p.locator("#session-warning").count() == 1
+    p.clock.run_for("01:30")
+    _signed_out_with(p, "60-minute session ended")

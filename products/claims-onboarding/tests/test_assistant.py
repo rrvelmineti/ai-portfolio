@@ -420,7 +420,7 @@ def test_the_clients_page_has_the_assistant_panel_and_only_links_into_the_app(
 ) -> None:
     page = http.get("/ui/clients")
     assert page.status_code == 200 and "content-security-policy" in page.headers
-    html = page.text
+    html = page.text + http.get("/ui/static/clients.js").text  # markup + its external script
     assert 'id="ask-form"' in html and "/assistant/ask" in html
     # answers are escaped, and a link is rendered only if it points at a screen of this app
     assert "App.esc(App.humanize(a.summary))" in html and "App.esc(App.humanize(i.text))" in html

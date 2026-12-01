@@ -1,0 +1,14 @@
+{
+  "request": "GET /clients",
+  "shape": [
+    {
+      "id": "string",
+      "code": "string",
+      "name": "string",
+      "status": "string",
+      "date_format": "string",
+      "amount_style": "string",
+      "created_at": "string"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "request": "GET /files",
+  "shape": [
+    {
+      "id": "string",
+      "client_id": "string",
+      "sequence": "int",
+      "previous_file_id": "string|null",
+      "filename": "string",
+      "row_count": "int",
+      "status": "string",
+      "created_at": "string"
+    }
+  ]
+}

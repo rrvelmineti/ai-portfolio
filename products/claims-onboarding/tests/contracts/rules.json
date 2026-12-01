@@ -1,0 +1,24 @@
+{
+  "request": "GET /rules",
+  "shape": [
+    {
+      "id": "string",
+      "rule_key": "string",
+      "version": "int",
+      "kind": "string",
+      "client_id": "string|null",
+      "target_field": "string",
+      "rule_text": "string",
+      "params": "object",
+      "severity": "string",
+      "status": "string",
+      "created_by": "string|null",
+      "flagged": "int|null",
+      "rows": "int|null",
+      "suspicious": "bool|null",
+      "decided_at": "string|null",
+      "model": "string|null",
+      "created_at": "string"
+    }
+  ]
+}

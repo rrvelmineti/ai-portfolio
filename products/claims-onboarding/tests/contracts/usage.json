@@ -1,0 +1,21 @@
+{
+  "request": "GET /usage/ai",
+  "shape": {
+    "enabled": "bool",
+    "kind": "string",
+    "limits": [
+      {
+        "scope": "string",
+        "used": "int",
+        "limit": "int|null",
+        "remaining": "int|null",
+        "resets_at": "string|null"
+      }
+    ],
+    "remaining": "int|null",
+    "binding": "string|null",
+    "resets_at": "string|null",
+    "exhausted": "bool",
+    "now": "string"
+  }
+}

@@ -14,10 +14,6 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-CSP = (
-    "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-    "connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
-)
 HERE = Path(__file__).parent
 PAGES = {
     "/ui": "home.html",
@@ -31,14 +27,17 @@ PAGES = {
     "/ui/exceptions": "exceptions.html",
     "/ui/metrics": "metrics.html",
 }
-STATIC = {"app.css": "text/css; charset=utf-8", "app.js": "text/javascript; charset=utf-8"}
+_TYPES = {".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8"}
+STATIC = {
+    p.name: _TYPES[p.suffix] for p in sorted((HERE / "static").iterdir()) if p.suffix in _TYPES
+}  # every screen's script is a file here: no inline script
 _HTML = {path: (HERE / name).read_text(encoding="utf-8") for path, name in PAGES.items()}
 _STATIC = {name: (HERE / "static" / name).read_bytes() for name in STATIC}
 
 
 def _endpoint(path: str) -> Callable[[], HTMLResponse]:
     def page() -> HTMLResponse:
-        return HTMLResponse(_HTML[path], headers={"Content-Security-Policy": CSP})
+        return HTMLResponse(_HTML[path])  # the security middleware adds the CSP and the rest
 
     return page
 
@@ -77,8 +76,8 @@ def build_ui_router() -> APIRouter:
     def static(name: str) -> Response:
         if name not in _STATIC:
             raise HTTPException(404, "not found")
-        return Response(_STATIC[name], media_type=STATIC[name],
-                        headers={"Cache-Control": "no-cache",
-                                 "X-Content-Type-Options": "nosniff"})  # fmt: skip
+        return Response(
+            _STATIC[name], media_type=STATIC[name], headers={"Cache-Control": "no-cache"}
+        )
 
     return router

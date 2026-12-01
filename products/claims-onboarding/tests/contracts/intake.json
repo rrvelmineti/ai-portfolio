@@ -1,0 +1,31 @@
+{
+  "request": "GET /files/{any}/intake",
+  "shape": {
+    "status": "string",
+    "source": "string",
+    "client_id": "string",
+    "file_id": "string|null",
+    "created_at": "string",
+    "report": {
+      "footer": "object|null",
+      "status": "string",
+      "headers": "array",
+      "detected": {
+        "kind": "string|null",
+        "sheet": "string|null",
+        "encoding": "string|null",
+        "delimiter": "string|null",
+        "header_line": "int|null",
+        "footer_lines": "int|null",
+        "encoding_note": "string|null"
+      },
+      "filename": "string",
+      "row_count": "int|null",
+      "blank_rows": "array",
+      "formula_cells": "array",
+      "duplicate_rows": "array",
+      "near_duplicate_of": "string|null",
+      "near_duplicate_filename": "string|null"
+    }
+  }
+}

@@ -17,6 +17,15 @@ class TokenResponse(BaseModel):
     expires_in: int
 
 
+class RenewResponse(BaseModel):
+    """A renewed access token and when the whole session must end (the absolute limit)."""
+
+    access_token: str
+    token_type: str = "bearer"  # noqa: S105 - OAuth2 token type, not a secret
+    expires_in: int
+    session_ends_at: datetime
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(min_length=1, max_length=200)
 

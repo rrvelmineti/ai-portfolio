@@ -226,10 +226,83 @@
     refreshQuota();
   }
 
+  /* A sliding session (ADR 0026). The access token is short (15 minutes); while the person is
+     active it is renewed before it runs out, so a visitor is not signed out mid-task. Two limits:
+     15 minutes without any activity (a warning with role="alert" one minute before, then the
+     token is cleared), and 60 minutes from the login whatever they do (the server enforces it
+     too: a renewal after that is refused). Activity = a click, key press, touch or the tab
+     coming back; background timers do not count. */
+  var IDLE_MS = 15 * 60 * 1000, ABSOLUTE_MS = 60 * 60 * 1000, WARN_MS = 60 * 1000;
+  var RENEW_WHEN_LEFT_MS = 8 * 60 * 1000, RENEW_EVERY_MS = 30 * 1000, TICK_MS = 5 * 1000;
+  var sess = {started: false, last: 0, lastRenew: 0, renewing: false, timer: null};
+  function claims() {
+    try {
+      var t = token(); if (!t) return null;
+      return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    } catch (e) { return null; }
+  }
+  function endSession(why) {
+    var notes = {idle: "You were signed out after 15 minutes of inactivity. Sign in to continue.",
+      absolute: "Your 60-minute session ended. Sign in to continue."};
+    setToken(null);
+    try { sessionStorage.setItem(KEY + "_notice", notes[why] || notes.absolute); } catch (e) { /* private mode */ }
+    location.reload();
+  }
+  function warning(kind) {
+    var el = $("session-warning");
+    if (!kind) { if (el) el.remove(); return; }
+    var text = kind === "idle"
+      ? "You will be signed out in 1 minute because you have been inactive. Click or press any key to stay signed in."
+      : "Your 60-minute session ends in 1 minute. Finish what you are doing; you will need to sign in again.";
+    if (!el) {
+      el = document.createElement("div"); el.id = "session-warning"; el.className = "note warn session-warning";
+      el.setAttribute("role", "alert"); el.setAttribute("aria-live", "assertive");
+      document.body.insertBefore(el, document.body.firstChild);
+    }
+    if (el.textContent !== text) el.textContent = text;
+  }
+  async function renew() {
+    if (sess.renewing || !token()) return;
+    sess.renewing = true; sess.lastRenew = Date.now();
+    try {
+      var r = await fetch("/auth/renew", {method: "POST", headers: {Authorization: "Bearer " + token()}});
+      var b = await r.json().catch(function () { return {}; });
+      if (r.ok && b.access_token) setToken(b.access_token);
+      else if (r.status === 401) endSession("absolute");  // the hard stop, or the account was disabled
+    } catch (e) { /* offline: the next activity tries again */ }
+    sess.renewing = false;
+  }
+  function touch() {
+    if (!token()) return;
+    var now = Date.now(); sess.last = now;
+    if (sess.warnKind === "idle") { sess.warnKind = null; warning(null); }
+    var c = claims();
+    if (c && c.exp * 1000 - now < RENEW_WHEN_LEFT_MS && now - sess.lastRenew > RENEW_EVERY_MS &&
+        now < c.auth_time * 1000 + ABSOLUTE_MS) renew();
+  }
+  function tick() {
+    var c = claims(); if (!c) return;
+    var now = Date.now(), idle = now - sess.last, sinceLogin = now - c.auth_time * 1000;
+    if (sinceLogin >= ABSOLUTE_MS) return endSession("absolute");
+    if (idle >= IDLE_MS) return endSession("idle");
+    var kind = sinceLogin >= ABSOLUTE_MS - WARN_MS ? "absolute" : (idle >= IDLE_MS - WARN_MS ? "idle" : null);
+    if (kind !== sess.warnKind) { sess.warnKind = kind; warning(kind); }
+  }
+  function startSession() {
+    if (sess.started || !token()) return;
+    sess.started = true; sess.last = Date.now();
+    ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+      document.addEventListener(ev, touch, {capture: true, passive: true});
+    });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { tick(); touch(); } });
+    sess.timer = setInterval(tick, TICK_MS);
+  }
+
   function signin(done) {
     var main = document.querySelector("main"), box = document.createElement("div");
     box.className = "card signin"; box.id = "signin";
-    box.innerHTML = "<h2 style='margin-top:0'>Sign in</h2><p class='muted'>Use a demo login. The click path is in the <a href='" + WALKTHROUGH + "'>demo walkthrough</a>.</p>" +
+    var notice = ""; try { notice = sessionStorage.getItem(KEY + "_notice") || ""; sessionStorage.removeItem(KEY + "_notice"); } catch (e) { /* private mode */ }
+    box.innerHTML = (notice ? "<p class='note warn' role='alert'>" + esc(notice) + "</p>" : "") + "<h2 class='mt0'>Sign in</h2><p class='muted'>Use a demo login. The click path is in the <a href='" + WALKTHROUGH + "'>demo walkthrough</a>.</p>" +
       "<form id='app-login'><p><label>User <input id='app-user' list='app-users' value='demo/demo-analyst' autocomplete='username' size='26'></label></p>" +
       "<datalist id='app-users'><option value='demo/demo-analyst'><option value='demo/demo-reviewer'><option value='demo/demo-manager'><option value='demo/demo-viewer'></datalist>" +
       "<p><label>Password <input id='app-pw' type='password' autocomplete='current-password' size='26'></label></p>" +
@@ -252,7 +325,7 @@
       var r = await fetch("/auth/login", {method: "POST", body: new URLSearchParams({username: $("app-user").value.trim(), password: $("app-pw").value})});
       var b = await r.json().catch(function () { return {}; });
       if (!r.ok) { $("app-msg").textContent = typeof b.detail === "string" ? b.detail : "Sign-in failed"; return; }
-      setToken(b.access_token);
+      setToken(b.access_token); startSession();
       try { sessionStorage.setItem(KEY + "_tenant", $("app-user").value.trim().split("/")[0]); } catch (e) { /* private mode */ }
       box.remove(); content.forEach(function (c) { c.hidden = false; });
       await whoami(); header(); done(me);
@@ -284,6 +357,30 @@
     });
     document.documentElement.setAttribute("data-ready", "1");
   }
+  /* Bars and meters carry their width as data-w; it is applied through the DOM (a style
+     attribute in markup is blocked by the CSP, setting a property from script is not). */
+  function sizeBars(root) {
+    (root.querySelectorAll ? root.querySelectorAll("[data-w]") : []).forEach(function (el) {
+      el.style.width = el.getAttribute("data-w") + "px";
+    });
+  }
+  /* A table in its own scroll box must be reachable and named for keyboard and screen-reader
+     users (a scrollable region needs focus to be scrolled with the arrow keys). */
+  function openScrollBoxes(root) {
+    var boxes = root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll(".scroll:not([data-sr])")) : [];
+    if (root.matches && root.matches(".scroll:not([data-sr])")) boxes.push(root);  // the added node itself
+    boxes.forEach(function (el) {
+      el.setAttribute("data-sr", "1"); el.setAttribute("tabindex", "0"); el.setAttribute("role", "region");
+      var h = el, label = "Table";
+      while (h && !(h.previousElementSibling && /^H[1-6]$/.test(h.previousElementSibling.tagName))) h = h.parentElement;
+      if (h && h.previousElementSibling) label = h.previousElementSibling.textContent.trim().slice(0, 60) || label;
+      el.setAttribute("aria-label", label + " (scrollable)");
+    });
+  }
+  new MutationObserver(function (muts) {
+    muts.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { sizeBars(n); openScrollBoxes(n); } }); });
+  }).observe(document.body, {childList: true, subtree: true});
+  sizeBars(document); openScrollBoxes(document);
   hold();
   async function ready(fn) {
     async function run(m) {
@@ -291,6 +388,7 @@
       try { await fn(m); } finally { release(); }
     }
     await whoami(); header();
+    if (me) startSession();
     if (me) await run(me);
     else signin(run);
   }

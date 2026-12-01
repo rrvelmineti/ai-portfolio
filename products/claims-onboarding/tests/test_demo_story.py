@@ -181,7 +181,8 @@ def test_every_screen_and_its_assets(http: TestClient) -> None:
 
 
 def test_home_labels_the_numbers_honestly(http: TestClient) -> None:
-    page = http.get("/ui").text
+    # the screen's markup and its external script (no inline script: strict CSP)
+    page = http.get("/ui").text + http.get("/ui/static/home.js").text
     assert page.index("Wrong-confident suggestions") < page.index("Mapping accuracy")
     assert "Mapping accuracy on the suggestions it makes (synthetic held-out clients" in page
     assert "left for a person" in page  # the 100% is on suggestions; the rest goes to a person
@@ -207,7 +208,7 @@ def test_guest_logins_and_the_public_profiles_page(
     monkeypatch.setenv("DEPLOY_PROFILE", "light")
     s = http.get("/summary", headers=_login(http, "demo-analyst")).json()
     assert s["profile"] == "light" and s["mapping"]["heldout_wrong_confident"] == 0
-    assert "/ui/profiles" in http.get("/ui").text
+    assert "/ui/profiles" in http.get("/ui").text + http.get("/ui/static/home.js").text
 
 
 def test_a_usage_cap_answers_429_with_when_it_resets(http: TestClient) -> None:

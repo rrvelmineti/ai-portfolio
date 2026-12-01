@@ -40,6 +40,7 @@ from claims_onboarding.db import migrate as migrate_claims
 from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.notify.delivery import Notifier
 from claims_onboarding.recurring.api import build_recurring_router
+from claims_onboarding.security import SecurityHeadersMiddleware
 from claims_onboarding.showcase.api import build_showcase_router
 from claims_onboarding.ui import build_ui_router
 
@@ -79,7 +80,12 @@ def create_app(
             hook()
         yield
 
-    app = FastAPI(title="Claims onboarding", version="0.1.0", lifespan=lifespan)
+    # The hosted demo has no interactive docs (they load scripts from a CDN, which the strict CSP
+    # refuses); the API reference is docs/openapi.json, kept in step with the app by a test.
+    hosted_demo = get_env("APP_ENV") == "demo"
+    app = FastAPI(title="Claims onboarding", version="0.1.0", lifespan=lifespan,
+                  docs_url=None if hosted_demo else "/docs",
+                  redoc_url=None if hosted_demo else "/redoc")  # fmt: skip
     auth.install(app)
     install_observability(app, session_factory, product=PRODUCT,
                           trusted_proxies=auth.settings.trusted_proxies)  # fmt: skip
@@ -131,4 +137,7 @@ def create_app(
     app.include_router(build_recurring_router(auth))
     app.include_router(build_showcase_router(auth))
     app.include_router(build_ui_router())
+    app.add_middleware(
+        SecurityHeadersMiddleware
+    )  # added last: outermost, so it covers every response
     return app

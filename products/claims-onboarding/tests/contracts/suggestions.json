@@ -1,0 +1,40 @@
+{
+  "request": "GET /files/{mapped}/suggestions",
+  "shape": {
+    "file_id": "string",
+    "file_status": "string",
+    "run": {
+      "|null": true,
+      "id": "string",
+      "config": "string",
+      "model": "string|null",
+      "created_at": "string",
+      "latency_ms": "number|null",
+      "model_error": "string|null",
+      "cached": "bool",
+      "withheld": "array"
+    },
+    "columns": [
+      {
+        "file_column_id": "string",
+        "header": "string",
+        "decision": "string",
+        "target": "string|null",
+        "confidence": "number",
+        "candidates": "array",
+        "reason": "string",
+        "sources": "object|null",
+        "carried_from_version": "int|null",
+        "mapping": {
+          "|null": true,
+          "id": "string",
+          "target_field": "string",
+          "status": "string",
+          "confidence": "number|null",
+          "model": "string|null",
+          "decided_at": "string|null"
+        }
+      }
+    ]
+  }
+}

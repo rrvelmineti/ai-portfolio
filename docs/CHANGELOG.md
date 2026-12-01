@@ -5,6 +5,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### QA phase C1: browser security, accessibility, browser engines (ADR 0026)
+- **Strict CSP, no `'unsafe-inline'`:** every screen's script is an external file, no inline style;
+  one middleware sends the CSP, HSTS, `nosniff`, a referrer policy and a permissions policy on every
+  response (API and errors included). `/docs` and `/redoc` are off on the hosted demo. Tests for
+  every screen and API route; the browser walk fails on any CSP violation; a post-deploy check
+  (`scripts/check_headers.py`) asserts the headers through Render's edge.
+- **Sliding session:** `POST /auth/renew`, renewed on activity; 15-minute idle timeout (alert at
+  1 minute), 60-minute absolute limit enforced server-side. Token storage stays `sessionStorage`
+  (decision and threat model in ADR 0026; HttpOnly cookies required before real data).
+- **API reference:** `docs/openapi.json` (generated, drift test, linked from the README).
+- **Accessibility:** axe-core (dev dependency `axe-playwright-python`) on every screen, focus order,
+  and 200 %/400 % reflow, with the fixes found; `docs/accessibility.md` has an NVDA checklist.
+- **Browser engines:** the browser tests run on Firefox and WebKit in CI (Chromium in the suite).
+- **Contract tests** freeze the response shapes the screens consume.
+
 ### QA phase B: privacy and test reliability (ADR 0025)
 - **Independent name evidence:** a frozen sample of a public Apache-2.0 synthetic PII dataset
   (`eval/independent_names`, with licence and manifest) scored for full-name recall and false
