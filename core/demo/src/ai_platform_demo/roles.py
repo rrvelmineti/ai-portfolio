@@ -39,6 +39,9 @@ GRANTS: Mapping[str, tuple[str, ...]] = {
     "auth.users": ("SELECT", "INSERT", "UPDATE"),
     "auth.refresh_tokens": ("SELECT", "INSERT", "UPDATE"),
     "auth.audit_log": ("SELECT", "INSERT"),
+    # written only by the chain triggers (SECURITY DEFINER): the app role has no privilege
+    "auth.audit_chain_head": (),
+    "auth.audit_chain_anchor": (),
     "observability.llm_calls": ("SELECT", "INSERT"),
     "guardrails.approval_requests": ("SELECT", "INSERT", "UPDATE"),
     f"{DEMO_SCHEMA}.ai_usage": ("SELECT", "INSERT", "UPDATE"),
