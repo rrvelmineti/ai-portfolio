@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Rewards Advisor: current state of the existing app
+- `products/rewards-advisor/docs/current-state.md`: the old Streamlit optimiser
+  (`rrvelmineti/credit-card-rewars-optimizer`), what was verified (10 tests pass, README sample reproduces),
+  what Spec 3 ports and what it drops. Docs only; no code copied.
+
 ### Path-gated CI and deploy (ADR 0028)
 - A docs-only or other-product merge no longer redeploys or reseeds the live demo: `deploy.yml` compares with
   the last deployed commit and deploys only for claims, core, the image or the deploy chain
