@@ -40,3 +40,14 @@ and reseeding claims, and claims failures blocking its PRs.
   longer lint). Their names are unchanged and count as passing when skipped.
 - Not changed yet (staged, `docs/plan.md` "Before product 2"): files and workflows are not moved or renamed,
   and the concurrency group and variables are still shared. Another product with code needs its own lists.
+
+## Evidence (2026-12-02)
+
+- Dry run of Deploy demo on the branch (run 46898826151): `deploy: changed=true (9 files changed since the
+  last deployed commit; 6 on the list)`, the `deploy` job skipped by `dry_run`.
+- Merging the change itself redeployed once, as it changes the deploy chain: Deploy demo run 46902122287
+  (`changes` and `deploy` succeeded), then UI walk run 46902692491 (`deployed` found the successful deploy
+  job and the walk passed).
+- This note was merged as a docs-only change: CI ran `lint` and `changes` only, and Deploy demo's `deploy`
+  job was skipped, so neither a deploy nor a UI walk touched the live demo (see the run list for the commit
+  that added it).
