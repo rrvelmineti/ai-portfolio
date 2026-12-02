@@ -5,6 +5,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Rewards Advisor phase 0: its own deploy unit (ADR 0029)
+- `products/rewards-advisor/`: FastAPI skeleton (`/healthz`, `/readyz`, `/metrics`), `REWARDS_` settings
+  (never a bare `DATABASE_URL`), its own `Dockerfile` (core and this product only), second Render Blueprint
+  (`products/rewards-advisor/render.yaml`, custom Blueprint Path), `deploy-rewards` branch,
+  `rewards-deploy.yml` (group `demo-database-rewards`, inert until `REWARDS_DEPLOY_ENABLED`), own path
+  lists (`products/rewards-advisor/paths.txt`), own CI job and coverage gate, deploy steps in
+  `products/rewards-advisor/docs/deploy.md`.
+- `scripts/check_import_boundaries.py`: products import only core, core imports no product; first step of the
+  `lint` job and a pre-commit hook.
+- Claims untouched: renames and script moves deferred (docs/plan.md). The first merge redeploys Claims once
+  (lock, pyproject and CI files change); held until the recording is done.
+
 ### Rewards Advisor: current state of the existing app
 - `products/rewards-advisor/docs/current-state.md`: the old Streamlit optimiser
   (`rrvelmineti/credit-card-rewars-optimizer`), what was verified (10 tests pass, README sample reproduces),

@@ -5,3 +5,6 @@ spending patterns and programme rules, with explanations for each recommendation
 
 Status: not started. The existing app and what we port or drop:
 [`docs/current-state.md`](docs/current-state.md).
+
+Deploy unit: [ADR 0029](../../docs/decisions/0029-rewards-isolation.md); setup steps in
+[`docs/deploy.md`](docs/deploy.md). Run it locally: `uv run uvicorn --factory rewards_advisor.app:create_app --port 8002`.

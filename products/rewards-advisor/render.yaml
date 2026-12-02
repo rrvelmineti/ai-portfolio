@@ -1,0 +1,31 @@
+# Render Blueprint: the hosted Rewards Advisor demo (ADR 0029).
+#
+# A SECOND blueprint, separate from the repository's root render.yaml (which is the Claims
+# demo and is never edited for this product). Create it in the Render dashboard with
+#   New > Blueprint > Blueprint Path = products/rewards-advisor/render.yaml
+# (docs/deploy.md has the steps). Render has supported custom blueprint paths since 2026-02-09.
+#
+# - Free plan (512 MB, sleeps after 15 minutes idle). No card on the account, so nothing bills.
+# - Builds this product's own image from the `deploy-rewards` branch, which
+#   .github/workflows/rewards-deploy.yml moves only after CI passed, the database was
+#   migrated and the smoke check passed (rollback on failure).
+# - Database: its own free Neon project, connected as the restricted `rewards_app` role.
+# - Every product setting is REWARDS_-prefixed. The only unprefixed variables are the model
+#   providers' own key names, which the shared gateway reads; Rewards gets its OWN keys.
+# - Secrets are `sync: false`: entered once in the dashboard. Never put a value here.
+services:
+  - type: web
+    name: rewards-advisor-demo
+    runtime: docker
+    plan: free
+    region: virginia          # fixed at creation; keep Neon in AWS us-east-1 next to it
+    branch: deploy-rewards
+    autoDeployTrigger: commit
+    dockerfilePath: ./products/rewards-advisor/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: REWARDS_APP_ENV
+        value: demo
+      - key: REWARDS_DATABASE_URL   # Neon, as rewards_app (NOT the owner)
+        sync: false
