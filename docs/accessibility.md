@@ -38,7 +38,7 @@ Mark each line **pass**, **fail** or **partly**, and write a note for anything t
 |---|---|---|---|
 | A1 | Load the home page, press <kbd>D</kbd> and <kbd>H</kbd> | A banner, navigation, main; the page heading, "Walkthrough" and the results as headings | |
 | A2 | Open **Intake** from the navigation | The page title and "Intake" heading; the sign-in card says "Sign in" | |
-| A3 | Tab to the guest list and use **Use** on `demo-analyst`, then **Sign in** | "Signed in as demo/demo-analyst, analyst" in the header; focus is not lost | |
+| A3 | Tab to the guest list and press **Sign in as Analyst** | "Signed in as demo/demo-analyst, analyst" in the header; focus is not lost | |
 | A4 | Open **Upload a new file** (a details control: "collapsed", then "expanded") | Its state is announced when you open it | |
 | A5 | Tab through **Client**, **File**, **Upload** | Each field is announced with its label ("Client combo box", "File button") | |
 | A6 | Choose a client and a sample file, press **Upload** | After a moment the report is read out (a polite live region): accepted or the reason it was rejected | |
