@@ -1,0 +1,80 @@
+{
+  "id": "usbank_altitude_go",
+  "name": "U.S. Bank Altitude Go",
+  "issuer": "U.S. Bank",
+  "source_url": "https://usbank.com/altitudego",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "dining_4x",
+      "categories": [
+        "dining"
+      ],
+      "rate": "4",
+      "status": "verified",
+      "cap": {
+        "amount": "2000",
+        "period": "quarter"
+      }
+    },
+    {
+      "id": "groceries_2x",
+      "categories": [
+        "groceries"
+      ],
+      "rate": "2",
+      "status": "verified",
+      "exclude_merchants": [
+        "walmart",
+        "target",
+        "costco",
+        "sams_club",
+        "bjs"
+      ]
+    },
+    {
+      "id": "gas_2x",
+      "categories": [
+        "gas"
+      ],
+      "rate": "2",
+      "status": "verified",
+      "exclude_merchants": [
+        "walmart",
+        "target",
+        "costco",
+        "sams_club",
+        "bjs"
+      ],
+      "note": "gas stations and EV charging"
+    },
+    {
+      "id": "streaming_2x",
+      "categories": [
+        "streaming"
+      ],
+      "rate": "2",
+      "status": "verified"
+    }
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://usbank.com/altitudego",
+    "checked_on": "2026-12-02"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "$15 streaming credit"
+  ],
+  "note": "Points redeem for deposits, gift cards and more; the 1 cent value is the engine's conservative default."
+}

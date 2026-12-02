@@ -1,0 +1,55 @@
+{
+  "id": "bofa_customized_cash",
+  "name": "Bank of America Customized Cash Rewards",
+  "issuer": "Bank of America",
+  "source_url": "https://bankofamerica.com/credit-cards/products/cash-back-credit-card",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "choice_3pct",
+      "categories": [
+        "gas",
+        "online_shopping",
+        "dining",
+        "travel",
+        "drugstore",
+        "home_improvement"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "cap_group": "combined",
+      "selection": "choose",
+      "note": "the holder picks one category; changeable once a month"
+    },
+    {
+      "id": "groceries_wholesale_2pct",
+      "categories": [
+        "groceries",
+        "wholesale_clubs"
+      ],
+      "rate": "0.02",
+      "status": "verified",
+      "cap_group": "combined"
+    }
+  ],
+  "cap_groups": {
+    "combined": {
+      "amount": "2500",
+      "period": "quarter"
+    }
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "first-year 6% choice category",
+    "Preferred Rewards boosts"
+  ]
+}

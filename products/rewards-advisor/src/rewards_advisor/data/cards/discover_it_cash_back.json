@@ -1,0 +1,111 @@
+{
+  "id": "discover_it_cash_back",
+  "name": "Discover it Cash Back",
+  "issuer": "Discover (Capital One)",
+  "source_url": "https://www.discover.com/credit-cards/cash-back",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "rotating_2026q1",
+      "categories": [
+        "groceries",
+        "wholesale_clubs",
+        "streaming"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "cap": {
+        "amount": "1500",
+        "period": "quarter"
+      },
+      "quarter": "2026Q1",
+      "requires_activation": true
+    },
+    {
+      "id": "rotating_2026q2",
+      "categories": [
+        "dining",
+        "home_improvement"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "cap": {
+        "amount": "1500",
+        "period": "quarter"
+      },
+      "quarter": "2026Q2",
+      "requires_activation": true
+    },
+    {
+      "id": "rotating_2026q3",
+      "categories": [
+        "gas",
+        "transit",
+        "drugstore"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "cap": {
+        "amount": "1500",
+        "period": "quarter"
+      },
+      "quarter": "2026Q3",
+      "requires_activation": true,
+      "note": "gas stations, transportation and drug stores per discover.com; one third-party calendar also lists flights, which Discover's page does not"
+    },
+    {
+      "id": "rotating_2026q4",
+      "categories": [
+        "dining",
+        "entertainment",
+        "utilities"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "cap": {
+        "amount": "1500",
+        "period": "quarter"
+      },
+      "quarter": "2026Q4",
+      "requires_activation": true
+    },
+    {
+      "id": "rotating_2027q1",
+      "categories": [
+        "groceries",
+        "home_improvement",
+        "department_stores"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "cap": {
+        "amount": "1500",
+        "period": "quarter"
+      },
+      "quarter": "2027Q1",
+      "requires_activation": true,
+      "exclude_merchants": [
+        "walmart",
+        "target"
+      ],
+      "note": "grocery stores (not Walmart or Target), home improvement stores, department stores; activation opened 2026-12-01"
+    }
+  ],
+  "extra_sources": [
+    "https://www.discover.com/credit-cards/cash-back/cashback-calendar.html",
+    "https://www.capitalone.com/about/newsroom/discover-reveals-5-percent-cash-back-categories-for-q1-2027/"
+  ],
+  "excluded_by_design": [
+    "sign-up bonus",
+    "first-year cashback match"
+  ]
+}

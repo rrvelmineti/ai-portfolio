@@ -1,0 +1,66 @@
+{
+  "id": "chase_sapphire_reserve",
+  "name": "Chase Sapphire Reserve",
+  "issuer": "Chase",
+  "source_url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "795",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "portal_8x",
+      "categories": [
+        "travel"
+      ],
+      "rate": "8",
+      "status": "verified",
+      "channel": "portal",
+      "note": "all purchases through Chase Travel, including The Edit"
+    },
+    {
+      "id": "flights_direct_4x",
+      "categories": [
+        "flights"
+      ],
+      "rate": "4",
+      "status": "verified",
+      "channel": "direct"
+    },
+    {
+      "id": "hotels_direct_4x",
+      "categories": [
+        "hotels"
+      ],
+      "rate": "4",
+      "status": "verified",
+      "channel": "direct"
+    },
+    {
+      "id": "dining_3x",
+      "categories": [
+        "dining"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "worldwide"
+    }
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+    "checked_on": "2026-12-02"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "travel and dining credits"
+  ],
+  "note": "Chase's own page values 100,000 points at $2,000 on select Chase Travel bookings (2 cents); this engine uses the conservative 1 cent."
+}

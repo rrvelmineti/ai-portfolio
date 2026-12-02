@@ -1,0 +1,58 @@
+{
+  "id": "wf_autograph_journey",
+  "name": "Wells Fargo Autograph Journey",
+  "issuer": "Wells Fargo",
+  "source_url": "https://creditcards.wellsfargo.com/cards",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "95",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "hotels_5x",
+      "categories": [
+        "hotels"
+      ],
+      "rate": "5",
+      "status": "verified"
+    },
+    {
+      "id": "airlines_4x",
+      "categories": [
+        "flights"
+      ],
+      "rate": "4",
+      "status": "verified"
+    },
+    {
+      "id": "dining_travel_3x",
+      "categories": [
+        "dining",
+        "travel"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "restaurants and other travel"
+    }
+  ],
+  "extra_sources": [
+    "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "verified",
+    "source_url": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards",
+    "checked_on": "2026-12-02"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "$50 airline credit"
+  ],
+  "note": "Wells Fargo states 60,000 points as a $600 cash redemption value."
+}

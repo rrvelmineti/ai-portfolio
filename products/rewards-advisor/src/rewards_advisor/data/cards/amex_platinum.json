@@ -1,0 +1,52 @@
+{
+  "id": "amex_platinum",
+  "name": "American Express Platinum",
+  "issuer": "American Express",
+  "source_url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/91101-10-0",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "895",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "hotels_5x",
+      "categories": [
+        "hotels"
+      ],
+      "rate": "5",
+      "status": "verified",
+      "channel": "portal",
+      "note": "prepaid hotels through American Express Travel"
+    },
+    {
+      "id": "flights_5x",
+      "categories": [
+        "flights"
+      ],
+      "rate": "5",
+      "status": "unverified",
+      "channel": "portal",
+      "note": "the issuer says a points cap applies to this rate; the amount is not on record"
+    }
+  ],
+  "extra_sources": [
+    "https://www.americanexpress.com/us/credit-cards/"
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://www.americanexpress.com/us/credit-cards/",
+    "checked_on": "2026-12-02"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "statement credits",
+    "5x flights booked directly with airlines (terms not read)"
+  ]
+}

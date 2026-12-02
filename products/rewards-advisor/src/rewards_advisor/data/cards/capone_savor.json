@@ -1,0 +1,72 @@
+{
+  "id": "capone_savor",
+  "name": "Capital One Savor",
+  "issuer": "Capital One",
+  "source_url": "https://www.capitalone.com/credit-cards/savor",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "groceries_3pct",
+      "categories": [
+        "groceries"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "exclude_merchants": [
+        "walmart",
+        "target"
+      ],
+      "note": "grocery stores, excluding superstores like Walmart and Target"
+    },
+    {
+      "id": "dining_3pct",
+      "categories": [
+        "dining"
+      ],
+      "rate": "0.03",
+      "status": "verified"
+    },
+    {
+      "id": "entertainment_3pct",
+      "categories": [
+        "entertainment"
+      ],
+      "rate": "0.03",
+      "status": "verified"
+    },
+    {
+      "id": "streaming_3pct",
+      "categories": [
+        "streaming"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "note": "popular streaming services"
+    },
+    {
+      "id": "portal_5pct",
+      "categories": [
+        "hotels",
+        "car_rental"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "channel": "portal"
+    }
+  ],
+  "extra_sources": [
+    "https://www.capitalone.com/learn-grow/money-management/capital-one-quicksilver-vs-savor"
+  ],
+  "excluded_by_design": [
+    "sign-up bonus"
+  ]
+}

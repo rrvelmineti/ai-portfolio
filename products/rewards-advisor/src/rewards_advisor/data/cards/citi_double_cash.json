@@ -1,0 +1,33 @@
+{
+  "id": "citi_double_cash",
+  "name": "Citi Double Cash",
+  "issuer": "Citi",
+  "source_url": "https://www.citi.com/credit-cards/citi-double-cash-credit-card",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "0.02",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "portal_5pct",
+      "categories": [
+        "hotels",
+        "car_rental"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "channel": "portal",
+      "note": "5% total on hotels, car rentals and attractions booked through Citi Travel (attractions are not a modelled category)"
+    }
+  ],
+  "excluded_by_design": [
+    "sign-up bonus"
+  ],
+  "note": "2% is 1% when you buy plus 1% as you pay; the second 1% needs the purchase to be paid for."
+}

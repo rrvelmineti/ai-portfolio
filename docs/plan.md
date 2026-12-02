@@ -189,10 +189,30 @@ LangChain) with cited answers. Synthetic documents only.
 
 ## Rewards Advisor
 
-Recommends rewards/loyalty options from synthetic spending patterns and
-programme rules, with explanations.
+Recommends the best card for a purchase from a tested rules engine, with explanations. The model never
+calculates a reward. Rebuilds the old Streamlit optimiser
+([current state](../products/rewards-advisor/docs/current-state.md)). Card terms are public product facts, each
+with its issuer URL and the date checked; no personal data.
 
-- Status: **Not started**
+- Status: **In progress**
+- Free tools only: Gemini and Groq through our gateway, no Bedrock or other paid calls.
+- Phases:
+  - 0. Own deploy unit: image, Render service, deploy branch, Neon database, `REWARDS_` settings,
+    import-boundary check (ADR 0029) — **Built, held as a PR until the Claims demo recording is done**
+  - 1. Rules engine: one function for every reward number, 25 cards with sources, 50 hand-checked golden
+    scenarios (ADRs 0030, 0031) — **Built, held as a PR**
+  - 2. Wallet optimiser: which cards to carry, ported from the old MILP, calling the engine's reward
+    function so there is one source of truth; the remaining five old tests — **Not started**
+  - 3. Agent: Gemini tool calling through the gateway with Groq as fallback. The gateway has no tool calling
+    today (its LangChain adapter says so), so this adds real tool calling for both providers as a `core/`
+    change, merged after the recording; a paid-provider allowlist test stays; every dollar figure in an
+    answer must come from an engine result; card numbers typed by a user are blocked — **Not started**
+  - 4. Card terms retrieval: LlamaIndex with a Pinecone free-tier index for card-term text, a deliberate second
+    retrieval stack next to pgvector in Claims (ADR to explain it). Pinecone's free limits are checked on the
+    day — **Not started**
+  - 5. Leads: Salesforce Developer Edition, one-way, default-deny, synthetic leads only (the HubSpot pattern,
+    ADR 0018) — **Not started**
+  - 6. Showcase: UI, results, case study — **Not started**
 
 ## Meal Vision
 

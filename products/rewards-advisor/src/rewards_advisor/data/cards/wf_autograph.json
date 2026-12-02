@@ -1,0 +1,45 @@
+{
+  "id": "wf_autograph",
+  "name": "Wells Fargo Autograph",
+  "issuer": "Wells Fargo",
+  "source_url": "https://creditcards.wellsfargo.com/cards",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "everyday_3x",
+      "categories": [
+        "dining",
+        "travel",
+        "gas",
+        "transit",
+        "streaming",
+        "phone_plans"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "restaurants, travel, gas stations, transit, popular streaming services and phone plans"
+    }
+  ],
+  "extra_sources": [
+    "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "verified",
+    "source_url": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards",
+    "checked_on": "2026-12-02"
+  },
+  "excluded_by_design": [
+    "sign-up bonus"
+  ],
+  "note": "Wells Fargo states 20,000 points as a $200 cash redemption value."
+}

@@ -1,0 +1,40 @@
+{
+  "id": "apple_card",
+  "name": "Apple Card",
+  "issuer": "Apple",
+  "source_url": "https://www.apple.com/apple-card/",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "unverified"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "unverified"
+  },
+  "rules": [
+    {
+      "id": "apple_3pct",
+      "categories": [
+        "*"
+      ],
+      "rate": "0.03",
+      "status": "unverified",
+      "merchants": [
+        "apple"
+      ],
+      "note": "at Apple and select merchants when paid with Apple Card"
+    },
+    {
+      "id": "apple_pay_2pct",
+      "categories": [
+        "*"
+      ],
+      "rate": "0.02",
+      "status": "unverified",
+      "channel": "apple_pay"
+    }
+  ],
+  "note": "UNVERIFIED: the issuer page could not be retrieved on 2026-12-02. The terms here are recalled, not confirmed, and the card's issuer and terms may have changed. Re-check before use."
+}

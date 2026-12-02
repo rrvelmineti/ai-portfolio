@@ -1,0 +1,50 @@
+{
+  "id": "capone_venture_x",
+  "name": "Capital One Venture X",
+  "issuer": "Capital One",
+  "source_url": "https://www.capitalone.com/credit-cards/venture-x",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "395",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "2",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "hotels_cars_10x",
+      "categories": [
+        "hotels",
+        "car_rental"
+      ],
+      "rate": "10",
+      "status": "verified",
+      "channel": "portal",
+      "note": "through Capital One Travel"
+    },
+    {
+      "id": "flights_5x",
+      "categories": [
+        "flights"
+      ],
+      "rate": "5",
+      "status": "verified",
+      "channel": "portal",
+      "note": "through Capital One Travel"
+    }
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://www.capitalone.com/credit-cards/venture-x",
+    "checked_on": "2026-12-02"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "$300 travel credit",
+    "anniversary miles"
+  ]
+}

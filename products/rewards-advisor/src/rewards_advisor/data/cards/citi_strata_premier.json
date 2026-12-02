@@ -1,0 +1,83 @@
+{
+  "id": "citi_strata_premier",
+  "name": "Citi Strata Premier",
+  "issuer": "Citi",
+  "source_url": "https://www.citi.com/credit-cards/citi-strata-premier-credit-card",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "95",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "portal_10x",
+      "categories": [
+        "hotels",
+        "car_rental"
+      ],
+      "rate": "10",
+      "status": "verified",
+      "channel": "portal",
+      "note": "hotels, car rentals and attractions booked on cititravel.com"
+    },
+    {
+      "id": "flights_3x",
+      "categories": [
+        "flights"
+      ],
+      "rate": "3",
+      "status": "verified"
+    },
+    {
+      "id": "hotels_3x",
+      "categories": [
+        "hotels"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "other hotel purchases"
+    },
+    {
+      "id": "dining_3x",
+      "categories": [
+        "dining"
+      ],
+      "rate": "3",
+      "status": "verified"
+    },
+    {
+      "id": "groceries_3x",
+      "categories": [
+        "groceries"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "supermarkets"
+    },
+    {
+      "id": "gas_3x",
+      "categories": [
+        "gas"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "gas and EV charging stations"
+    }
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "verified",
+    "source_url": "https://www.citi.com/usc/lpaca/citi/cards/doublecash/external_2411dc/index.html",
+    "checked_on": "2026-12-02"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "$100 annual hotel benefit"
+  ],
+  "note": "ThankYou Points: Citi shows 10,000 points redeemed for a $100 statement credit."
+}

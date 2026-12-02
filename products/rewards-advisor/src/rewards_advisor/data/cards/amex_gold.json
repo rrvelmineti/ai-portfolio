@@ -1,0 +1,90 @@
+{
+  "id": "amex_gold",
+  "name": "American Express Gold",
+  "issuer": "American Express",
+  "source_url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/gold-card/91101-10-0",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "325",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "dining_4x",
+      "categories": [
+        "dining"
+      ],
+      "rate": "4",
+      "status": "verified",
+      "cap": {
+        "amount": "50000",
+        "period": "year"
+      },
+      "note": "restaurants worldwide, first $50,000 per calendar year"
+    },
+    {
+      "id": "groceries_4x",
+      "categories": [
+        "groceries"
+      ],
+      "rate": "4",
+      "status": "verified",
+      "cap": {
+        "amount": "25000",
+        "period": "year"
+      },
+      "exclude_merchants": [
+        "walmart",
+        "target",
+        "costco",
+        "sams_club",
+        "bjs"
+      ],
+      "note": "U.S. supermarkets, first $25,000 per calendar year; superstores and warehouse clubs excluded"
+    },
+    {
+      "id": "flights_3x",
+      "categories": [
+        "flights"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "airfare on scheduled flights directly with airlines or through American Express Travel"
+    },
+    {
+      "id": "hotels_5x",
+      "categories": [
+        "hotels"
+      ],
+      "rate": "5",
+      "status": "verified",
+      "channel": "portal",
+      "note": "prepaid hotels booked through American Express Travel"
+    },
+    {
+      "id": "car_rental_2x",
+      "categories": [
+        "car_rental"
+      ],
+      "rate": "2",
+      "status": "verified",
+      "channel": "portal",
+      "note": "prepaid rentals booked through American Express Travel"
+    }
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://www.americanexpress.com/us/credit-cards/",
+    "checked_on": "2026-12-02"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "statement credits"
+  ]
+}

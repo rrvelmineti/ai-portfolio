@@ -1,0 +1,63 @@
+{
+  "id": "usbank_cash_plus",
+  "name": "U.S. Bank Cash+",
+  "issuer": "U.S. Bank",
+  "source_url": "http://www.usbank.com/credit-cards/cash-plus-visa-signature-credit-card",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "five_pct_choice",
+      "categories": [
+        "fast_food",
+        "utilities",
+        "streaming",
+        "department_stores",
+        "phone_plans",
+        "electronics",
+        "entertainment",
+        "transit"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "cap": {
+        "amount": "2000",
+        "period": "quarter"
+      },
+      "selection": "choose",
+      "choose_count": 2,
+      "note": "two categories chosen and activated each quarter; the $2,000 cap is combined across them (ground transportation is transit, movie theaters entertainment)"
+    },
+    {
+      "id": "two_pct_choice",
+      "categories": [
+        "groceries",
+        "gas",
+        "dining"
+      ],
+      "rate": "0.02",
+      "status": "verified",
+      "selection": "choose",
+      "exclude_merchants": [
+        "walmart",
+        "target",
+        "costco",
+        "sams_club",
+        "bjs"
+      ],
+      "note": "one everyday category chosen each quarter; grocery and gas at superstores and wholesale clubs earn 1%"
+    }
+  ],
+  "excluded_by_design": [
+    "sign-up bonus"
+  ],
+  "note": "Without a quarterly enrolment everything earns 1%."
+}

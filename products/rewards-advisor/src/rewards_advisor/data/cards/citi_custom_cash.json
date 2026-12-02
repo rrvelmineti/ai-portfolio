@@ -1,0 +1,54 @@
+{
+  "id": "citi_custom_cash",
+  "name": "Citi Custom Cash",
+  "issuer": "Citi",
+  "source_url": "https://www.citi.com/credit-cards/citi-custom-cash-credit-card",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "top_category_5pct",
+      "categories": [
+        "dining",
+        "gas",
+        "groceries",
+        "streaming",
+        "drugstore",
+        "home_improvement",
+        "entertainment"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "cap": {
+        "amount": "500",
+        "period": "month"
+      },
+      "selection": "auto_top",
+      "note": "5% on the top eligible spend category each billing cycle, up to $500 (billing cycles are approximated by calendar months). Citi's 'select travel' and 'select transit' and fitness clubs are not modelled because Citi does not define them."
+    },
+    {
+      "id": "portal_5pct",
+      "categories": [
+        "hotels",
+        "car_rental"
+      ],
+      "rate": "0.05",
+      "status": "unverified",
+      "channel": "portal",
+      "note": "Citi's pages disagree: one says the extra 4% ran through 2026-06-30, another lists it with no end date"
+    }
+  ],
+  "open_to_new_applicants": false,
+  "excluded_by_design": [
+    "sign-up bonus"
+  ],
+  "note": "Citi stopped accepting applications for this card on 2026-05-28; existing cardholders keep it."
+}

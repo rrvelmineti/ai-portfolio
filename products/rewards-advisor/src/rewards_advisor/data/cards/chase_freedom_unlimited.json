@@ -1,0 +1,48 @@
+{
+  "id": "chase_freedom_unlimited",
+  "name": "Chase Freedom Unlimited",
+  "issuer": "Chase",
+  "source_url": "https://creditcards.chase.com/cash-back-credit-cards/freedom",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "0.015",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "portal_5pct",
+      "categories": [
+        "travel"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "channel": "portal",
+      "note": "travel purchased through Chase Travel"
+    },
+    {
+      "id": "dining_3pct",
+      "categories": [
+        "dining"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "note": "including takeout and eligible delivery"
+    },
+    {
+      "id": "drugstore_3pct",
+      "categories": [
+        "drugstore"
+      ],
+      "rate": "0.03",
+      "status": "verified"
+    }
+  ],
+  "excluded_by_design": [
+    "sign-up bonus"
+  ]
+}

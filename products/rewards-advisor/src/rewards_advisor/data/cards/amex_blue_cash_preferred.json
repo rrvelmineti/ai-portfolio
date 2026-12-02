@@ -1,0 +1,62 @@
+{
+  "id": "amex_blue_cash_preferred",
+  "name": "Amex Blue Cash Preferred",
+  "issuer": "American Express",
+  "source_url": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "95",
+    "status": "verified",
+    "note": "$0 for the first year, then $95"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "verified"
+  },
+  "rules": [
+    {
+      "id": "groceries_6pct",
+      "categories": [
+        "groceries"
+      ],
+      "rate": "0.06",
+      "status": "verified",
+      "cap": {
+        "amount": "6000",
+        "period": "year"
+      },
+      "note": "U.S. supermarkets"
+    },
+    {
+      "id": "streaming_6pct",
+      "categories": [
+        "streaming"
+      ],
+      "rate": "0.06",
+      "status": "verified",
+      "note": "select U.S. streaming subscriptions"
+    },
+    {
+      "id": "transit_3pct",
+      "categories": [
+        "transit"
+      ],
+      "rate": "0.03",
+      "status": "verified"
+    },
+    {
+      "id": "gas_3pct",
+      "categories": [
+        "gas"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "note": "U.S. gas stations"
+    }
+  ],
+  "excluded_by_design": [
+    "sign-up bonus",
+    "intro annual fee"
+  ]
+}

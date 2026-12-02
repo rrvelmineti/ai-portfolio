@@ -3,7 +3,8 @@
 Recommends the best rewards/loyalty options for a user based on (synthetic)
 spending patterns and programme rules, with explanations for each recommendation.
 
-Status: not started. The existing app and what we port or drop:
+Status: phases 0 and 1 built (see [`docs/plan.md`](../../docs/plan.md)); rules results in
+[`docs/rules-results.md`](docs/rules-results.md). The existing app and what we port or drop:
 [`docs/current-state.md`](docs/current-state.md).
 
 Deploy unit: [ADR 0029](../../docs/decisions/0029-rewards-isolation.md); setup steps in

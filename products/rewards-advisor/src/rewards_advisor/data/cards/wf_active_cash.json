@@ -1,0 +1,20 @@
+{
+  "id": "wf_active_cash",
+  "name": "Wells Fargo Active Cash",
+  "issuer": "Wells Fargo",
+  "source_url": "https://creditcards.wellsfargo.com/active-cash-credit-card",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified"
+  },
+  "base": {
+    "rate": "0.02",
+    "status": "verified"
+  },
+  "rules": [],
+  "excluded_by_design": [
+    "sign-up bonus"
+  ]
+}
