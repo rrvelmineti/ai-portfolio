@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 from rewards_advisor.rules import get_card, load_cards
 from rewards_advisor.rules.catalog import cards_dir
-from rewards_advisor.rules.models import Card, Status
+from rewards_advisor.rules.models import Card, Evidence, Status
 from rewards_advisor.rules.taxonomy import CATEGORIES
 
 CARDS = load_cards()
@@ -55,9 +55,22 @@ def test_rates_and_categories_are_sane(card: Card) -> None:
 
 def test_issuer_terms_are_verified_and_the_unverified_ones_are_named() -> None:
     unverified = {c.id: c.unverified_terms() for c in CARDS if c.unverified_terms()}
-    assert set(unverified) == {"amex_platinum", "apple_card", "citi_custom_cash"}
-    assert unverified["amex_platinum"] == ["flights_5x"]
+    assert set(unverified) == {
+        "amex_platinum",
+        "apple_card",
+        "chase_freedom_flex",
+        "citi_custom_cash",
+        "discover_it_cash_back",
+    }
+    assert unverified["amex_platinum"] == ["flights_5x"]  # left for the owner's own check
     assert unverified["citi_custom_cash"] == ["portal_5pct"]
+    assert unverified["chase_freedom_flex"] == ["rotating_2026q3", "rotating_2027q1"]
+    assert set(unverified["discover_it_cash_back"]) == {
+        "rotating_2026q1",
+        "rotating_2026q2",
+        "rotating_2026q3",
+        "rotating_2027q1",
+    }
     assert set(unverified["apple_card"]) == {
         "apple_3pct",
         "apple_pay_2pct",
@@ -73,8 +86,8 @@ def test_the_known_facts_a_reader_would_check_first() -> None:
     assert get_card("chase_sapphire_reserve").annual_fee.amount == 795
     assert get_card("citi_double_cash").base.rate == Decimal("0.02")
     assert get_card("costco_anywhere_visa").membership_required == "costco"
-    assert get_card("wf_autograph").point_value is not None
-    assert get_card("wf_autograph").point_value.status is Status.VERIFIED  # type: ignore[union-attr]
+    assert get_card("citi_strata_premier").point_value is not None
+    assert get_card("citi_strata_premier").point_value.status is Status.VERIFIED  # type: ignore[union-attr]
 
 
 def test_unknown_card_is_a_key_error() -> None:
@@ -166,3 +179,51 @@ def test_a_duplicate_card_id_is_refused(tmp_path: Path) -> None:
             loader(tmp_path)
     finally:
         loader.cache_clear()
+
+
+@pytest.mark.parametrize("card", CARDS, ids=[c.id for c in CARDS])
+def test_a_verified_term_has_a_full_page_or_a_second_issuer_source(card: Card) -> None:
+    for name, term in card._terms():
+        assert term.evidence in set(Evidence)
+        if term.status is Status.VERIFIED:
+            assert term.evidence is Evidence.PAGE or (
+                term.corroborated_by is not None and term.corroborated_by != card.source_url
+            ), (card.id, name)
+
+
+def test_evidence_counts_are_what_the_results_page_reports() -> None:
+    counts: dict[tuple[str, str], int] = {}
+    for card in CARDS:
+        for _, term in card._terms():
+            key = (term.status.value, term.evidence.value)
+            counts[key] = counts.get(key, 0) + 1
+    assert sum(counts.values()) == 140
+    assert counts.get(("verified", "page"), 0) == 0  # no full issuer page has been read yet
+    assert counts[("verified", "excerpt")] == 119  # each with a second issuer source
+    assert counts[("unverified", "excerpt")] == 12
+    assert counts[("policy", "excerpt")] == 9
+
+
+def test_a_closed_card_names_the_issuer_notice() -> None:
+    closed = [c for c in CARDS if not c.open_to_new_applicants]
+    assert [c.id for c in closed] == ["citi_custom_cash"]
+    assert all(c.closed_source is not None for c in closed)
+    with pytest.raises(ValidationError, match="closed_source"):
+        Card.model_validate(_valid() | {"open_to_new_applicants": False})
+
+
+def test_the_schema_refuses_an_uncorroborated_excerpt_marked_verified() -> None:
+    data = _valid()
+    data["annual_fee"] = {"amount": "0", "status": "verified", "evidence": "excerpt"}
+    with pytest.raises(ValidationError, match="second issuer source"):
+        Card.model_validate(data)
+    data["annual_fee"] = {
+        "amount": "0",
+        "status": "verified",
+        "evidence": "excerpt",
+        "corroborated_by": data["source_url"],
+    }  # the same page is not a second source
+    with pytest.raises(ValidationError, match="second issuer source"):
+        Card.model_validate(data)
+    data["annual_fee"] = {"amount": "0", "status": "verified", "evidence": "page"}
+    assert Card.model_validate(data).annual_fee.evidence is Evidence.PAGE

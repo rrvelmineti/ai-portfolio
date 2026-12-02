@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
   },
   "base": {
     "rate": "0.01",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
   },
   "rules": [
     {
@@ -26,7 +30,9 @@
         "whole_foods",
         "audible"
       ],
-      "note": "Amazon.com, Audible, Whole Foods Market"
+      "note": "Amazon.com, Audible, Whole Foods Market",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
     },
     {
       "id": "portal_5pct",
@@ -36,7 +42,9 @@
       "rate": "0.05",
       "status": "verified",
       "channel": "portal",
-      "note": "Chase Travel, with an eligible Prime membership"
+      "note": "Chase Travel, with an eligible Prime membership",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
     },
     {
       "id": "gas_2pct",
@@ -44,7 +52,9 @@
         "gas"
       ],
       "rate": "0.02",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
     },
     {
       "id": "transit_2pct",
@@ -53,7 +63,9 @@
       ],
       "rate": "0.02",
       "status": "verified",
-      "note": "local transit and commuting, including rideshare"
+      "note": "local transit and commuting, including rideshare",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
     },
     {
       "id": "dining_2pct",
@@ -61,7 +73,9 @@
         "dining"
       ],
       "rate": "0.02",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
     }
   ],
   "membership_required": "amazon_prime",

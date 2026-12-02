@@ -28,10 +28,11 @@ def render() -> str:
         "",
         "## Golden scenarios",
         "",
-        f"**{passed} of {len(scenarios)} pass.** Expected values are hand-computed from the card "
-        "files and recorded with the arithmetic in `eval/golden.jsonl`; they are never produced by the "
-        "engine. Where the engine and a hand calculation disagreed during the build, the cause was "
-        "investigated (one was a data error, one a missing validation; none was an arithmetic slip).",
+        f"**{passed} of {len(scenarios)} pass.** The original 50 plus 2 for closed cards. Expected "
+        "values are hand-computed from the card files and recorded with the arithmetic in "
+        "`eval/golden.jsonl`; they are never produced by the engine. Where the engine and a hand "
+        "calculation disagreed during the build, the cause was investigated (one was a data error, one "
+        "a missing validation; none was an arithmetic slip).",
         "",
         "| ID | Question | Kind | Expected | Tags | Result |",
         "|---|---|---|---|---|---|",
@@ -50,14 +51,38 @@ def render() -> str:
         lines.append(
             f"| {s['id']} | {s['question']} | {s['kind']} | {expected} | {', '.join(s['tags'])} | {mark} |"
         )
+    counts: dict[tuple[str, str], int] = {}
+    for c in cards:
+        for _, term in c._terms():
+            key = (term.status.value, term.evidence.value)
+            counts[key] = counts.get(key, 0) + 1
     lines += [
         "",
-        "## Cards and their sources",
+        "## How well the terms are evidenced",
         "",
-        f"{len(cards)} cards, every term read from the issuer's own public page on its `checked_on` date. "
-        "A term that could not be confirmed is marked `unverified` and left out of results unless a "
-        "caller opts in. Points are valued at 1 cent each (`policy`) unless the issuer states a value "
-        "(`verified`).",
+        f"{sum(counts.values())} terms on {len(cards)} cards. **Evidence** is how a term was read: `page` "
+        "(the full issuer page) or `excerpt` (a search snippet only). No full page has been read yet, so "
+        "a term is `verified` only because a second, different issuer source agrees (named in its "
+        "`corroborated_by`); a term with one source is `unverified`. `policy` is a valuation choice "
+        "(points at 1 cent), not a fact about the card. Unverified terms are left out of results unless "
+        "a caller opts in.",
+        "",
+        "| Status | Evidence | Terms |",
+        "|---|---|---|",
+    ]
+    for (status, evidence), n in sorted(counts.items()):
+        lines.append(f"| {status} | {evidence} | {n} |")
+    lines += [
+        "",
+        "Open to new applicants: "
+        + ", ".join(
+            f"{c.name} (closed; {c.closed_source})" for c in cards if not c.open_to_new_applicants
+        )
+        + ". Every other card is recorded as open: an assumption from application offers seen in the "
+        "excerpts read (nothing was retrieved for Apple Card), not a verified fact. A closed card is left "
+        "out of `best_card` unless the user says they hold it.",
+        "",
+        "## Cards and their sources",
         "",
         "| Card | Checked | Fee | Reward | Rules | Unverified | Source |",
         "|---|---|---|---|---|---|---|",

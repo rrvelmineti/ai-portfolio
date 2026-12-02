@@ -2,16 +2,20 @@
   "id": "amex_platinum",
   "name": "American Express Platinum",
   "issuer": "American Express",
-  "source_url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/91101-10-0",
+  "source_url": "https://www.americanexpress.com/us/credit-cards/card/platinum",
   "checked_on": "2026-12-02",
   "reward_unit": "points",
   "annual_fee": {
     "amount": "895",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/91101-10-0"
   },
   "base": {
     "rate": "1",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/91101-10-0"
   },
   "rules": [
     {
@@ -22,7 +26,9 @@
       "rate": "5",
       "status": "verified",
       "channel": "portal",
-      "note": "prepaid hotels through American Express Travel"
+      "note": "prepaid hotels through American Express Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/91101-10-0"
     },
     {
       "id": "flights_5x",
@@ -31,18 +37,24 @@
       ],
       "rate": "5",
       "status": "unverified",
-      "channel": "portal",
-      "note": "the issuer says a points cap applies to this rate; the amount is not on record"
+      "note": "LEFT UNVERIFIED at the owner's instruction, pending their check. Amex's Platinum card page reads '5X on flights booked directly with airlines or through American Express Travel, on up to 00,000 per calendar year' (search excerpt, 2026-12-02); the terms page says only that a points cap applies.",
+      "evidence": "excerpt",
+      "cap": {
+        "amount": "500000",
+        "period": "year"
+      }
     }
   ],
   "extra_sources": [
+    "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/91101-10-0",
     "https://www.americanexpress.com/us/credit-cards/"
   ],
   "point_value": {
     "cents": "1",
     "status": "policy",
     "source_url": "https://www.americanexpress.com/us/credit-cards/",
-    "checked_on": "2026-12-02"
+    "checked_on": "2026-12-02",
+    "evidence": "excerpt"
   },
   "excluded_by_design": [
     "sign-up bonus",

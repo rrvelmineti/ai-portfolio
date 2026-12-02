@@ -7,11 +7,15 @@
   "reward_unit": "points",
   "annual_fee": {
     "amount": "95",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.chase.com/rewards-credit-cards"
   },
   "base": {
     "rate": "1",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
   },
   "rules": [
     {
@@ -22,7 +26,9 @@
       "rate": "5",
       "status": "verified",
       "channel": "portal",
-      "note": "Chase Travel: flights, hotels, rental cars, cruises, activities"
+      "note": "Chase Travel: flights, hotels, rental cars, cruises, activities",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
     },
     {
       "id": "travel_2x",
@@ -32,7 +38,9 @@
       ],
       "rate": "2",
       "status": "verified",
-      "note": "other travel worldwide, from airfare and hotels to taxis and trains"
+      "note": "other travel worldwide, from airfare and hotels to taxis and trains",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
     },
     {
       "id": "dining_3x",
@@ -40,7 +48,9 @@
         "dining"
       ],
       "rate": "3",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
     },
     {
       "id": "online_groceries_3x",
@@ -57,7 +67,9 @@
         "sams_club",
         "bjs"
       ],
-      "note": "online groceries, excluding Target, Walmart and wholesale clubs"
+      "note": "online groceries, excluding Target, Walmart and wholesale clubs",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
     },
     {
       "id": "streaming_3x",
@@ -65,7 +77,9 @@
         "streaming"
       ],
       "rate": "3",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
     },
     {
       "id": "gas_3x",
@@ -74,7 +88,9 @@
       ],
       "rate": "3",
       "status": "verified",
-      "note": "gas stations and EV charging"
+      "note": "gas stations and EV charging",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
     }
   ],
   "extra_sources": [
@@ -84,7 +100,8 @@
     "cents": "1",
     "status": "policy",
     "source_url": "https://www.chase.com/sapphire-cards/personal/preferred",
-    "checked_on": "2026-12-02"
+    "checked_on": "2026-12-02",
+    "evidence": "excerpt"
   },
   "excluded_by_design": [
     "sign-up bonus",

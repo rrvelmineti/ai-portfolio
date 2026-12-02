@@ -38,6 +38,7 @@ def _options(raw: dict[str, Any]) -> Options:
     return Options(
         include_unverified=bool(raw.get("include_unverified", False)),
         selections={k: tuple(v) for k, v in raw.get("selections", {}).items()},
+        held_cards=frozenset(raw.get("held_cards", [])),
     )
 
 
@@ -93,6 +94,9 @@ def _evaluate(scenario: dict[str, Any], expect: dict[str, Any], problems: list[s
         got_usd = by_id[card_id].usd
         if got_usd != Decimal(usd):
             problems.append(f"{card_id}: expected {usd}, got {got_usd}")
+    excluded = sorted(e.card_id for e in ranking.excluded)
+    if excluded != sorted(expect.get("excluded", [])):
+        problems.append(f"excluded: expected {sorted(expect.get('excluded', []))}, got {excluded}")
     for card_id in expect.get("not_computable", []):
         if by_id[card_id].computable:
             problems.append(f"{card_id}: expected it to be unpriceable")

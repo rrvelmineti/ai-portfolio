@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.usbank.com/credit-cards/offers/cash-plus-visa-signature-credit-card.html"
   },
   "base": {
     "rate": "0.01",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.usbank.com/credit-cards/offers/cash-plus-visa-signature-credit-card.html"
   },
   "rules": [
     {
@@ -34,7 +38,9 @@
       },
       "selection": "choose",
       "choose_count": 2,
-      "note": "two categories chosen and activated each quarter; the $2,000 cap is combined across them (ground transportation is transit, movie theaters entertainment)"
+      "note": "two categories chosen and activated each quarter; the $2,000 cap is combined across them (ground transportation is transit, movie theaters entertainment)",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.usbank.com/credit-cards/offers/cash-plus-visa-signature-credit-card.html"
     },
     {
       "id": "two_pct_choice",
@@ -53,7 +59,9 @@
         "sams_club",
         "bjs"
       ],
-      "note": "one everyday category chosen each quarter; grocery and gas at superstores and wholesale clubs earn 1%"
+      "note": "one everyday category chosen each quarter; grocery and gas at superstores and wholesale clubs earn 1%",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.usbank.com/credit-cards/offers/cash-plus-visa-signature-credit-card.html"
     }
   ],
   "excluded_by_design": [

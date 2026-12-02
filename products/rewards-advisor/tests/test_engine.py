@@ -183,3 +183,20 @@ def test_unknown_inputs_are_refused_not_guessed() -> None:
         buy("0", "dining")
     with pytest.raises(ValueError):
         buy("-5", "dining")
+
+
+def test_a_closed_card_is_excluded_unless_the_user_holds_it() -> None:
+    cards = [get_card("citi_custom_cash"), get_card("costco_anywhere_visa")]
+    plain = best_card(buy("60", "gas"), cards)
+    assert [r.card_id for r in plain.results] == ["costco_anywhere_visa"]
+    assert [(e.card_id, e.reason) for e in plain.excluded] == [
+        ("citi_custom_cash", "closed to new applicants and not held")
+    ]
+    held = best_card(
+        buy("60", "gas"), cards, opts=Options(held_cards=frozenset({"citi_custom_cash"}))
+    )
+    assert held.results[0].card_id == "citi_custom_cash" and held.excluded == ()
+    assert "closed_to_new" in {w.code for w in held.results[0].warnings}
+    # asking for the card by name still prices it
+    assert reward_for(get_card("citi_custom_cash"), buy("60", "gas")).usd == Decimal("3.00")
+    assert best_card(buy("60", "gas"), [get_card("citi_custom_cash")]).best is None

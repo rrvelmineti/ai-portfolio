@@ -27,6 +27,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from rewards_advisor.rules.models import (
     Cap,
     Card,
+    Excluded,
     Period,
     Portion,
     Purchase,
@@ -47,6 +48,8 @@ class Options:
     """What the caller is willing to assume.
 
     ``include_unverified``: apply terms that could not be verified (flagged in the result).
+    ``held_cards``: ids of cards the user already holds; a card closed to new applicants is
+    only ranked when the user holds it.
     ``selections``: the holder's chosen categories for rules that need a choice, keyed
     ``"<card_id>:<rule_id>"``; without an entry the engine assumes this purchase's category
     is the chosen one, and says so.
@@ -54,6 +57,7 @@ class Options:
 
     include_unverified: bool = False
     selections: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    held_cards: frozenset[str] = frozenset()
 
 
 DEFAULT = Options()
@@ -321,11 +325,21 @@ def best_card(
 ) -> Ranking:
     """Every card ranked for one purchase: most dollars first, then the lower annual fee, then id.
 
-    Cards that cannot be priced come last. The annual fee is a tie-break only; use
-    ``annual_net`` to weigh fees against a year of spending.
+    Cards that cannot be priced come last. A card closed to new applicants is left out (and
+    listed in ``Ranking.excluded``) unless its id is in ``opts.held_cards``. The annual fee is a
+    tie-break only; use ``annual_net`` to weigh fees against a year of spending.
     """
     hist = history or {}
-    results = [reward_for(c, purchase, hist.get(c.id, ()), opts) for c in cards]
+    ranked: list[Card] = []
+    excluded: list[Excluded] = []
+    for card in cards:
+        if card.open_to_new_applicants or card.id in opts.held_cards:
+            ranked.append(card)
+        else:
+            excluded.append(
+                Excluded(card_id=card.id, reason="closed to new applicants and not held")
+            )
+    results = [reward_for(c, purchase, hist.get(c.id, ()), opts) for c in ranked]
     results.sort(
         key=lambda r: (
             not r.computable,
@@ -334,7 +348,7 @@ def best_card(
             r.card_id,
         )
     )
-    return Ranking(purchase=purchase, results=tuple(results))
+    return Ranking(purchase=purchase, results=tuple(results), excluded=tuple(excluded))
 
 
 @dataclass(frozen=True)

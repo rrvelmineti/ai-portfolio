@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.chase.com/rewards-credit-cards"
   },
   "base": {
     "rate": "0.015",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.chase.com/rewards-credit-cards"
   },
   "rules": [
     {
@@ -22,7 +26,9 @@
       "rate": "0.05",
       "status": "verified",
       "channel": "portal",
-      "note": "travel purchased through Chase Travel"
+      "note": "travel purchased through Chase Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/rewards-credit-cards"
     },
     {
       "id": "dining_3pct",
@@ -31,7 +37,9 @@
       ],
       "rate": "0.03",
       "status": "verified",
-      "note": "including takeout and eligible delivery"
+      "note": "including takeout and eligible delivery",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/rewards-credit-cards"
     },
     {
       "id": "drugstore_3pct",
@@ -39,7 +47,9 @@
         "drugstore"
       ],
       "rate": "0.03",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/rewards-credit-cards"
     }
   ],
   "excluded_by_design": [

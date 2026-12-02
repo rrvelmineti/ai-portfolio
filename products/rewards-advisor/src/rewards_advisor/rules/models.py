@@ -25,6 +25,13 @@ class Status(StrEnum):
     POLICY = "policy"  # a deliberate choice (points valuation), documented in the note
 
 
+class Evidence(StrEnum):
+    """How a term was read. ``page``: the full issuer page. ``excerpt``: a search snippet only."""
+
+    PAGE = "page"
+    EXCERPT = "excerpt"
+
+
 class Period(StrEnum):
     MONTH = "month"  # a calendar month (billing cycles are approximated by months)
     QUARTER = "quarter"  # a calendar quarter
@@ -46,34 +53,39 @@ class Cap(_Frozen):
     period: Period
 
 
-class Fee(_Frozen):
-    amount: Decimal = Field(ge=0)
+class _Sourced(_Frozen):
+    """A term's evidence. ``verified`` needs a full ``page`` read, or an ``excerpt`` that a
+    second, different issuer source corroborates (``corroborated_by``)."""
+
     status: Status
+    evidence: Evidence = Evidence.EXCERPT
+    corroborated_by: HttpUrl | None = None
+
+
+class Fee(_Sourced):
+    amount: Decimal = Field(ge=0)
     note: str = ""
 
 
-class BaseRate(_Frozen):
+class BaseRate(_Sourced):
     rate: Decimal = Field(ge=0)
-    status: Status
 
 
-class PointValue(_Frozen):
+class PointValue(_Sourced):
     """What one point or mile is worth, in cents. Default policy: 1 cent (conservative)."""
 
     cents: Decimal = Field(gt=0)
-    status: Status
     source_url: HttpUrl
     checked_on: date
     note: str = ""
 
 
-class Rule(_Frozen):
+class Rule(_Sourced):
     """One bonus rate. The best eligible rate with room under its cap earns first."""
 
     id: str
     categories: tuple[str, ...] = Field(min_length=1)
     rate: Decimal = Field(gt=0)
-    status: Status
     channel: Channel | None = None  # the purchase must be made this way
     merchants: tuple[str, ...] | None = None  # the purchase must be at one of these
     exclude_merchants: tuple[str, ...] = ()
@@ -114,6 +126,7 @@ class Card(_Frozen):
     extra_sources: tuple[HttpUrl, ...] = ()
     checked_on: date
     open_to_new_applicants: bool = True
+    closed_source: HttpUrl | None = None  # the issuer notice, required when it is closed
     membership_required: str | None = None  # e.g. "costco", "amazon_prime"
     reward_unit: Literal["cash", "points"]
     point_value: PointValue | None = None
@@ -131,19 +144,34 @@ class Card(_Frozen):
         ids = [r.id for r in self.rules]
         if len(ids) != len(set(ids)):
             raise ValueError(f"{self.id}: duplicate rule ids")
+        if not self.open_to_new_applicants and self.closed_source is None:
+            raise ValueError(f"{self.id}: a closed card names the issuer notice (closed_source)")
+        for name, term in self._terms():
+            if term.status is Status.VERIFIED and term.evidence is not Evidence.PAGE:
+                other = term.corroborated_by
+                if other is None or other == self.source_url:
+                    raise ValueError(
+                        f"{self.id}: {name} is verified from an excerpt, "
+                        "which needs a second issuer source"
+                    )
         for rule in self.rules:
             if rule.cap_group is not None and rule.cap_group not in self.cap_groups:
                 raise ValueError(f"{self.id}: rule {rule.id} uses an undefined cap group")
         return self
 
+    def _terms(self) -> list[tuple[str, _Sourced]]:
+        terms: list[tuple[str, _Sourced]] = [
+            ("annual_fee", self.annual_fee),
+            ("base_rate", self.base),
+        ]
+        terms += [(r.id, r) for r in self.rules]
+        if self.point_value is not None:
+            terms.append(("point_value", self.point_value))
+        return terms
+
     def unverified_terms(self) -> list[str]:
         """Ids of the terms that could not be verified (the fee and base rate by name)."""
-        out = [r.id for r in self.rules if r.status is Status.UNVERIFIED]
-        if self.annual_fee.status is Status.UNVERIFIED:
-            out.append("annual_fee")
-        if self.base.status is Status.UNVERIFIED:
-            out.append("base_rate")
-        return out
+        return [name for name, term in self._terms() if term.status is Status.UNVERIFIED]
 
 
 class Purchase(_Frozen):
@@ -192,9 +220,15 @@ class RewardResult(_Frozen):
     checked_on: date
 
 
+class Excluded(_Frozen):
+    card_id: str
+    reason: str
+
+
 class Ranking(_Frozen):
     purchase: Purchase
     results: tuple[RewardResult, ...]  # best first; cards that cannot be computed last
+    excluded: tuple[Excluded, ...] = ()  # left out of the ranking, with the reason
 
     @property
     def best(self) -> RewardResult | None:

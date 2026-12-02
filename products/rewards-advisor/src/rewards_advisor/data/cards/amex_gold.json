@@ -2,16 +2,20 @@
   "id": "amex_gold",
   "name": "American Express Gold",
   "issuer": "American Express",
-  "source_url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/gold-card/91101-10-0",
+  "source_url": "https://www.americanexpress.com/us/credit-cards/card/gold-card",
   "checked_on": "2026-12-02",
   "reward_unit": "points",
   "annual_fee": {
     "amount": "325",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/en-us/credit-cards/credit-intel/gold-card-rewards-points/"
   },
   "base": {
     "rate": "1",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/en-us/account/get-started/gold/earn-rewards"
   },
   "rules": [
     {
@@ -25,7 +29,9 @@
         "amount": "50000",
         "period": "year"
       },
-      "note": "restaurants worldwide, first $50,000 per calendar year"
+      "note": "restaurants worldwide, first $50,000 per calendar year",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/en-us/account/get-started/gold/earn-rewards"
     },
     {
       "id": "groceries_4x",
@@ -45,7 +51,9 @@
         "sams_club",
         "bjs"
       ],
-      "note": "U.S. supermarkets, first $25,000 per calendar year; superstores and warehouse clubs excluded"
+      "note": "U.S. supermarkets, first $25,000 per calendar year; superstores and warehouse clubs excluded",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/en-us/account/get-started/gold/earn-rewards"
     },
     {
       "id": "flights_3x",
@@ -54,7 +62,9 @@
       ],
       "rate": "3",
       "status": "verified",
-      "note": "airfare on scheduled flights directly with airlines or through American Express Travel"
+      "note": "airfare on scheduled flights directly with airlines or through American Express Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/en-us/account/get-started/gold/earn-rewards"
     },
     {
       "id": "hotels_5x",
@@ -64,7 +74,9 @@
       "rate": "5",
       "status": "verified",
       "channel": "portal",
-      "note": "prepaid hotels booked through American Express Travel"
+      "note": "prepaid hotels booked through American Express Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/en-us/account/get-started/gold/earn-rewards"
     },
     {
       "id": "car_rental_2x",
@@ -74,17 +86,23 @@
       "rate": "2",
       "status": "verified",
       "channel": "portal",
-      "note": "prepaid rentals booked through American Express Travel"
+      "note": "prepaid rentals booked through American Express Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/en-us/account/get-started/gold/earn-rewards"
     }
   ],
   "point_value": {
     "cents": "1",
     "status": "policy",
     "source_url": "https://www.americanexpress.com/us/credit-cards/",
-    "checked_on": "2026-12-02"
+    "checked_on": "2026-12-02",
+    "evidence": "excerpt"
   },
   "excluded_by_design": [
     "sign-up bonus",
     "statement credits"
+  ],
+  "extra_sources": [
+    "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/gold-card/91101-10-0"
   ]
 }

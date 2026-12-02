@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.citi.com/credit-cards/citi-costco-anywhere-visa-credit-card?afc=161&category=view-all-credit-cards"
   },
   "base": {
     "rate": "0.01",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
   },
   "rules": [
     {
@@ -24,7 +28,9 @@
       "cap_group": "gas",
       "merchants": [
         "costco"
-      ]
+      ],
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
     },
     {
       "id": "other_gas_4pct",
@@ -40,7 +46,9 @@
         "bjs",
         "target"
       ],
-      "note": "other eligible gas and EV charging; superstores, supermarkets and warehouse clubs other than Costco earn 1%"
+      "note": "other eligible gas and EV charging; superstores, supermarkets and warehouse clubs other than Costco earn 1%",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
     },
     {
       "id": "dining_3pct",
@@ -48,7 +56,9 @@
         "dining"
       ],
       "rate": "0.03",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
     },
     {
       "id": "travel_3pct",
@@ -57,7 +67,9 @@
       ],
       "rate": "0.03",
       "status": "verified",
-      "note": "eligible travel incl. Costco Travel; train and commuter travel earn 1%"
+      "note": "eligible travel incl. Costco Travel; train and commuter travel earn 1%",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
     },
     {
       "id": "costco_2pct",
@@ -72,7 +84,9 @@
       "exclude_categories": [
         "gas"
       ],
-      "note": "all other purchases at Costco and Costco.com (gas is the 5%/4% rule, then 1% past the cap)"
+      "note": "all other purchases at Costco and Costco.com (gas is the 5%/4% rule, then 1% past the cap)",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
     }
   ],
   "membership_required": "costco",

@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/quicksilver-vs-quicksilverone"
   },
   "base": {
     "rate": "0.015",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/quicksilver-vs-quicksilverone"
   },
   "rules": [
     {
@@ -23,7 +27,9 @@
       "rate": "0.05",
       "status": "verified",
       "channel": "portal",
-      "note": "5% on hotels, vacation rentals, rental cars and activities booked through Capital One Travel"
+      "note": "5% on hotels, vacation rentals, rental cars and activities booked through Capital One Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/quicksilver-vs-quicksilverone"
     }
   ],
   "extra_sources": [

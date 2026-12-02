@@ -17,7 +17,8 @@ def test_the_committed_results_page_is_current() -> None:
 
 def test_the_page_states_what_it_proves() -> None:
     text = render()
-    assert "**50 of 50 pass.**" in text
+    assert "**52 of 52 pass.**" in text
+    assert "| verified | excerpt | 119 |" in text and "| unverified | excerpt | 12 |" in text
     assert "Apple Card" in text
     assert "closed to new applicants" in text  # Citi Custom Cash
 

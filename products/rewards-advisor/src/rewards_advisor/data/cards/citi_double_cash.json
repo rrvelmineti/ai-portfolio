@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.citi.com/usc/lpaca/citi/cards/doublecash/external_2411dc/index.html"
   },
   "base": {
     "rate": "0.02",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.citi.com/usc/lpaca/citi/cards/doublecash/external_2411dc/index.html"
   },
   "rules": [
     {
@@ -23,7 +27,9 @@
       "rate": "0.05",
       "status": "verified",
       "channel": "portal",
-      "note": "5% total on hotels, car rentals and attractions booked through Citi Travel (attractions are not a modelled category)"
+      "note": "5% total on hotels, car rentals and attractions booked through Citi Travel (attractions are not a modelled category)",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/credit-cards/credit-card-rewards/citi-double-cash-credit-card-benefits"
     }
   ],
   "excluded_by_design": [

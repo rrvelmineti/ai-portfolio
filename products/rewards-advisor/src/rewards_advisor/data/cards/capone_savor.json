@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/everything-about-savor/"
   },
   "base": {
     "rate": "0.01",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/everything-about-savor/"
   },
   "rules": [
     {
@@ -25,7 +29,9 @@
         "walmart",
         "target"
       ],
-      "note": "grocery stores, excluding superstores like Walmart and Target"
+      "note": "grocery stores, excluding superstores like Walmart and Target",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/credit-cards/cash-back/quicksilver"
     },
     {
       "id": "dining_3pct",
@@ -33,7 +39,9 @@
         "dining"
       ],
       "rate": "0.03",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/everything-about-savor/"
     },
     {
       "id": "entertainment_3pct",
@@ -41,7 +49,9 @@
         "entertainment"
       ],
       "rate": "0.03",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/everything-about-savor/"
     },
     {
       "id": "streaming_3pct",
@@ -50,7 +60,9 @@
       ],
       "rate": "0.03",
       "status": "verified",
-      "note": "popular streaming services"
+      "note": "popular streaming services",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/everything-about-savor/"
     },
     {
       "id": "portal_5pct",
@@ -60,7 +72,9 @@
       ],
       "rate": "0.05",
       "status": "verified",
-      "channel": "portal"
+      "channel": "portal",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/everything-about-savor/"
     }
   ],
   "extra_sources": [

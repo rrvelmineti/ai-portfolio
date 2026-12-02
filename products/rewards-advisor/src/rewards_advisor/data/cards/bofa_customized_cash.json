@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices"
   },
   "base": {
     "rate": "0.01",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices"
   },
   "rules": [
     {
@@ -28,7 +32,9 @@
       "status": "verified",
       "cap_group": "combined",
       "selection": "choose",
-      "note": "the holder picks one category; changeable once a month"
+      "note": "the holder picks one category; changeable once a month",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices"
     },
     {
       "id": "groceries_wholesale_2pct",
@@ -38,7 +44,9 @@
       ],
       "rate": "0.02",
       "status": "verified",
-      "cap_group": "combined"
+      "cap_group": "combined",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices"
     }
   ],
   "cap_groups": {

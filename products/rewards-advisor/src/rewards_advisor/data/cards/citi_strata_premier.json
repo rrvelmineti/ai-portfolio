@@ -7,11 +7,15 @@
   "reward_unit": "points",
   "annual_fee": {
     "amount": "95",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.citi.com/credit-cards/citi-premier-credit-card/additional-information"
   },
   "base": {
     "rate": "1",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits"
   },
   "rules": [
     {
@@ -23,7 +27,9 @@
       "rate": "10",
       "status": "verified",
       "channel": "portal",
-      "note": "hotels, car rentals and attractions booked on cititravel.com"
+      "note": "hotels, car rentals and attractions booked on cititravel.com",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits"
     },
     {
       "id": "flights_3x",
@@ -31,7 +37,9 @@
         "flights"
       ],
       "rate": "3",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits"
     },
     {
       "id": "hotels_3x",
@@ -40,7 +48,9 @@
       ],
       "rate": "3",
       "status": "verified",
-      "note": "other hotel purchases"
+      "note": "other hotel purchases",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits"
     },
     {
       "id": "dining_3x",
@@ -48,7 +58,9 @@
         "dining"
       ],
       "rate": "3",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits"
     },
     {
       "id": "groceries_3x",
@@ -57,7 +69,9 @@
       ],
       "rate": "3",
       "status": "verified",
-      "note": "supermarkets"
+      "note": "supermarkets",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits"
     },
     {
       "id": "gas_3x",
@@ -66,14 +80,18 @@
       ],
       "rate": "3",
       "status": "verified",
-      "note": "gas and EV charging stations"
+      "note": "gas and EV charging stations",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-benefits"
     }
   ],
   "point_value": {
     "cents": "1",
     "status": "verified",
     "source_url": "https://www.citi.com/usc/lpaca/citi/cards/doublecash/external_2411dc/index.html",
-    "checked_on": "2026-12-02"
+    "checked_on": "2026-12-02",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.citi.com/credit-cards/citi-custom-cash-credit-card?pdp=new_cc"
   },
   "excluded_by_design": [
     "sign-up bonus",

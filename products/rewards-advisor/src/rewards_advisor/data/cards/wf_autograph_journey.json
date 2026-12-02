@@ -7,11 +7,15 @@
   "reward_unit": "points",
   "annual_fee": {
     "amount": "95",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
   },
   "base": {
     "rate": "1",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
   },
   "rules": [
     {
@@ -20,7 +24,9 @@
         "hotels"
       ],
       "rate": "5",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
     },
     {
       "id": "airlines_4x",
@@ -28,7 +34,9 @@
         "flights"
       ],
       "rate": "4",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
     },
     {
       "id": "dining_travel_3x",
@@ -38,7 +46,9 @@
       ],
       "rate": "3",
       "status": "verified",
-      "note": "restaurants and other travel"
+      "note": "restaurants and other travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
     }
   ],
   "extra_sources": [
@@ -46,9 +56,11 @@
   ],
   "point_value": {
     "cents": "1",
-    "status": "verified",
+    "status": "policy",
     "source_url": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards",
-    "checked_on": "2026-12-02"
+    "checked_on": "2026-12-02",
+    "note": "the issuer page states this value but only one issuer page was read; kept as the engine's 1-cent policy",
+    "evidence": "excerpt"
   },
   "excluded_by_design": [
     "sign-up bonus",

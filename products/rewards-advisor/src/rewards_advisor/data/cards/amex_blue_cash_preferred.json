@@ -8,11 +8,15 @@
   "annual_fee": {
     "amount": "95",
     "status": "verified",
-    "note": "$0 for the first year, then $95"
+    "note": "$0 for the first year, then $95",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
   },
   "base": {
     "rate": "0.01",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
   },
   "rules": [
     {
@@ -26,7 +30,9 @@
         "amount": "6000",
         "period": "year"
       },
-      "note": "U.S. supermarkets"
+      "note": "U.S. supermarkets",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
     },
     {
       "id": "streaming_6pct",
@@ -35,7 +41,9 @@
       ],
       "rate": "0.06",
       "status": "verified",
-      "note": "select U.S. streaming subscriptions"
+      "note": "select U.S. streaming subscriptions",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
     },
     {
       "id": "transit_3pct",
@@ -43,7 +51,9 @@
         "transit"
       ],
       "rate": "0.03",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
     },
     {
       "id": "gas_3pct",
@@ -52,7 +62,9 @@
       ],
       "rate": "0.03",
       "status": "verified",
-      "note": "U.S. gas stations"
+      "note": "U.S. gas stations",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
     }
   ],
   "excluded_by_design": [

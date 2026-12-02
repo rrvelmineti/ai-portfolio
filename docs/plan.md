@@ -199,7 +199,7 @@ with its issuer URL and the date checked; no personal data.
 - Phases:
   - 0. Own deploy unit: image, Render service, deploy branch, Neon database, `REWARDS_` settings,
     import-boundary check (ADR 0029) — **Built, held as a PR until the Claims demo recording is done**
-  - 1. Rules engine: one function for every reward number, 25 cards with sources, 50 hand-checked golden
+  - 1. Rules engine: one function for every reward number, 25 cards with sources and evidence, 52 hand-checked golden
     scenarios (ADRs 0030, 0031) — **Built, held as a PR**
   - 2. Wallet optimiser: which cards to carry, ported from the old MILP, calling the engine's reward
     function so there is one source of truth; the remaining five old tests — **Not started**

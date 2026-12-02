@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.wellsfargo.com/cards"
   },
   "base": {
     "rate": "0.02",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.wellsfargo.com/cards"
   },
   "rules": [],
   "excluded_by_design": [

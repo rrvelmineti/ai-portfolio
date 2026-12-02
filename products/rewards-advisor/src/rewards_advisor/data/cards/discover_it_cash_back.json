@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.discover.com/credit-cards/no-annual-fee-credit-cards"
   },
   "base": {
     "rate": "0.01",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.discover.com/credit-cards/no-annual-fee-credit-cards"
   },
   "rules": [
     {
@@ -22,13 +26,15 @@
         "streaming"
       ],
       "rate": "0.05",
-      "status": "verified",
+      "status": "unverified",
       "cap": {
         "amount": "1500",
         "period": "quarter"
       },
       "quarter": "2026Q1",
-      "requires_activation": true
+      "requires_activation": true,
+      "note": "Only one issuer source was read; left unverified.",
+      "evidence": "excerpt"
     },
     {
       "id": "rotating_2026q2",
@@ -37,13 +43,15 @@
         "home_improvement"
       ],
       "rate": "0.05",
-      "status": "verified",
+      "status": "unverified",
       "cap": {
         "amount": "1500",
         "period": "quarter"
       },
       "quarter": "2026Q2",
-      "requires_activation": true
+      "requires_activation": true,
+      "note": "Only one issuer source was read; left unverified.",
+      "evidence": "excerpt"
     },
     {
       "id": "rotating_2026q3",
@@ -53,14 +61,15 @@
         "drugstore"
       ],
       "rate": "0.05",
-      "status": "verified",
+      "status": "unverified",
       "cap": {
         "amount": "1500",
         "period": "quarter"
       },
       "quarter": "2026Q3",
       "requires_activation": true,
-      "note": "gas stations, transportation and drug stores per discover.com; one third-party calendar also lists flights, which Discover's page does not"
+      "note": "gas stations, transportation and drug stores per discover.com; one third-party calendar also lists flights, which Discover's page does not Only one issuer source was read; left unverified.",
+      "evidence": "excerpt"
     },
     {
       "id": "rotating_2026q4",
@@ -76,7 +85,9 @@
         "period": "quarter"
       },
       "quarter": "2026Q4",
-      "requires_activation": true
+      "requires_activation": true,
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.discover.com/credit-cards/cash-back/cashback-bonus.html"
     },
     {
       "id": "rotating_2027q1",
@@ -86,7 +97,7 @@
         "department_stores"
       ],
       "rate": "0.05",
-      "status": "verified",
+      "status": "unverified",
       "cap": {
         "amount": "1500",
         "period": "quarter"
@@ -97,7 +108,8 @@
         "walmart",
         "target"
       ],
-      "note": "grocery stores (not Walmart or Target), home improvement stores, department stores; activation opened 2026-12-01"
+      "note": "grocery stores (not Walmart or Target), home improvement stores, department stores; activation opened 2026-12-01 Only one issuer source was read; left unverified.",
+      "evidence": "excerpt"
     }
   ],
   "extra_sources": [

@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
   },
   "base": {
     "rate": "0.01",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
   },
   "rules": [
     {
@@ -24,7 +28,9 @@
       "cap": {
         "amount": "6000",
         "period": "year"
-      }
+      },
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
     },
     {
       "id": "online_3pct",
@@ -37,7 +43,9 @@
         "amount": "6000",
         "period": "year"
       },
-      "note": "U.S. online retail"
+      "note": "U.S. online retail",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
     },
     {
       "id": "gas_3pct",
@@ -49,7 +57,9 @@
       "cap": {
         "amount": "6000",
         "period": "year"
-      }
+      },
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
     }
   ],
   "excluded_by_design": [

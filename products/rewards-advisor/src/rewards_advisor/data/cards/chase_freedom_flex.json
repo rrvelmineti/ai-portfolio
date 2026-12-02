@@ -7,11 +7,15 @@
   "reward_unit": "cash",
   "annual_fee": {
     "amount": "0",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/freedom"
   },
   "base": {
     "rate": "0.01",
-    "status": "verified"
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://media.chase.com/news/chase-freedom-2026-q4-categories"
   },
   "rules": [
     {
@@ -21,7 +25,9 @@
       ],
       "rate": "0.05",
       "status": "verified",
-      "channel": "portal"
+      "channel": "portal",
+      "evidence": "excerpt",
+      "corroborated_by": "https://media.chase.com/news/chase-freedom-2026-q4-categories"
     },
     {
       "id": "dining_3pct",
@@ -29,7 +35,9 @@
         "dining"
       ],
       "rate": "0.03",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://media.chase.com/news/chase-freedom-2026-q4-categories"
     },
     {
       "id": "drugstore_3pct",
@@ -37,7 +45,9 @@
         "drugstore"
       ],
       "rate": "0.03",
-      "status": "verified"
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://media.chase.com/news/chase-freedom-2026-q4-categories"
     },
     {
       "id": "rotating_2026q3",
@@ -47,14 +57,15 @@
         "entertainment"
       ],
       "rate": "0.05",
-      "status": "verified",
+      "status": "unverified",
       "cap": {
         "amount": "1500",
         "period": "quarter"
       },
       "quarter": "2026Q3",
       "requires_activation": true,
-      "note": "gas stations, public transit, EV charging, select live entertainment (and United Way, not modelled)"
+      "note": "gas stations, public transit, EV charging, select live entertainment (and United Way, not modelled) Only one issuer source was read; left unverified.",
+      "evidence": "excerpt"
     },
     {
       "id": "rotating_2026q4",
@@ -74,7 +85,9 @@
         "walmart",
         "target"
       ],
-      "note": "grocery stores (not Walmart or Target) and dining; American Red Cross donations are not modelled"
+      "note": "grocery stores (not Walmart or Target) and dining; American Red Cross donations are not modelled",
+      "evidence": "excerpt",
+      "corroborated_by": "https://media.chase.com/news/chase-freedom-2026-q4-categories"
     },
     {
       "id": "rotating_2027q1",
@@ -83,7 +96,7 @@
         "streaming"
       ],
       "rate": "0.05",
-      "status": "verified",
+      "status": "unverified",
       "cap": {
         "amount": "1500",
         "period": "quarter"
@@ -94,7 +107,8 @@
         "walmart",
         "target"
       ],
-      "note": "grocery stores (not Walmart or Target) and top streaming services; activation opens 2026-12-15"
+      "note": "grocery stores (not Walmart or Target) and top streaming services; activation opens 2026-12-15 Only one issuer source was read; left unverified.",
+      "evidence": "excerpt"
     }
   ],
   "extra_sources": [

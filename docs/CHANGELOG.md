@@ -10,8 +10,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   year counted by replay; shared caps, rotating quarters, choose-one categories, channels, merchants, points
   at a fixed cents-per-point; typed warnings for every assumption; unverified terms left out by default.
 - 25 popular US cards as JSON (`rewards_advisor/data/cards/`), each with its issuer source URL, the date
-  checked and a status on every term; 22 fully verified, three with named unverified terms.
-- 50 hand-computed golden scenarios (`eval/golden.jsonl`) with the arithmetic; 50 of 50 pass; results page
+  checked, a status and an evidence level (`page` or `excerpt`) on every term. All 140 terms were read from
+  search excerpts; 119 are verified because a second issuer source agrees, 9 are valuation policy, 12 are
+  unverified. `open_to_new_applicants` per card: a closed card is left out of `best_card` unless the user
+  holds it.
+- 52 hand-computed golden scenarios (`eval/golden.jsonl`) with the arithmetic; 52 of 52 pass; results page
   `products/rewards-advisor/docs/rules-results.md` kept current by a test.
 - The old optimiser's maths, a hand-checked $325 case and the README sample are ported; its wallet optimiser
   is the next phase.
