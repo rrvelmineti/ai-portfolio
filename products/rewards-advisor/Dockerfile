@@ -12,8 +12,7 @@ FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa
 FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS builder
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
-ENV UV_PROJECT_ENVIRONMENT=/app/.venv UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
-    UV_PYTHON_INSTALL_DIR=/app/.python
+ENV UV_PROJECT_ENVIRONMENT=/app/.venv UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 COPY pyproject.toml uv.lock ./
 COPY core core
 COPY products/rewards-advisor products/rewards-advisor
@@ -33,7 +32,6 @@ RUN apt-get update \
     && useradd --system --uid 10001 --user-group --no-create-home --home-dir /app app
 WORKDIR /app
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
-COPY --from=builder --chown=app:app /app/.python /app/.python
 COPY --chown=app:app products/rewards-advisor/start.sh start.sh
 ENV UV_PROJECT_ENVIRONMENT=/app/.venv \
     PATH=/app/.venv/bin:$PATH \
