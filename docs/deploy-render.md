@@ -135,7 +135,7 @@ From then on, every merge to `main` that passes CI deploys the same way.
 
 Open the URL. The first visit after 15 idle minutes takes about a minute while Render wakes
 the service.
-- **Sign-in card:** it lists the three guest logins (**Use** fills them in).
+- **Sign-in card:** it lists the guest logins as one card each (role, what it does, and a **Sign in as …** button that signs in).
 - **Home page footnote:** it says the demo runs the **light** profile and links to **Light
   vs full**.
 - **The walkthrough** (`docs/demo-walkthrough.md`) works as a guest up to the sign-off

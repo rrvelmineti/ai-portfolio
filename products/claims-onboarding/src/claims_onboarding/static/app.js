@@ -305,6 +305,11 @@
     sess.timer = setInterval(tick, TICK_MS);
   }
 
+  var GUEST_ROLES = {
+    "demo-viewer": {name: "Viewer", what: "Looks around: read-only."},
+    "demo-analyst": {name: "Analyst", what: "Uploads files, maps columns, drafts letters."},
+    "demo-reviewer": {name: "Reviewer", what: "A second analyst, for the four-eyes rule."},
+    "demo-manager": {name: "Manager", what: "Approves letters and signs off go-live."}};
   function signin(done) {
     var main = document.querySelector("main"), box = document.createElement("div");
     box.className = "card signin"; box.id = "signin";
@@ -319,13 +324,17 @@
     main.appendChild(box);
     fetch("/ui/guests").then(function (r) { return r.ok ? r.json() : []; }).then(function (gs) {
       if (!gs.length) return;
-      var h = "<p class='muted'>Guest logins on this demo (reset nightly). <code>demo-manager</code> can sign off, approve letters and accept exceptions; the <code>demo-admin</code> account is private:</p><table>";
+      // One card per guest: what the role does and one button. The passwords are never shown;
+      // they stay in this closure, and the button fills the form and signs in.
+      var h = "<h3 class='mt0'>Guest logins</h3><p class='muted'>Reset nightly. The demo-admin account is private.</p><ul class='guests'>";
       gs.forEach(function (g, i) {
-        h += "<tr><td><code>" + esc(g.username) + "</code></td><td>" + esc(g.role) + "</td><td><code>" + esc(g.password) +
-          "</code></td><td><button type='button' class='secondary' data-g='" + i + "'>Use</button></td></tr>"; });
-      var div = document.createElement("div"); div.innerHTML = h + "</table>"; box.appendChild(div);
+        var info = GUEST_ROLES[String(g.username).split("/").pop()] || {name: String(g.role).charAt(0).toUpperCase() + String(g.role).slice(1), what: ""};
+        h += "<li><div class='who'><strong>" + esc(info.name) + "</strong>" + (info.what ? "<span class='muted'>" + esc(info.what) + "</span>" : "") +
+          "</div><button type='button' class='guest-go' data-g='" + i + "'>Sign in as " + esc(info.name) + "</button></li>"; });
+      var div = document.createElement("div"); div.innerHTML = h + "</ul>"; box.appendChild(div);
       div.querySelectorAll("button[data-g]").forEach(function (b) { b.onclick = function () {
-        var g = gs[+b.dataset.g]; $("app-user").value = g.username; $("app-pw").value = g.password; }; });
+        var g = gs[+b.dataset.g]; $("app-user").value = g.username; $("app-pw").value = g.password;
+        $("app-login").requestSubmit(); }; });
     }).catch(function () { /* no guests: local demo */ });
     $("app-login").onsubmit = async function (ev) {
       ev.preventDefault();
