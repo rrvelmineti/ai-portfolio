@@ -13,6 +13,75 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides what the rest of the run does (.github/claims-paths.txt, scripts/path_gate.py).
+  # Skipped jobs count as passing for required checks, which a workflow-level `paths:` filter
+  # would not. A push to main is compared with the last *deployed* commit (the `deploy`
+  # branch), not just its parent: if an earlier claims change failed CI and was never
+  # deployed, a later docs-only commit still runs the claims tests. If the base is unknown,
+  # everything runs.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      claims: ${{ steps.ci.outputs.changed }}
+      infra: ${{ steps.infra.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch the deploy branch (absent before the first deploy)
+        run: git fetch --no-tags origin deploy:refs/remotes/origin/deploy || true
+
+      - name: Claims tests and image
+        id: ci
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            python3 scripts/path_gate.py --list ci --merge-base \
+              --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.event.pull_request.head.sha }}"
+          else
+            python3 scripts/path_gate.py --list ci --base-branch deploy \
+              --fallback "${{ github.event.before }}" --head "${{ github.sha }}"
+          fi
+
+      - name: Terraform
+        id: infra
+        run: |
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            python3 scripts/path_gate.py --list infra --merge-base \
+              --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.event.pull_request.head.sha }}"
+          else
+            python3 scripts/path_gate.py --list infra --base "${{ github.event.before }}" --head "${{ github.sha }}"
+          fi
+
+  # Always on: the one gate every change passes, whatever it touches.
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Install Python and dependencies
+        run: |
+          uv python install
+          uv sync --locked
+
+      - name: Ruff lint
+        run: uv run ruff check --output-format=github .
+
+      - name: Ruff format check
+        run: uv run ruff format --check .
+
+      - name: Mypy type check
+        run: uv run mypy
+
   # The suite runs once per deployment profile, so CI matches what is deployed (ADR 0025):
   # full = local models (spaCy lg, the default); light = the 512 MB host's profile (spaCy sm,
   # free text masked whole). Only the *profile* variables differ: a deployment's other
@@ -20,6 +89,8 @@ jobs:
   # by conftest.py, so neither leg depends on what a host exports.
   lint-and-test:
     name: lint-and-test (${{ matrix.profile }})
+    needs: changes
+    if: needs.changes.outputs.claims == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -84,19 +155,6 @@ jobs:
       - name: Download and verify local models
         run: uv run python scripts/download_guard_model.py
 
-      # Static checks do not depend on the profile: once is enough.
-      - name: Ruff lint
-        if: matrix.profile == 'full'
-        run: uv run ruff check --output-format=github .
-
-      - name: Ruff format check
-        if: matrix.profile == 'full'
-        run: uv run ruff format --check .
-
-      - name: Mypy type check
-        if: matrix.profile == 'full'
-        run: uv run mypy
-
       # The browser test (products/claims-onboarding/tests/test_ui_e2e.py) needs Chromium.
       # apt mirrors time out now and then (seen twice in one run); retry rather than fail the build
       - name: Install Chromium for the browser test
@@ -140,6 +198,8 @@ jobs:
   # Chromium is covered by lint-and-test; the post-deploy live walk stays on Chromium (ADR 0026).
   browsers:
     name: browser tests (${{ matrix.engine }})
+    needs: changes
+    if: needs.changes.outputs.claims == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -243,6 +303,8 @@ jobs:
   # Builds the demo image on every PR and on main, and scans it (ADR 0008). Never pushes
   # and never deploys: deployment is deploy.yml, after CI passes on main.
   image:
+    needs: changes
+    if: needs.changes.outputs.claims == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -296,6 +358,8 @@ jobs:
   # AWS production path (ADR 0008): validated on every PR, never applied. No AWS
   # credentials exist in this workflow.
   terraform:
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

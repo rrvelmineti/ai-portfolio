@@ -12,6 +12,10 @@
 # opens a GitHub issue with the log link and the screenshot is kept as an artifact.
 #
 # Runs only when DEPLOY_ENABLED is "true". Needs the secrets deploy.yml already uses.
+#
+# After a deploy only if the deploy job really ran and succeeded: a Deploy demo run whose
+# path check said "nothing to deploy" ends green too, and must not walk (or reseed) the live
+# demo. Manual runs always walk.
 name: UI walk
 
 on:
@@ -24,17 +28,41 @@ on:
 permissions:
   contents: read
   issues: write   # to open an issue when the walk fails
+  actions: read   # to see whether the triggering run's deploy job ran
 
 concurrency:
   group: demo-database   # never overlaps a deploy or the nightly reset
   cancel-in-progress: false
 
 jobs:
-  walk:
+  deployed:
     if: >-
       vars.DEPLOY_ENABLED == 'true' &&
       (github.event_name == 'workflow_dispatch' ||
        github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      walk: ${{ steps.check.outputs.walk }}
+    steps:
+      - name: Did the deploy job succeed in the triggering run?
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            echo "walk=true" >> "$GITHUB_OUTPUT"; echo "manual run: walk"; exit 0
+          fi
+          result=$(gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID/jobs" \
+            --jq '[.jobs[] | select(.name == "deploy") | .conclusion] | first // "none"')
+          echo "deploy job in run $RUN_ID: $result"
+          if [ "$result" = success ]; then echo "walk=true" >> "$GITHUB_OUTPUT"
+          else echo "walk=false" >> "$GITHUB_OUTPUT"; echo "no deploy happened: nothing to walk"; fi
+
+  walk:
+    needs: deployed
+    if: needs.deployed.outputs.walk == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

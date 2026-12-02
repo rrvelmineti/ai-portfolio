@@ -129,6 +129,53 @@ on the shared platform. Synthetic claims data only.
      - Follow-up: a recurring-exceptions intent for the assistant (needs a fresh held-out set)
   9. **Showcase:** metrics dashboard, implementation kit, demo video, case study — **Done** except the video itself, which is recorded from [the script](demo-script.md) (ADR 0021): metrics screen, guest manager, results registry with a README-match test, implementation kit, case study, hosted-demo smoke walk, optional daily digest
 
+## Before product 2
+
+Claims is the only product with code, and it owns the root: the Dockerfile, `render.yaml`, the deploy
+chain, the demo-database concurrency group, the Actions secrets and most of `scripts/` and `docs/`. Do these
+before any second product gets code. The urgent part (path-gated CI, deploy and UI walk) is done: ADR 0028.
+
+Status: **Not started** (only the path gates are done)
+
+1. **Move the claims scripts and docs into `products/claims-onboarding/`.** Scripts: seed, smoke, reset,
+   integration checks, Neon restore check, recovery drill, load test, OpenAPI export, header check, follow-up.
+   Docs: case study, demo script and walkthrough, integration checks, backup and restore, recovery drill,
+   load results, `openapi.json`, deploy docs, and the claims ADRs. Keep stubs or update every link; the
+   Dockerfile, workflows, tests and `.github/claims-paths.txt` follow the move.
+2. **Each product gets its own deploy unit.** Its own Dockerfile, Render service and live URL, deploy branch
+   (`deploy-claims`, `deploy-querydesk`) and Neon database. No shared tables and no shared role grants: the
+   bootstrap and `GRANTS` are per product, with their own app role and their own owner credentials. The
+   claims URL stays `claims-onboarding-demo.onrender.com`; the existing service keeps its name and branch
+   setting, or the change is made in Render at the same time as the workflow rename.
+3. **Workflows get a product prefix.** `claims-deploy`, `claims-ui-walk`, `claims-demo-reset`,
+   `claims-integration-checks`, and so on; one concurrency group per product (`demo-database-claims`);
+   variables and secrets prefixed per product (`CLAIMS_DEPLOY_ENABLED`, `CLAIMS_DEMO_BASE_URL`,
+   `CLAIMS_NEON_OWNER_DATABASE_URL`, `QUERYDESK_*`, ...). Each product has its own path lists
+   (`products/<name>/paths.txt`) for CI and deploy; `core/**` is on every product's lists. Required checks are
+   updated at the same time.
+4. **An import-boundary check in CI.** Products import only `core`; `core` imports no product (the one
+   exception today is a core test that reads the claims Render config). It fails the always-on `lint` job.
+5. **Root README becomes the portfolio front page**, linking each product's demo, video and case study; the
+   claims detail moves to the product README. Each product gets its own CHANGELOG section and its own ADR
+   prefix, so concurrent work does not collide in single files.
+6. **Free-tier limits that shape the above** (checked against the providers' current pages on 2026-12-02;
+   re-check before relying on them, Neon's own pages disagree in places):
+   - Render free web services: 750 free instance hours per workspace per calendar month, shared by all free
+     services in the workspace; they spin down after 15 minutes without traffic and take about a minute to
+     wake; when the hours run out every free service in the workspace is suspended until the next month.
+     A few services that sleep when idle fit, but they share the pool and each has a cold start. Sources:
+     [Render free-tier article](https://render.com/articles/platforms-with-a-real-free-tier-for-developers-in-2026),
+     [Render community answer](https://community.render.com/t/confused-about-the-free-tier/19092/2).
+   - Neon free plan: up to 100 projects, each with its own 100 CU-hours a month, 1 GB of storage (20 GB across
+     all projects) and a 6-hour history window; compute scales to zero after 5 minutes. A database per product
+     fits, each with its own owner role and secrets. Some Neon blog and docs pages show 0.5 GB, 50 CU-hours and
+     10 projects, which look out of date. Sources:
+     [Neon free-plan FAQ](https://neon.com/faqs/free-plan-limits-and-quotas),
+     [Neon plans](https://neon.com/docs/introduction/plans).
+   - Not provider limits but shared today: the free Gemini and Groq keys and their daily quotas, and one
+     GitHub Actions minutes pool. Each product needs its own AI caps (and ideally its own keys) so one demo
+     cannot spend another's allowance.
+
 ## Query Desk
 
 Retrieval-augmented Q&A over a document knowledge base (Postgres + pgvector,
