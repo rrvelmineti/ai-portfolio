@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Sign-in card: guest cards
+- The guest table (long passwords squeezing the buttons so "Use" wrapped letter by letter) is replaced by
+  one card per guest: role, one line on what it does, and a full-width "Sign in as Analyst" button that
+  fills the form and signs in. Passwords are no longer shown (they stay in the page script). Buttons never
+  wrap, fit at 320 px, keep a visible focus ring; a Playwright test checks 320/768/1280 px and axe.
+
 ### Path-gated CI and deploy (ADR 0028)
 - A docs-only or other-product merge no longer redeploys or reseeds the live demo: `deploy.yml` compares with
   the last deployed commit and deploys only for claims, core, the image or the deploy chain

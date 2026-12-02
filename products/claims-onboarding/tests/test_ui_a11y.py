@@ -155,3 +155,81 @@ def test_screens_reflow_at_zoom_without_sideways_scrolling(
             problems.append(f"{path} @ {label}: controls cut off at the right edge: {clipped}")
         problems += [f"{path} @ {label} {v}" for v in _violations(p)]
     assert problems == [], "\n".join(problems)
+
+
+# ---- the guest cards on the sign-in card (the hosted demo lists guests; local runs list none,
+# so the list is supplied here, with long random passwords like the real ones)
+
+GUESTS = [
+    {"username": f"demo/demo-{who}", "role": role, "password": f"pw-{who}-{'x7Qk' * 8}-{who}"}
+    for who, role in (("viewer", "viewer"), ("analyst", "analyst"), ("reviewer", "analyst"),
+                      ("manager", "manager"))
+]  # fmt: skip
+NAMES = ["Viewer", "Analyst", "Reviewer", "Manager"]
+
+
+@pytest.mark.parametrize("width", [320, 768, 1280])
+def test_guest_cards_fit_do_not_wrap_and_stay_accessible(visitor: Visitor, width: int) -> None:
+    p = visitor.page
+    logins: list[str] = []
+
+    def guests(route: Any) -> None:  # noqa: ANN401
+        route.fulfill(json=GUESTS)
+
+    def login(route: Any) -> None:  # noqa: ANN401
+        logins.append(route.request.post_data or "")
+        route.fulfill(status=401, json={"detail": "Sign-in failed"})
+
+    p.route("**/ui/guests", guests)
+    p.route("**/auth/login", login)
+    p.set_viewport_size({"width": width, "height": 900})
+    p.goto(visitor.t.base + "/ui")
+    p.wait_for_selector(".guests button", timeout=60_000)
+    p.wait_for_timeout(300)
+
+    buttons = p.locator(".guests button")
+    assert buttons.count() == 4
+    for name in NAMES:  # an accessible name that says what it does
+        assert p.get_by_role("button", name=f"Sign in as {name}").count() == 1
+    # the passwords are not on the page
+    body = p.content() + p.inner_text("body")
+    assert not any(g["password"] in body for g in GUESTS)
+
+    problems = p.evaluate(
+        """() => {
+          const out = [], card = document.querySelector('#signin').getBoundingClientRect();
+          for (const b of document.querySelectorAll('.guests button')) {
+            const r = document.createRange(); r.selectNodeContents(b);
+            const tops = new Set([...r.getClientRects()].map(x => Math.round(x.top)));
+            const box = b.getBoundingClientRect();
+            if (tops.size !== 1) out.push(b.textContent + ' wraps onto ' + tops.size + ' lines');
+            if (b.scrollWidth > b.clientWidth) out.push(b.textContent + ' overflows itself');
+            if (box.left < card.left - 1 || box.right > card.right + 1)
+              out.push(b.textContent + ' sticks out of the card');
+            if (box.width < Math.min(220, card.width - 40))
+              out.push(b.textContent + ' is only ' + Math.round(box.width) + 'px wide');
+          }
+          const doc = document.documentElement;
+          if (doc.scrollWidth > doc.clientWidth) out.push('the page scrolls sideways');
+          return out;
+        }"""
+    )
+    assert problems == [], f"at {width}px: {problems}"
+
+    # keyboard focus is visible on the button
+    buttons.first.focus()
+    p.keyboard.press("Tab")
+    p.keyboard.press("Shift+Tab")
+    ring = p.evaluate(
+        "() => { const s = getComputedStyle(document.activeElement);"
+        " return [s.outlineStyle, parseFloat(s.outlineWidth)]; }"
+    )
+    assert ring[0] != "none" and ring[1] >= 2, ring
+
+    assert _violations(p) == []  # axe stays clean
+
+    # pressing a button fills the form and submits it with that guest's login
+    p.get_by_role("button", name="Sign in as Analyst").click()
+    p.wait_for_selector("#app-msg:not(:empty)")
+    assert p.input_value("#app-user") == "demo/demo-analyst"
+    assert any("demo%2Fdemo-analyst" in body and GUESTS[1]["password"] in body for body in logins)
