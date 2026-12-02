@@ -5,6 +5,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Path-gated CI and deploy (ADR 0028)
+- A docs-only or other-product merge no longer redeploys or reseeds the live demo: `deploy.yml` compares with
+  the last deployed commit and deploys only for claims, core, the image or the deploy chain
+  (`.github/claims-paths.txt`, `scripts/path_gate.py`). `dry_run` input to print the decision.
+- `ui-walk.yml` walks only after a deploy job that really succeeded.
+- `ci.yml`: always-on `lint` job; the claims test matrix, Firefox/WebKit and the image build run when the
+  claims paths change (core always); Terraform only for `infra/**`.
+- `docs/plan.md`: "Before product 2" isolation plan.
+
 ### QA phase C2: integrations, recovery, audit, load (ADR 0027)
 - **Audit hash chain** (backlog #15): per-tenant chains kept by a trigger, a head and a retention anchor,
   `verify` command and superadmin endpoint, nightly `Audit verify` workflow publishing each chain's head

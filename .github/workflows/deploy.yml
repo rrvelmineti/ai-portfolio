@@ -15,6 +15,12 @@
 #          DEMO_REHEARSAL_PASSWORD (optional: the private rehearsal login),
 #          CLAIMS_FILE_KEYS, CLAIMS_HASH_KEYS (the same values as on Render)
 # Variables: DEPLOY_ENABLED, DEMO_BASE_URL
+#
+# Only a change to the claims product, core, the image or the deploy chain redeploys (the
+# [deploy] list in .github/claims-paths.txt, decided by scripts/path_gate.py against the last
+# deployed commit). A docs-only or other-product merge does not touch the live demo or reseed
+# it. Run manually (workflow_dispatch) it always deploys, unless "dry_run" is ticked: then it
+# only prints the decision.
 name: Deploy demo
 
 on:
@@ -23,6 +29,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print whether a push of this commit would deploy; deploy nothing
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # to move the deploy branch
@@ -32,12 +43,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Does this commit change anything the demo is built from? (A manual run always says yes.)
+  changes:
     if: >-
       vars.DEPLOY_ENABLED == 'true' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.gate.outputs.changed }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      - name: Fetch the deploy branch (absent before the first deploy)
+        run: git fetch --no-tags origin deploy:refs/remotes/origin/deploy || true
+
+      - name: Compare with the last deployed commit
+        id: gate
+        run: python3 scripts/path_gate.py --list deploy --base-branch deploy --head "$SHA"
+
+  deploy:
+    needs: changes
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && !inputs.dry_run &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.deploy == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -1,0 +1,64 @@
+# Which changes matter to the claims-onboarding product. Read by scripts/path_gate.py, which
+# CI (ci.yml) and the deploy chain (deploy.yml, ui-walk.yml) call. Edit the lists here, nowhere
+# else. A pattern is an exact path, a prefix ending in /**, or an fnmatch glob. `@name`
+# includes another list.
+#
+# Core is shared by every product, so core/** is in both lists: a core change always tests and
+# redeploys claims. Other products have no code yet; when product 2 gets code it gets its own
+# lists (docs/plan.md, "Before product 2").
+
+# What changes the running demo: the image, its settings, and the scripts the deploy runs.
+[deploy]
+products/claims-onboarding/**
+core/**
+Dockerfile
+.dockerignore
+.python-version
+render.yaml
+uv.lock
+pyproject.toml
+# files the Dockerfile copies from the root docs
+docs/guardrails-results.md
+docs/deploy-profiles.md
+docs/independent-names-results.json
+# the deploy chain itself, and the scripts it (or the image) runs
+.github/claims-paths.txt
+.github/workflows/deploy.yml
+.github/workflows/ui-walk.yml
+.github/workflows/ci.yml
+scripts/path_gate.py
+scripts/migrate_and_bootstrap.py
+scripts/seed_demo.py
+scripts/seed_walkthrough.py
+scripts/smoke_check.py
+scripts/smoke_story.py
+scripts/reset_demo.py
+scripts/start_runtime.sh
+scripts/build_runtime.sh
+scripts/download_guard_model.py
+
+# What the claims test suite (and the image build) must guard: everything above, plus the
+# root files its tests read (README and docs result blocks, workflows, scripts, eval data).
+[ci]
+@deploy
+README.md
+docs/case-study.md
+docs/demo-script.md
+docs/architecture.md
+docs/openapi.json
+docs/independent-names-results.*
+docs/implementation-kit/**
+eval/**
+scripts/**
+loadtest/**
+conftest.py
+docker-compose.yml
+.env.example
+.pre-commit-config.yaml
+.github/workflows/**
+
+# What the Terraform check guards.
+[infra]
+infra/**
+.github/workflows/ci.yml
+.github/claims-paths.txt
