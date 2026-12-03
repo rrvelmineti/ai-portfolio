@@ -79,7 +79,8 @@ keys: the non-model path must read cleanly). After a successful deploy, `ui-walk
 against the live URL as `smoke-analyst`, `smoke-reviewer` and `smoke-manager`: created for the
 run with fresh random passwords (no new secret), not on the sign-in card (so guests' daily AI
 caps are untouched), and removed by the reset that ends every run. A failure opens a GitHub
-issue and never rolls a deploy back.
+issue and never rolls a deploy back. (Since ADR 0033 the walk runs in a tenant of its own, `walk`,
+so visitors cannot disturb it and it never resets the public demo.)
 
 ## Consequences
 

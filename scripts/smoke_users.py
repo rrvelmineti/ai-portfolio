@@ -3,11 +3,12 @@
     DATABASE_URL=<owner url> SMOKE_ANALYST_PASSWORD=... SMOKE_REVIEWER_PASSWORD=... \
     SMOKE_MANAGER_PASSWORD=... uv run python scripts/smoke_users.py
 
-``smoke-analyst`` and ``smoke-reviewer`` are analysts and ``smoke-manager`` is a manager, in the
-synthetic ``demo`` tenant. They are NOT on the sign-in card (that lists guests only), so
-visitors' per-guest AI caps are untouched. The passwords are made fresh for every run by the
-workflow, and the nightly reset (or the reseed that ends the walk) deletes any user the seed
-doesn't define, so these accounts never outlive the run. Prints names only, never a password."""
+``smoke-analyst`` and ``smoke-reviewer`` are analysts and ``smoke-manager`` is a manager. They live
+in the tenant ``DEMO_TENANT_SLUG`` names (the browser walk's own tenant, ``walk``) or, when it is
+unset, in the synthetic ``demo`` tenant. They are NOT on the sign-in card (that lists guests only),
+so visitors' per-guest AI caps are untouched. The passwords are made fresh for every run by the
+workflow, and the reset that ends the run deletes any user the seed doesn't define, so these
+accounts never outlive it. Prints names only, never a password."""
 
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from ai_platform_auth.passwords import hash_password
 from ai_platform_common.config import get_env
 from ai_platform_common.context import request_context
 from ai_platform_common.db import database_url, get_engine, make_session_factory, session_scope
+from ai_platform_demo.seed import DEMO_TENANT
 from sqlalchemy import select
 
 USERS = (
@@ -38,9 +40,9 @@ def main() -> int:
     try:
         with request_context(f"smoke-users-{uuid.uuid4()}"), session_scope(
                 make_session_factory(engine)) as session:  # fmt: skip
-            tenant = session.scalar(select(Tenant).where(Tenant.slug == "demo"))
+            tenant = session.scalar(select(Tenant).where(Tenant.slug == DEMO_TENANT))
             if tenant is None:
-                print("the demo tenant doesn't exist yet", file=sys.stderr)
+                print(f"the {DEMO_TENANT} tenant doesn't exist yet", file=sys.stderr)
                 return 2
             for name, role, var in USERS:
                 user = session.scalar(select(User).where(User.tenant_id == tenant.id,

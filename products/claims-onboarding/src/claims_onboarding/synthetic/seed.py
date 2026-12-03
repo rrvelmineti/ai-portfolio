@@ -22,6 +22,7 @@ from typing import Any
 
 from ai_platform_auth import Role, TenantScope, audit
 from ai_platform_auth.models import Tenant, User
+from ai_platform_demo.seed import DEMO_TENANT
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -31,7 +32,6 @@ from claims_onboarding.synthetic.dictionary import DICTIONARY_PATH, SYNTHETIC_DI
 from claims_onboarding.synthetic.formats import read
 from claims_onboarding.synthetic.profiles import CLIENTS
 
-DEMO_TENANT = "demo"
 SYSTEM_USERNAME = "system:seed"
 UNUSABLE_PASSWORD_HASH = "!"  # noqa: S105 - not a secret: no password ever verifies against it
 
