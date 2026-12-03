@@ -5,6 +5,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### The UI walk gets its own tenant; a flaky HubSpot test fixed (ADR 0033, issue #66)
+- `ui-walk.yml` builds the walkthrough story in a tenant of its own (`walk`), signs in as `walk/smoke-...`, and
+  always cleans only that tenant. Public guests (`demo/...`) cannot see or change it, and the walk no longer
+  resets or reseeds the public demo. `DEMO_TENANT_SLUG` (default `demo`, validated) points the seed, story,
+  smoke-user and reset scripts at another tenant; Claims' `DEMO_TENANT` now comes from core.
+- Tests: two real tenants at the API (a guest sees none of the walk's files and gets 404 acting on them), the
+  workflow's isolation checked statically, the slug override and its validation.
+- `test_crm.py::test_only_the_named_tenant_syncs_and_same_codes_never_mix` compared a bare `222` substring
+  against request bodies that hold random tenant slugs; it now compares the `claims_row_count` field's values.
+
 ### Rewards Advisor phase 1: the rules engine (ADRs 0030, 0031)
 - `rewards_advisor.rules`: `reward_for`, `best_card`, `annual_net`; `Decimal` money; caps by month, quarter or
   year counted by replay; shared caps, rotating quarters, choose-one categories, channels, merchants, points

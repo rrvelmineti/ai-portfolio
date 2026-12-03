@@ -7,6 +7,7 @@ seed or reset; the hosted app never gets it (ADR 0008).
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Mapping
 
@@ -18,7 +19,18 @@ from ai_platform_common.config import get_env
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-DEMO_TENANT = "demo"
+
+def _tenant_slug() -> str:
+    """The tenant the seed, the story and the reset work on: ``demo``, unless ``DEMO_TENANT_SLUG``
+    names another. Only CI sets it, to give the post-deploy browser walk a tenant of its own that
+    the public guests (who sign in as ``demo/...``) can neither see nor change."""
+    slug = get_env("DEMO_TENANT_SLUG") or "demo"
+    if not re.fullmatch(r"[a-z][a-z0-9-]{1,30}", slug):
+        raise ValueError(f"DEMO_TENANT_SLUG is not a valid tenant slug: {slug!r}")
+    return slug
+
+
+DEMO_TENANT = _tenant_slug()
 DEMO_USERS: list[tuple[str, Role, str]] = [
     ("demo-admin", Role.ADMIN, "DEMO_ADMIN_PASSWORD"),
     ("demo-analyst", Role.ANALYST, "DEMO_ANALYST_PASSWORD"),

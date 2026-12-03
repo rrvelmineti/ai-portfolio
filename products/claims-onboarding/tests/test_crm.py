@@ -436,6 +436,16 @@ def test_with_hubspot_tenant_unset_nothing_is_queued_or_sent(
     assert (row.status, row.last_error) == ("dead", "not_configured")
 
 
+def _field_values(node: Any, name: str) -> list[str]:  # noqa: ANN401 - a decoded JSON body
+    """Every value of a field called ``name`` anywhere in a JSON body."""
+    if isinstance(node, dict):
+        found = [str(v) for k, v in node.items() if k == name]
+        return found + [x for v in node.values() for x in _field_values(v, name)]
+    if isinstance(node, list):
+        return [x for v in node for x in _field_values(v, name)]
+    return []
+
+
 def test_only_the_named_tenant_syncs_and_same_codes_never_mix(
     session: Session, session_factory: sessionmaker[Session], org_a: Org, org_b: Org,
     ingestion: Ingestion, hub: FakeHubSpot, enabled: None,
@@ -450,7 +460,12 @@ def test_only_the_named_tenant_syncs_and_same_codes_never_mix(
     notifier(session_factory, ingestion, hub).deliver()
     assert list(hub.deals) == [f"{org_a.tenant.slug}:SAME"]
     assert hub.deals[f"{org_a.tenant.slug}:SAME"]["properties"]["claims_row_count"] == "111"
-    assert "222" not in hub.bodies()  # B's data was never even read into a request
+    # B's data was never even read into a request. Compare the field's values, not a substring:
+    # request bodies hold generated ids (a tenant slug is random hex), and "222" can occur in one.
+    counts = [
+        v for s in hub.seen if s.body is not None for v in _field_values(s.body, "claims_row_count")
+    ]
+    assert counts and "222" not in counts and set(counts) == {"111"}
     assert snaps(session, org_b, "SAME")[0].row_count == 222  # (it exists; it just isn't synced)
     other = snaps(session, org_a, "SAME")
     assert [s.external_id for s in other] == [f"{org_a.tenant.slug}:SAME"]  # scoped to A

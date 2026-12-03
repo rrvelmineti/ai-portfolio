@@ -5,11 +5,13 @@
 # edited and approved, sign-off, an exception finished and accepted, and every screen at 375px.
 # Before it, the security headers are checked as the browser receives them through Render's edge.
 #
-# It signs in as dedicated users (smoke-analyst, smoke-reviewer, smoke-manager) that exist only for
-# the run: fresh random passwords, created with the owner role, not on the sign-in card, so the
-# guests' daily AI caps are untouched. Afterwards, whatever happened, the demo is reset and the
-# story reseeded (the reset also deletes those users). A failure never rolls a deploy back: it
-# opens a GitHub issue with the log link and the screenshot is kept as an artifact.
+# The walk has a tenant of its own (`walk`, ADR 0033). Every run builds the walkthrough story there
+# with the owner role, signs in as dedicated users (smoke-analyst, smoke-reviewer, smoke-manager:
+# fresh random passwords, not on the sign-in card) and walks it. The public guests sign in as
+# `demo/...`, so they can neither see nor change the walk's data, and the walk never touches the
+# demo's. Afterwards, whatever happened, only the walk tenant is cleaned (the smoke users are
+# deleted too). A failure never rolls a deploy back: it opens a GitHub issue with the log link and
+# the screenshot is kept as an artifact.
 #
 # Runs only when DEPLOY_ENABLED is "true". Needs the secrets deploy.yml already uses.
 #
@@ -67,6 +69,8 @@ jobs:
     timeout-minutes: 30
     env:
       DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+      # every seed, story, user and reset script below works on this tenant, not on `demo`
+      DEMO_TENANT_SLUG: walk
     steps:
       - uses: actions/checkout@v7
 
@@ -79,18 +83,29 @@ jobs:
           uv sync --locked --no-default-groups --group dev
           uv run playwright install --with-deps chromium
 
-      - name: Make this run's users (fresh passwords, owner role)
+      - name: Make this run's passwords (fresh, random, never printed)
         run: |
-          for who in ANALYST REVIEWER MANAGER; do
+          for var in SMOKE_ANALYST SMOKE_REVIEWER SMOKE_MANAGER DEMO_ADMIN DEMO_ANALYST DEMO_VIEWER \
+                     DEMO_REVIEWER DEMO_MANAGER; do
             pw=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
             echo "::add-mask::$pw"
-            echo "SMOKE_${who}_PASSWORD=$pw" >> "$GITHUB_ENV"
+            echo "${var}_PASSWORD=$pw" >> "$GITHUB_ENV"
           done
-          # the next step reads them from the environment the lines above just wrote
+          # the walk tenant's story users get passwords nobody keeps: only the smoke users sign in
         shell: bash
 
-      - name: Create the smoke users
-        run: uv run python scripts/smoke_users.py
+      - name: Build the walk tenant, its users and its story (owner role)
+        env:
+          OWNER_DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
+          CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
+          CLAIMS_HASH_KEYS: ${{ secrets.CLAIMS_HASH_KEYS }}
+          CLAIMS_STORAGE: local
+          CLAIMS_STORAGE_DIR: ${{ runner.temp }}/claims-store
+          CLAIMS_FREE_TEXT: mask
+        run: |
+          uv run python scripts/seed_demo.py --reset-passwords
+          uv run python scripts/smoke_users.py
+          uv run python scripts/seed_walkthrough.py --reset
 
       # What a browser receives through Render's edge (which adds no security headers of its own):
       # a strict CSP on every screen, HSTS and the rest on every response, docs off (ADR 0026).
@@ -100,9 +115,9 @@ jobs:
       - name: Walk the story in a browser
         env:
           E2E_BASE_URL: ${{ vars.DEMO_BASE_URL }}
-          E2E_ANALYST: demo/smoke-analyst
+          E2E_ANALYST: walk/smoke-analyst
           E2E_ANALYST_PASSWORD: ${{ env.SMOKE_ANALYST_PASSWORD }}
-          E2E_MANAGER: demo/smoke-manager
+          E2E_MANAGER: walk/smoke-manager
           E2E_MANAGER_PASSWORD: ${{ env.SMOKE_MANAGER_PASSWORD }}
           E2E_ARTIFACTS: ${{ runner.temp }}/e2e
           E2E_REQUIRE: "1"
@@ -119,25 +134,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # Whatever happened, put the demo back (this also deletes the smoke users).
-      - name: Reset the demo and reseed the story (owner role)
+      # Whatever happened, clean the walk tenant: its data goes and so do the smoke users. The public
+      # demo is not touched by the walk, so it is neither reset nor reseeded here.
+      - name: Clean the walk tenant (owner role)
         if: always()
         env:
           OWNER_DATABASE_URL: ${{ secrets.NEON_OWNER_DATABASE_URL }}
-          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
-          DEMO_ANALYST_PASSWORD: ${{ secrets.DEMO_ANALYST_PASSWORD }}
-          DEMO_VIEWER_PASSWORD: ${{ secrets.DEMO_VIEWER_PASSWORD }}
-          DEMO_REVIEWER_PASSWORD: ${{ secrets.DEMO_REVIEWER_PASSWORD }}
-          DEMO_MANAGER_PASSWORD: ${{ secrets.DEMO_MANAGER_PASSWORD }}
-          DEMO_REHEARSAL_PASSWORD: ${{ secrets.DEMO_REHEARSAL_PASSWORD }}
           CLAIMS_FILE_KEYS: ${{ secrets.CLAIMS_FILE_KEYS }}
           CLAIMS_HASH_KEYS: ${{ secrets.CLAIMS_HASH_KEYS }}
           CLAIMS_STORAGE: local
           CLAIMS_STORAGE_DIR: ${{ runner.temp }}/claims-store
           CLAIMS_FREE_TEXT: mask
-        run: |
-          uv run python scripts/reset_demo.py
-          uv run python scripts/seed_walkthrough.py --reset
+        run: uv run python scripts/reset_demo.py
 
       - name: Open an issue when the walk failed
         if: failure()
@@ -148,4 +156,4 @@ jobs:
         run: |
           gh issue create --repo "$GITHUB_REPOSITORY" \
             --title "UI walk failed on the live demo (${SHA:0:7})" \
-            --body "The browser walk of the visitor story failed after a deploy of \`${SHA:0:7}\`. The demo was reset and reseeded and nothing was rolled back. Log and screenshots: $RUN_URL"
+            --body "The browser walk of the visitor story failed after a deploy of \`${SHA:0:7}\`. The walk ran in its own \`walk\` tenant, which was cleaned; the public demo was not touched and nothing was rolled back. Log and screenshots: $RUN_URL"
