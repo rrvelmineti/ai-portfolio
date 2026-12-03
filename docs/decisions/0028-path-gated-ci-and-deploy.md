@@ -29,6 +29,9 @@ and reseeding claims, and claims failures blocking its PRs.
    API). A Deploy run whose gate said "nothing to deploy" also ends green, and must not walk or reseed the
    live demo. Manual runs always walk.
 
+(ADR 0034 refines item 1: `uv.lock` and `pyproject.toml` now count for a deploy only when the image's
+resolved requirements change.)
+
 ## Consequences
 
 - Docs-only and other-product merges no longer touch the live demo; a docs PR runs `lint` and `changes`

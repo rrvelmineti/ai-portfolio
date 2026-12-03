@@ -15,8 +15,11 @@ Dockerfile
 .dockerignore
 .python-version
 render.yaml
-uv.lock
-pyproject.toml
+# The dependency files count only when what the Claims image installs changes: the resolved third-party
+# packages reachable from the root project and the groups the image builds with (light, full, serve),
+# read from uv.lock at both commits (scripts/path_gate.py, ADR 0034). Another product's dependency, or
+# a tooling setting in pyproject.toml, no longer redeploys the live demo. Unreadable lockfile: counts.
+requirements:ai-portfolio+nlp-models+nlp-models-light+serve=uv.lock,pyproject.toml
 # files the Dockerfile copies from the root docs
 docs/guardrails-results.md
 docs/deploy-profiles.md
@@ -41,6 +44,9 @@ scripts/download_guard_model.py
 # root files its tests read (README and docs result blocks, workflows, scripts, eval data).
 [ci]
 @deploy
+# the tests do read these files whole (pytest, coverage, ruff and mypy settings), so here they always count
+uv.lock
+pyproject.toml
 README.md
 docs/case-study.md
 docs/demo-script.md

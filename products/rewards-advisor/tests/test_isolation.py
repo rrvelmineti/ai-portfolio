@@ -174,10 +174,26 @@ def test_a_claims_only_change_does_not_redeploy_rewards() -> None:
         assert not _hit(path, rewards["deploy"]), path
 
 
-def test_the_root_lock_and_pyproject_are_on_both_lists() -> None:
+def test_the_root_lock_and_pyproject_count_only_when_the_products_own_requirements_change() -> None:
     claims, rewards = _lists(ROOT / ".github/claims-paths.txt"), _lists(PRODUCT / "paths.txt")
-    for path in ("uv.lock", "pyproject.toml"):
-        assert _hit(path, claims["deploy"]) and _hit(path, rewards["deploy"])
+    for lists, package in ((claims, "ai-portfolio"), (rewards, "rewards-advisor")):
+        gates = [
+            gate.parse_requirements_gate(p)
+            for p in lists["deploy"]
+            if p.startswith("requirements:")
+        ]
+        assert [(g.package, g.files) for g in gates] == [(package, ("uv.lock", "pyproject.toml"))]
+        assert not _hit("uv.lock", lists["deploy"])  # no longer a plain path match for the deploy
+        for path in ("uv.lock", "pyproject.toml"):
+            assert _hit(path, lists["ci"])  # the tests read these files whole: they always count
+    claims_gate = gate.parse_requirements_gate(
+        next(p for p in claims["deploy"] if p.startswith("requirements:"))
+    )
+    assert set(claims_gate.groups) == {
+        "nlp-models",
+        "nlp-models-light",
+        "serve",
+    }  # what the image builds
 
 
 # ---- the Claims image stays Claims-only ------------------------------------------------

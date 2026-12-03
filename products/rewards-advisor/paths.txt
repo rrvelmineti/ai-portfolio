@@ -10,8 +10,8 @@
 [deploy]
 products/rewards-advisor/**
 core/**
-pyproject.toml
-uv.lock
+# the dependency files count only when what the Rewards image installs changes (see the Claims list)
+requirements:rewards-advisor=uv.lock,pyproject.toml
 .python-version
 .github/workflows/rewards-deploy.yml
 scripts/path_gate.py
@@ -19,6 +19,8 @@ scripts/path_gate.py
 # What the Rewards test suite and image build must guard.
 [ci]
 @deploy
+uv.lock
+pyproject.toml
 .github/workflows/ci.yml
 .github/claims-paths.txt
 conftest.py
