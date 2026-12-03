@@ -5,6 +5,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### A smarter path gate: dependency files count only when the image's requirements change (ADR 0034)
+- `scripts/path_gate.py` reads `uv.lock` at both commits (standard library only) and compares the resolved
+  third-party packages in a product's install closure. `requirements:` lines in the paths files make `uv.lock`
+  and `pyproject.toml` count for a *deploy* only then; the `ci` lists still count them whole. An unreadable
+  lockfile fails open. Claims: `ai-portfolio` + the image's groups; Rewards: `rewards-advisor`.
+- A Rewards-only dependency (SciPy) now skips the Claims deploy; a package Claims installs still triggers it.
+  On the real lockfile, phase 1b leaves the Claims closure at 121 packages and adds `numpy` and `scipy` to Rewards'.
+
 ### Rewards Advisor phase 1b: the wallet optimiser (ADR 0032)
 - `rewards_advisor.wallet`: which cards to carry and which card for each kind of spending, ported from the old
   MILP. The solver only searches; the engine decides every number (shared `eligible_rules`, `earning_segments`,

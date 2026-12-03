@@ -94,6 +94,7 @@ select = [
 "**/tests/**" = ["S101", "ANN401", "S105", "S106"]  # asserts, Any fixtures, synthetic passwords
 "scripts/**" = ["T201"]                # CLI scripts print their output
 "products/rewards-advisor/tests/**" = ["S311", "S603"]  # a seeded test RNG; a fixed subprocess
+"core/demo/tests/test_path_gate_requirements.py" = ["E501"]  # lockfile fixtures and long test names
 "products/*/scripts/**" = ["T201"]     # a product's CLI scripts, the same
 "**/injection/rules.py" = ["E501"]     # regex tables read better unwrapped
 "**/rewards_advisor/rules/report.py" = ["E501"]  # the results page is prose in a generator
