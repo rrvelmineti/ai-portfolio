@@ -29,6 +29,12 @@ repos:
         entry: uv run ruff format
         language: system
         types: [python]
+      - id: import-boundaries
+        name: import boundaries (products import only core)
+        entry: python3 scripts/check_import_boundaries.py
+        language: system
+        types: [python]
+        pass_filenames: false
       - id: mypy
         name: mypy
         entry: uv run mypy

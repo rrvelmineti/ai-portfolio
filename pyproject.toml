@@ -33,6 +33,7 @@ dev = [
     "pypdf==7.2.0",
     "pytest>=8.3",
     "pytest-cov>=6.0",
+    "rewards-advisor",
     "ruff>=0.8",
     "types-openpyxl==3.1.5.20261122",
     "types-paramiko==5.1.0.20261125",
@@ -54,6 +55,7 @@ members = [
     "core/guardrails",
     "core/observability",
     "products/claims-onboarding",
+    "products/rewards-advisor",
 ]
 
 [tool.uv.sources]
@@ -64,6 +66,7 @@ ai-platform-observability = { workspace = true }
 ai-platform-guardrails = { workspace = true }
 ai-platform-demo = { workspace = true }
 claims-onboarding = { workspace = true }
+rewards-advisor = { workspace = true }
 # spaCy model for Presidio: not on PyPI, pinned by URL (hash recorded in uv.lock)
 en-core-web-lg = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_lg-3.8.0/en_core_web_lg-3.8.0-py3-none-any.whl" }
 en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
@@ -90,6 +93,7 @@ select = [
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "ANN401", "S105", "S106"]  # asserts, Any fixtures, synthetic passwords
 "scripts/**" = ["T201"]                # CLI scripts print their output
+"products/*/scripts/**" = ["T201"]     # a product's CLI scripts, the same
 "**/injection/rules.py" = ["E501"]     # regex tables read better unwrapped
 
 # ---------------------------------------------------------------- pytest
@@ -132,6 +136,7 @@ mypy_path = [
     "core/guardrails/src",
     "core/observability/src",
     "products/claims-onboarding/src",
+    "products/rewards-advisor/src",
 ]
 files = [
     "core/auth/demo_app.py",
@@ -149,6 +154,9 @@ files = [
     "core/observability/tests",
     "products/claims-onboarding/src",
     "products/claims-onboarding/tests",
+    "products/rewards-advisor/src",
+    "products/rewards-advisor/tests",
+    "products/rewards-advisor/scripts",
     "scripts",
 ]
 
