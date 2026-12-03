@@ -21,6 +21,7 @@ from dataclasses import dataclass
 import paramiko
 from ai_platform_auth import TenantScope
 from ai_platform_auth.models import Tenant, User
+from ai_platform_demo.seed import DEMO_TENANT
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -30,7 +31,6 @@ from claims_onboarding.ingestion.pipeline import Ingestion
 from claims_onboarding.models import Client, FileSource
 from claims_onboarding.synthetic.dictionary import SYNTHETIC_DIR
 from claims_onboarding.synthetic.profiles import CLIENTS
-from claims_onboarding.synthetic.seed import DEMO_TENANT
 
 DEMO_CLIENT = 1
 SOURCE_NAME = "Claims drop (SFTP)"

@@ -36,6 +36,7 @@ from typing import Any
 
 from ai_platform_auth import TenantScope
 from ai_platform_auth.models import Tenant, User
+from ai_platform_demo.seed import DEMO_TENANT
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -51,7 +52,7 @@ from claims_onboarding.synthetic.formats import read, write
 from claims_onboarding.synthetic.generate import money
 from claims_onboarding.synthetic.profiles import CLIENTS, HELDOUT_CLIENTS
 from claims_onboarding.synthetic.profiles import Client as Profile
-from claims_onboarding.synthetic.seed import DEMO_TENANT, clear_demo_claims, seed_demo_claims
+from claims_onboarding.synthetic.seed import clear_demo_claims, seed_demo_claims
 
 ANALYST, REVIEWER, ADMIN = "demo-analyst", "demo-reviewer", "demo-admin"
 STORY_CLIENT = 12  # the marker: if it exists, the story has been seeded
