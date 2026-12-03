@@ -85,8 +85,12 @@ def test_the_walk_sees_its_story_and_a_guest_sees_none_of_it(http: TestClient) -
 
 def test_a_guest_cannot_change_the_walks_files(http: TestClient) -> None:
     walk = _login(http, "walk", "smoke-analyst")
-    exception = next(f for f in http.get("/files", headers=walk).json() if f["status"] == "masked"
-                     and f["filename"].startswith("week3"))  # fmt: skip
+    bluewater = next(c for c in http.get("/clients", headers=walk).json() if c["code"] == "BWB")
+    exception = next(
+        f for f in http.get("/files", headers=walk).json()
+        if f["client_id"] == bluewater["id"] and f["filename"].startswith("week3")
+    )  # fmt: skip
+    before = exception["status"]  # masked or further on, depending on whether the models are there
     guest = _login(http, "demo", "analyst")
     fid = exception["id"]
     assert http.get(f"/files/{fid}", headers=guest).status_code == 404
@@ -95,7 +99,7 @@ def test_a_guest_cannot_change_the_walks_files(http: TestClient) -> None:
     assert http.post(f"/files/{fid}/rules/run", headers=guest).status_code == 404
     # and nothing moved
     again = next(f for f in http.get("/files", headers=walk).json() if f["id"] == fid)
-    assert again["status"] == "masked"
+    assert again["status"] == before
 
 
 # ---- the workflow keeps the walk in its own tenant -----------------------------------------------
