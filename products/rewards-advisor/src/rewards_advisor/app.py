@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from rewards_advisor import PRODUCT
 from rewards_advisor.settings import RewardsSettings
+from rewards_advisor.wallet.api import build_wallet_router
 
 
 def create_app(
@@ -36,9 +37,11 @@ def create_app(
     )
     install_observability(app, session_factory, product=PRODUCT)
 
+    app.include_router(build_wallet_router())
+
     @app.get("/", tags=["ops"])
     def root() -> dict[str, str]:
         """Which product this is (a visitor who opens the bare URL sees something)."""
-        return {"product": PRODUCT, "status": "phase 0: the rules engine is next"}
+        return {"product": PRODUCT, "status": "phase 1b: rules engine and wallet optimiser"}
 
     return app

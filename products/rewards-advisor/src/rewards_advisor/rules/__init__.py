@@ -5,6 +5,7 @@ from rewards_advisor.rules.engine import (
     AnnualResult,
     Options,
     annual_net,
+    annual_portions,
     best_card,
     reward_for,
 )
@@ -20,6 +21,7 @@ __all__ = [
     "Ranking",
     "RewardResult",
     "annual_net",
+    "annual_portions",
     "best_card",
     "get_card",
     "load_cards",

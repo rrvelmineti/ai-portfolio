@@ -354,6 +354,15 @@ jobs:
           docker run -d --name rewards -p 127.0.0.1:8082:8082 rewards-advisor:ci
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8082/healthz && break; sleep 1; done
           curl -fsS http://127.0.0.1:8082/readyz | grep -q '"database":"not configured"'
+          # One wallet optimisation (SciPy loads here, not at start-up), then the peak memory of the
+          # server process (PID 1: start.sh execs uvicorn). The free host has 512 MB; fail above 400.
+          before_kb=$(docker exec rewards sh -c "awk '/VmHWM/ {print \$2}' /proc/1/status")
+          curl -fsS -X POST http://127.0.0.1:8082/v1/wallet -H 'content-type: application/json' \
+            --data @products/rewards-advisor/eval/wallet_sample_request.json -o wallet.json
+          python3 -c "import json; d = json.load(open('wallet.json')); assert d['net_usd'] == '737.00', d['net_usd']; assert 'even across the year' in d['assumptions'][0]"
+          peak_kb=$(docker exec rewards sh -c "awk '/VmHWM/ {print \$2}' /proc/1/status")
+          echo "Rewards image memory: $((before_kb / 1024)) MB at start, peak $((peak_kb / 1024)) MB after one wallet optimisation (limit 400 MB)" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$peak_kb" -lt 409600
           docker rm -f rewards
           ! docker run --rm --entrypoint sh rewards-advisor:ci -c 'pip list 2>/dev/null; ls /app/.venv/lib/python3.12/site-packages' | grep -i claims
           ! docker run --rm --entrypoint sh rewards-advisor:ci -c 'ls -a /app' | grep -E '^\.env$'
