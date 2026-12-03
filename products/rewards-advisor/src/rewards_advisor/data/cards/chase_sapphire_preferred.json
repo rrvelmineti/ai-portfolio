@@ -1,0 +1,112 @@
+{
+  "id": "chase_sapphire_preferred",
+  "name": "Chase Sapphire Preferred",
+  "issuer": "Chase",
+  "source_url": "https://www.chase.com/sapphire-cards/personal/preferred",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "95",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.chase.com/rewards-credit-cards"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
+  },
+  "rules": [
+    {
+      "id": "portal_5x",
+      "categories": [
+        "travel"
+      ],
+      "rate": "5",
+      "status": "verified",
+      "channel": "portal",
+      "note": "Chase Travel: flights, hotels, rental cars, cruises, activities",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
+    },
+    {
+      "id": "travel_2x",
+      "categories": [
+        "travel",
+        "transit"
+      ],
+      "rate": "2",
+      "status": "verified",
+      "note": "other travel worldwide, from airfare and hotels to taxis and trains",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
+    },
+    {
+      "id": "dining_3x",
+      "categories": [
+        "dining"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
+    },
+    {
+      "id": "online_groceries_3x",
+      "categories": [
+        "groceries"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "channel": "online",
+      "exclude_merchants": [
+        "walmart",
+        "target",
+        "costco",
+        "sams_club",
+        "bjs"
+      ],
+      "note": "online groceries, excluding Target, Walmart and wholesale clubs",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
+    },
+    {
+      "id": "streaming_3x",
+      "categories": [
+        "streaming"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
+    },
+    {
+      "id": "gas_3x",
+      "categories": [
+        "gas"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "gas stations and EV charging",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
+    }
+  ],
+  "extra_sources": [
+    "https://www.chase.com/personal/credit-cards/education/rewards-benefits/how-are-sapphire-preferred-and-reserve-different"
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://www.chase.com/sapphire-cards/personal/preferred",
+    "checked_on": "2026-12-02",
+    "evidence": "excerpt"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "hotel credit",
+    "vacation homes 3x (category not modelled)"
+  ],
+  "note": "Chase values points higher for some travel redemptions; this engine uses the conservative 1 cent."
+}

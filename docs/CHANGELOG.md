@@ -5,6 +5,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Rewards Advisor phase 1: the rules engine (ADRs 0030, 0031)
+- `rewards_advisor.rules`: `reward_for`, `best_card`, `annual_net`; `Decimal` money; caps by month, quarter or
+  year counted by replay; shared caps, rotating quarters, choose-one categories, channels, merchants, points
+  at a fixed cents-per-point; typed warnings for every assumption; unverified terms left out by default.
+- 25 popular US cards as JSON (`rewards_advisor/data/cards/`), each with its issuer source URL, the date
+  checked, a status and an evidence level (`page` or `excerpt`) on every term. All 140 terms were read from
+  search excerpts; 119 are verified because a second issuer source agrees, 9 are valuation policy, 12 are
+  unverified. `open_to_new_applicants` per card: a closed card is left out of `best_card` unless the user
+  holds it.
+- 52 hand-computed golden scenarios (`eval/golden.jsonl`) with the arithmetic; 52 of 52 pass; results page
+  `products/rewards-advisor/docs/rules-results.md` kept current by a test.
+- The old optimiser's maths, a hand-checked $325 case and the README sample are ported; its wallet optimiser
+  is the next phase.
+
 ### Rewards Advisor phase 0: its own deploy unit (ADR 0029)
 - `products/rewards-advisor/`: FastAPI skeleton (`/healthz`, `/readyz`, `/metrics`), `REWARDS_` settings
   (never a bare `DATABASE_URL`), its own `Dockerfile` (core and this product only), second Render Blueprint

@@ -95,6 +95,7 @@ select = [
 "scripts/**" = ["T201"]                # CLI scripts print their output
 "products/*/scripts/**" = ["T201"]     # a product's CLI scripts, the same
 "**/injection/rules.py" = ["E501"]     # regex tables read better unwrapped
+"**/rewards_advisor/rules/report.py" = ["E501"]  # the results page is prose in a generator
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
