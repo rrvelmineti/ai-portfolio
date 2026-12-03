@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from typing import Any, Literal, TypeVar
 
@@ -48,6 +48,7 @@ from ai_platform_gateway.types import (
     EmbeddingResult,
     Message,
     TextPart,
+    ToolSpec,
 )
 
 log = get_logger("ai_platform_gateway")
@@ -118,8 +119,18 @@ class Gateway:
         pii: PiiMode = "mask",
         pii_reason: str | None = None,
         injection: InjectionMode = "block",
+        tools: Sequence[ToolSpec] | None = None,
+        tool_choice: Literal["auto", "none", "required"] = "auto",
+        only_providers: Sequence[str] | None = None,
     ) -> CompletionResult:
         """Run a chat completion through ``model``'s fallback chain.
+
+        ``tools`` offers functions the model may call; the result's ``tool_calls`` says which
+        it asked for, and the next call passes the assistant turn (``tool_calls``) and one
+        ``role="tool"`` message per result. A conversation that already holds tool calls is
+        pinned to the provider that made them: provider extras are never sent elsewhere, so
+        a failure there raises instead of failing over mid-conversation (restart the whole
+        question with ``only_providers`` instead; see :func:`run_tool_loop`).
 
         Guardrails run first (fail closed): ``pii`` = ``"mask"`` (default), ``"block"``
         (raise if PII is found) or ``"off"`` (requires ``pii_reason``, which is logged);
@@ -135,6 +146,11 @@ class Gateway:
             self._check_alias(model, "chat")
             if not messages:
                 raise InvalidRequest("prompt must not be empty")
+            if tools and response_schema is not None:
+                raise InvalidRequest("tools and response_schema cannot be combined")
+            if len({t.name for t in tools or ()}) != len(tools or ()):
+                raise InvalidRequest("tool names must be unique")
+            allowed = _allowed_providers(messages, only_providers)
             _check_pii_reason(pii, pii_reason, guard_log)
             meta = dict(metadata or {})
             if hooks.before_call:
@@ -156,6 +172,7 @@ class Gateway:
             outcome = self._run_completion(
                 model, sent_messages, full_system, max_tokens, temperature, timeout_s,
                 json_mode=response_schema is not None,
+                tools=tuple(tools or ()), tool_choice=tool_choice, allowed=allowed,
             )  # fmt: skip
             records.extend(outcome.records)
             fallback_used = outcome.fallback_used
@@ -233,6 +250,9 @@ class Gateway:
             fallback_used=fallback_used,
             attempts=sum(r.attempts for r in records),
             finish_reason=resp.finish_reason,
+            tool_calls=[
+                tc.model_copy(update={"provider": outcome.entry.provider}) for tc in resp.tool_calls
+            ],
             attempt_records=records,
             pii_mode=pii,
             mapping_id=prepared.mapping_id,
@@ -345,6 +365,9 @@ class Gateway:
         timeout_s: float,
         *,
         json_mode: bool,
+        tools: tuple[ToolSpec, ...] = (),
+        tool_choice: str = "auto",
+        allowed: frozenset[str] | None = None,
     ) -> _ChainOutcome[ProviderCompletion]:
         def call(provider: Provider, entry: ModelEntry, model_id: str) -> ProviderCompletion:
             temp: float | None = temperature
@@ -362,11 +385,13 @@ class Gateway:
                 temperature=temp,
                 timeout_s=timeout_s,
                 json_mode=json_mode,
+                tools=tools,
+                tool_choice=tool_choice,
             )
             return provider.complete(request)
 
         needs_images = any(m.has_images() for m in messages)
-        return self._run_chain(alias, call, needs_images=needs_images)
+        return self._run_chain(alias, call, needs_images=needs_images, allowed=allowed)
 
     def _run_chain(
         self,
@@ -374,8 +399,15 @@ class Gateway:
         call: Callable[[Provider, ModelEntry, str], T],
         *,
         needs_images: bool,
+        allowed: frozenset[str] | None = None,
     ) -> _ChainOutcome[T]:
         chain = self.config.chain(alias)
+        if allowed is not None:
+            chain = [e for e in chain if e.provider in allowed]
+            if not chain:
+                raise _ChainError(
+                    InvalidRequest(f"alias {alias!r} has no entry for {sorted(allowed)}"), []
+                )
         records: list[AttemptRecord] = []
         configured: list[tuple[ModelEntry, Provider]] = []
         missing_by_entry: dict[str, list[str]] = {}
@@ -537,6 +569,21 @@ class Gateway:
             except Exception:  # never let a hook break a call
                 log.exception("gateway.hook_failed", extra={"fields": {"request_id": request_id}})
         return latency
+
+
+def _allowed_providers(
+    messages: list[Message], only: Sequence[str] | None
+) -> frozenset[str] | None:
+    """The providers a call may use: ``only``, narrowed to the one that made any tool calls."""
+    allowed = frozenset(only) if only is not None else None
+    made_by = {tc.provider for m in messages for tc in m.tool_calls if tc.provider}
+    if len(made_by) > 1:
+        raise InvalidRequest("tool calls from more than one provider cannot share a conversation")
+    if made_by:
+        if allowed is not None and not made_by <= allowed:
+            raise InvalidRequest("the conversation's tool calls came from a provider not allowed")
+        return frozenset(made_by)
+    return allowed
 
 
 def _check_pii_reason(pii: str, reason: str | None, guard_log: dict[str, Any]) -> None:

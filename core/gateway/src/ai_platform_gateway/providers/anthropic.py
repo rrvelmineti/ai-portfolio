@@ -51,6 +51,7 @@ class AnthropicProvider(BaseProvider):
         return self._client
 
     def complete(self, request: CompletionRequest) -> ProviderCompletion:
+        self.reject_tools(request)
         kwargs: dict[str, Any] = {
             "model": request.model,
             "max_tokens": request.max_tokens,

@@ -29,6 +29,7 @@ from ai_platform_gateway.errors import (
     ProviderUnavailable,
     RateLimited,
     SchemaValidationError,
+    ToolLoopFailed,
 )
 from ai_platform_gateway.gateway import Gateway, get_gateway, set_gateway
 from ai_platform_gateway.guards import Guard, InjectionMode, PassthroughGuard, PiiMode, set_guard
@@ -39,6 +40,13 @@ from ai_platform_gateway.hooks import (
     before_call,
     on_call_complete,
 )
+from ai_platform_gateway.tool_loop import (
+    LoopStats,
+    ToolError,
+    ToolLoopResult,
+    ToolTrace,
+    run_tool_loop,
+)
 from ai_platform_gateway.types import (
     AttemptRecord,
     CompletionResult,
@@ -46,9 +54,19 @@ from ai_platform_gateway.types import (
     ImagePart,
     Message,
     TextPart,
+    ToolCall,
+    ToolSpec,
 )
 
 __all__ = [
+    "LoopStats",
+    "ToolCall",
+    "ToolError",
+    "ToolLoopFailed",
+    "ToolLoopResult",
+    "ToolSpec",
+    "ToolTrace",
+    "run_tool_loop",
     "CallRefused",
     "PreCall",
     "before_call",
