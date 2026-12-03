@@ -198,18 +198,22 @@ with its issuer URL and the date checked; no personal data.
 - Free tools only: Gemini and Groq through our gateway, no Bedrock or other paid calls.
 - Phases:
   - 0. Own deploy unit: image, Render service, deploy branch, Neon database, `REWARDS_` settings,
-    import-boundary check (ADR 0029) — **Built, held as a PR until the Claims demo recording is done**
+    import-boundary check (ADR 0029) — **Done** (merged; not deployed: `REWARDS_DEPLOY_ENABLED` is unset until the owner sets up Neon and Render)
   - 1. Rules engine: one function for every reward number, 25 cards with sources and evidence, 52 hand-checked golden
-    scenarios (ADRs 0030, 0031) — **Built, held as a PR**
-  - 2. Wallet optimiser: which cards to carry, ported from the old MILP, calling the engine's reward
-    function so there is one source of truth; the remaining five old tests — **Not started**
-  - 3. Agent: Gemini tool calling through the gateway with Groq as fallback. The gateway has no tool calling
+    scenarios (ADRs 0030, 0031) — **Done** (merged)
+  - 1b. Wallet optimiser: which cards to carry, ported from the old MILP onto the engine's reward function so
+    there is one source of truth (ADR 0032). The old README sample reproduces; five hand-worked scenarios; the
+    remaining five old tests ported. Assumes even spending across the year (stated in every response) —
+    **In review** (PR open)
+  - 2. Agent: Gemini tool calling through the gateway with Groq as fallback. The gateway has no tool calling
     today (its LangChain adapter says so), so this adds real tool calling for both providers as a `core/`
-    change, merged after the recording; a paid-provider allowlist test stays; every dollar figure in an
-    answer must come from an engine result; card numbers typed by a user are blocked — **Not started**
-  - 4. Card terms retrieval: LlamaIndex with a Pinecone free-tier index for card-term text, a deliberate second
+    change; a paid-provider allowlist test stays; every dollar figure in an answer must come from an engine
+    result; card numbers typed by a user are blocked — **Not started**
+  - 3. Card terms retrieval: LlamaIndex with a Pinecone free-tier index for card-term text, a deliberate second
     retrieval stack next to pgvector in Claims (ADR to explain it). Pinecone's free limits are checked on the
     day — **Not started**
+  - 4. Statement spend: real monthly spend read from statements replaces the even-spend assumption of 1b, so
+    monthly and quarterly caps and rotating categories use what was actually spent — **Not started**
   - 5. Leads: Salesforce Developer Edition, one-way, default-deny, synthetic leads only (the HubSpot pattern,
     ADR 0018) — **Not started**
   - 6. Showcase: UI, results, case study — **Not started**

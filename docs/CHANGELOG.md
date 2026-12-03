@@ -15,6 +15,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `test_crm.py::test_only_the_named_tenant_syncs_and_same_codes_never_mix` compared a bare `222` substring
   against request bodies that hold random tenant slugs; it now compares the `claims_row_count` field's values.
 
+### Rewards Advisor phase 1b: the wallet optimiser (ADR 0032)
+- `rewards_advisor.wallet`: which cards to carry and which card for each kind of spending, ported from the old
+  MILP. The solver only searches; the engine decides every number (shared `eligible_rules`, `earning_segments`,
+  and a replay through `annual_portions`). `POST /v1/wallet` and `/v1/wallet/curve`; every response carries the
+  even-spend assumption. SciPy is a runtime dependency imported lazily (the API starts without it).
+- Golden: the old README sample ($454; $483 / $634 / $737 / $761) plus five hand-worked scenarios; a property
+  test that the solver and engine agree on random spending; the five old tests that were waiting are ported.
+- CI: the Rewards image smoke test runs one optimisation and fails above 400 MB peak RSS (measured 172 MB).
+- `docs/plan.md`: Phase 4 reads real monthly spend from statements.
+
 ### Rewards Advisor phase 1: the rules engine (ADRs 0030, 0031)
 - `rewards_advisor.rules`: `reward_for`, `best_card`, `annual_net`; `Decimal` money; caps by month, quarter or
   year counted by replay; shared caps, rotating quarters, choose-one categories, channels, merchants, points

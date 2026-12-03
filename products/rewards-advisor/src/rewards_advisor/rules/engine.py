@@ -50,6 +50,8 @@ class Options:
     ``include_unverified``: apply terms that could not be verified (flagged in the result).
     ``held_cards``: ids of cards the user already holds; a card closed to new applicants is
     only ranked when the user holds it.
+    ``include_rotating``: apply rotating-category rules (the wallet optimiser turns this off:
+    it plans a whole year and needs a known calendar for every quarter).
     ``selections``: the holder's chosen categories for rules that need a choice, keyed
     ``"<card_id>:<rule_id>"``; without an entry the engine assumes this purchase's category
     is the chosen one, and says so.
@@ -58,6 +60,7 @@ class Options:
     include_unverified: bool = False
     selections: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     held_cards: frozenset[str] = frozenset()
+    include_rotating: bool = True
 
 
 DEFAULT = Options()
@@ -125,21 +128,27 @@ def _matches(rule: Rule, purchase: Purchase) -> bool:
     return rule.quarter is None or rule.quarter == quarter_of(purchase.on)
 
 
-def _earn_purchase(
-    card: Card,
-    purchase: Purchase,
-    usage: dict[tuple[str, str], Decimal],
-    opts: Options,
-    *,
-    report: bool,
-) -> _Earn:
-    earn = _Earn()
-    remaining = purchase.amount
-    candidates: list[Rule] = []
+@dataclass(frozen=True)
+class Eligibility:
+    """The rules that apply to a purchase, and what kept the others out (for the warnings)."""
+
+    rules: tuple[Rule, ...]
+    channel_gap: frozenset[str]  # a channel-specific rate skipped because the channel is unknown
+    merchant_gap: bool  # a merchant-specific rate skipped because no merchant was given
+    excluded_unverified: tuple[str, ...]
+
+
+def eligible_rules(card: Card, purchase: Purchase, opts: Options = DEFAULT) -> Eligibility:
+    """Which of ``card``'s rules apply to ``purchase``. The one place that decides it: the
+    engine earns with these, and the wallet optimiser builds its model from them."""
+    rules: list[Rule] = []
     channel_gap: set[str] = set()
     merchant_gap = False
+    excluded: list[str] = []
     for rule in card.rules:
         if not _matches(rule, purchase):
+            continue
+        if rule.quarter is not None and not opts.include_rotating:
             continue
         if rule.channel is not None and purchase.channel != rule.channel:
             if purchase.channel is None:
@@ -152,11 +161,28 @@ def _earn_purchase(
         if purchase.merchant in rule.exclude_merchants:
             continue
         if rule.status is Status.UNVERIFIED and not opts.include_unverified:
-            earn.excluded_unverified.append(rule.id)
+            excluded.append(rule.id)
             continue
         if rule.selection is not None and _selection_ok(card, rule, purchase, opts) is False:
             continue
-        candidates.append(rule)
+        rules.append(rule)
+    return Eligibility(tuple(rules), frozenset(channel_gap), merchant_gap, tuple(excluded))
+
+
+def _earn_purchase(
+    card: Card,
+    purchase: Purchase,
+    usage: dict[tuple[str, str], Decimal],
+    opts: Options,
+    *,
+    report: bool,
+) -> _Earn:
+    earn = _Earn()
+    remaining = purchase.amount
+    found = eligible_rules(card, purchase, opts)
+    candidates = list(found.rules)
+    channel_gap, merchant_gap = found.channel_gap, found.merchant_gap
+    earn.excluded_unverified.extend(found.excluded_unverified)
     candidates.sort(key=lambda r: -r.rate)  # stable: card order breaks ties
 
     for rule in candidates:
@@ -225,7 +251,7 @@ def _purchase_warnings(
     purchase: Purchase,
     opts: Options,
     earn: _Earn,
-    channel_gap: set[str],
+    channel_gap: frozenset[str],
     merchant_gap: bool,
 ) -> None:
     def add(code: str, message: str) -> None:
@@ -376,3 +402,16 @@ def annual_net(card: Card, purchases: Sequence[Purchase], opts: Options = DEFAUL
         card.id, gross, card.annual_fee.amount, gross - card.annual_fee.amount,
         tuple(warnings.values()),
     )  # fmt: skip
+
+
+def annual_portions(
+    card: Card, purchases: Sequence[Purchase], opts: Options = DEFAULT
+) -> tuple[Decimal | None, list[tuple[Purchase, Portion]]]:
+    """A year of ``purchases`` replayed on one card: the gross dollars (None if the card cannot
+    be priced) and every portion each purchase earned, as the engine allocated it."""
+    earns = _replay(card, purchases, opts, report_last_only=False)
+    if any(not e.computable for e in earns):
+        return None, []
+    portions = [(purchases[i], p) for i, e in enumerate(earns) for p in e.portions]
+    gross = sum((p.usd for _, p in portions), ZERO).quantize(CENT, rounding=ROUND_HALF_UP)
+    return gross, portions
