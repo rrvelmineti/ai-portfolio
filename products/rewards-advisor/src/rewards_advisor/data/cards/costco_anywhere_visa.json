@@ -1,0 +1,103 @@
+{
+  "id": "costco_anywhere_visa",
+  "name": "Costco Anywhere Visa",
+  "issuer": "Citi",
+  "source_url": "https://www.citi.com/credit-cards/costco-anywhere-visa-card",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.citi.com/credit-cards/citi-costco-anywhere-visa-credit-card?afc=161&category=view-all-credit-cards"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
+  },
+  "rules": [
+    {
+      "id": "costco_gas_5pct",
+      "categories": [
+        "gas"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "cap_group": "gas",
+      "merchants": [
+        "costco"
+      ],
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
+    },
+    {
+      "id": "other_gas_4pct",
+      "categories": [
+        "gas"
+      ],
+      "rate": "0.04",
+      "status": "verified",
+      "cap_group": "gas",
+      "exclude_merchants": [
+        "walmart",
+        "sams_club",
+        "bjs",
+        "target"
+      ],
+      "note": "other eligible gas and EV charging; superstores, supermarkets and warehouse clubs other than Costco earn 1%",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
+    },
+    {
+      "id": "dining_3pct",
+      "categories": [
+        "dining"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
+    },
+    {
+      "id": "travel_3pct",
+      "categories": [
+        "travel"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "note": "eligible travel incl. Costco Travel; train and commuter travel earn 1%",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
+    },
+    {
+      "id": "costco_2pct",
+      "categories": [
+        "*"
+      ],
+      "rate": "0.02",
+      "status": "verified",
+      "merchants": [
+        "costco"
+      ],
+      "exclude_categories": [
+        "gas"
+      ],
+      "note": "all other purchases at Costco and Costco.com (gas is the 5%/4% rule, then 1% past the cap)",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.citi.com/usc/LPACA/COSTCO/cards/Consumer/legal/index.html"
+    }
+  ],
+  "membership_required": "costco",
+  "cap_groups": {
+    "gas": {
+      "amount": "7000",
+      "period": "year"
+    }
+  },
+  "excluded_by_design": [
+    "sign-up bonus"
+  ],
+  "note": "Cash back is paid once a year as a reward certificate redeemable at U.S. Costco warehouses. No annual fee with an active Costco membership."
+}

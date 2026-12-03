@@ -1,0 +1,59 @@
+{
+  "id": "capone_venture_x",
+  "name": "Capital One Venture X",
+  "issuer": "Capital One",
+  "source_url": "https://www.capitalone.com/credit-cards/venture-x",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "395",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/what-rewards-credit-card-is-right-for-you"
+  },
+  "base": {
+    "rate": "2",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/ways-to-redeem-venture-miles/"
+  },
+  "rules": [
+    {
+      "id": "hotels_cars_10x",
+      "categories": [
+        "hotels",
+        "car_rental"
+      ],
+      "rate": "10",
+      "status": "verified",
+      "channel": "portal",
+      "note": "through Capital One Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/ways-to-redeem-venture-miles/"
+    },
+    {
+      "id": "flights_5x",
+      "categories": [
+        "flights"
+      ],
+      "rate": "5",
+      "status": "verified",
+      "channel": "portal",
+      "note": "through Capital One Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/ways-to-redeem-venture-miles/"
+    }
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://www.capitalone.com/credit-cards/venture-x",
+    "checked_on": "2026-12-02",
+    "evidence": "excerpt"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "$300 travel credit",
+    "anniversary miles"
+  ]
+}

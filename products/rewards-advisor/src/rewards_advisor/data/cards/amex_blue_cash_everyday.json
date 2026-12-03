@@ -1,0 +1,69 @@
+{
+  "id": "amex_blue_cash_everyday",
+  "name": "Amex Blue Cash Everyday",
+  "issuer": "American Express",
+  "source_url": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/28810",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
+  },
+  "rules": [
+    {
+      "id": "groceries_3pct",
+      "categories": [
+        "groceries"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "cap": {
+        "amount": "6000",
+        "period": "year"
+      },
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
+    },
+    {
+      "id": "online_3pct",
+      "categories": [
+        "online_shopping"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "cap": {
+        "amount": "6000",
+        "period": "year"
+      },
+      "note": "U.S. online retail",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
+    },
+    {
+      "id": "gas_3pct",
+      "categories": [
+        "gas"
+      ],
+      "rate": "0.03",
+      "status": "verified",
+      "cap": {
+        "amount": "6000",
+        "period": "year"
+      },
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.americanexpress.com/us/credit-cards/"
+    }
+  ],
+  "excluded_by_design": [
+    "sign-up bonus"
+  ],
+  "note": "Each category has its own $6,000 a year cap, as the issuer lists them."
+}

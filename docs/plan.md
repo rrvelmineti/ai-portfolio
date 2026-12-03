@@ -135,25 +135,29 @@ Claims is the only product with code, and it owns the root: the Dockerfile, `ren
 chain, the demo-database concurrency group, the Actions secrets and most of `scripts/` and `docs/`. Do these
 before any second product gets code. The urgent part (path-gated CI, deploy and UI walk) is done: ADR 0028.
 
-Status: **Not started** (only the path gates are done)
+Status: **In progress** (path gates done; Rewards isolation, items 2 and 4, built in ADR 0029 and held as
+PRs until the Claims demo recording is done; items 1 and 3 for Claims **deferred**, see below)
 
-1. **Move the claims scripts and docs into `products/claims-onboarding/`.** Scripts: seed, smoke, reset,
+1. **Move the claims scripts and docs into `products/claims-onboarding/`.** *Deferred (2026-12-02, owner decision):
+   it touches the live Claims deploy chain; Rewards does not need it.* Scripts: seed, smoke, reset,
    integration checks, Neon restore check, recovery drill, load test, OpenAPI export, header check, follow-up.
    Docs: case study, demo script and walkthrough, integration checks, backup and restore, recovery drill,
    load results, `openapi.json`, deploy docs, and the claims ADRs. Keep stubs or update every link; the
    Dockerfile, workflows, tests and `.github/claims-paths.txt` follow the move.
-2. **Each product gets its own deploy unit.** Its own Dockerfile, Render service and live URL, deploy branch
+2. **Each product gets its own deploy unit.** *Built for Rewards (ADR 0029): `deploy-rewards`, `rewards-advisor-demo`.* Its own Dockerfile, Render service and live URL, deploy branch
    (`deploy-claims`, `deploy-querydesk`) and Neon database. No shared tables and no shared role grants: the
    bootstrap and `GRANTS` are per product, with their own app role and their own owner credentials. The
    claims URL stays `claims-onboarding-demo.onrender.com`; the existing service keeps its name and branch
    setting, or the change is made in Render at the same time as the workflow rename.
-3. **Workflows get a product prefix.** `claims-deploy`, `claims-ui-walk`, `claims-demo-reset`,
+3. **Workflows get a product prefix.** *Deferred for Claims (2026-12-02, owner decision): Claims workflows, variables,
+   secrets and the `demo-database` group keep their names. Rewards uses the prefixed names from the start
+   (`rewards-deploy`, `REWARDS_*`, `demo-database-rewards`, `products/rewards-advisor/paths.txt`).* `claims-deploy`, `claims-ui-walk`, `claims-demo-reset`,
    `claims-integration-checks`, and so on; one concurrency group per product (`demo-database-claims`);
    variables and secrets prefixed per product (`CLAIMS_DEPLOY_ENABLED`, `CLAIMS_DEMO_BASE_URL`,
    `CLAIMS_NEON_OWNER_DATABASE_URL`, `QUERYDESK_*`, ...). Each product has its own path lists
    (`products/<name>/paths.txt`) for CI and deploy; `core/**` is on every product's lists. Required checks are
    updated at the same time.
-4. **An import-boundary check in CI.** Products import only `core`; `core` imports no product (the one
+4. **An import-boundary check in CI.** *Built: `scripts/check_import_boundaries.py` (ADR 0029).* Products import only `core`; `core` imports no product (the one
    exception today is a core test that reads the claims Render config). It fails the always-on `lint` job.
 5. **Root README becomes the portfolio front page**, linking each product's demo, video and case study; the
    claims detail moves to the product README. Each product gets its own CHANGELOG section and its own ADR
@@ -185,10 +189,34 @@ LangChain) with cited answers. Synthetic documents only.
 
 ## Rewards Advisor
 
-Recommends rewards/loyalty options from synthetic spending patterns and
-programme rules, with explanations.
+Recommends the best card for a purchase from a tested rules engine, with explanations. The model never
+calculates a reward. Rebuilds the old Streamlit optimiser
+([current state](../products/rewards-advisor/docs/current-state.md)). Card terms are public product facts, each
+with its issuer URL and the date checked; no personal data.
 
-- Status: **Not started**
+- Status: **In progress**
+- Free tools only: Gemini and Groq through our gateway, no Bedrock or other paid calls.
+- Phases:
+  - 0. Own deploy unit: image, Render service, deploy branch, Neon database, `REWARDS_` settings,
+    import-boundary check (ADR 0029) — **Done** (merged; not deployed: `REWARDS_DEPLOY_ENABLED` is unset until the owner sets up Neon and Render)
+  - 1. Rules engine: one function for every reward number, 25 cards with sources and evidence, 52 hand-checked golden
+    scenarios (ADRs 0030, 0031) — **Done** (merged)
+  - 1b. Wallet optimiser: which cards to carry, ported from the old MILP onto the engine's reward function so
+    there is one source of truth (ADR 0032). The old README sample reproduces; five hand-worked scenarios; the
+    remaining five old tests ported. Assumes even spending across the year (stated in every response) —
+    **In review** (PR open)
+  - 2. Agent: Gemini tool calling through the gateway with Groq as fallback. The gateway has no tool calling
+    today (its LangChain adapter says so), so this adds real tool calling for both providers as a `core/`
+    change; a paid-provider allowlist test stays; every dollar figure in an answer must come from an engine
+    result; card numbers typed by a user are blocked — **Not started**
+  - 3. Card terms retrieval: LlamaIndex with a Pinecone free-tier index for card-term text, a deliberate second
+    retrieval stack next to pgvector in Claims (ADR to explain it). Pinecone's free limits are checked on the
+    day — **Not started**
+  - 4. Statement spend: real monthly spend read from statements replaces the even-spend assumption of 1b, so
+    monthly and quarterly caps and rotating categories use what was actually spent — **Not started**
+  - 5. Leads: Salesforce Developer Edition, one-way, default-deny, synthetic leads only (the HubSpot pattern,
+    ADR 0018) — **Not started**
+  - 6. Showcase: UI, results, case study — **Not started**
 
 ## Meal Vision
 

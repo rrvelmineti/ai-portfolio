@@ -1,0 +1,41 @@
+{
+  "id": "capone_quicksilver",
+  "name": "Capital One Quicksilver",
+  "issuer": "Capital One",
+  "source_url": "https://www.capitalone.com/credit-cards/cash-back/quicksilver",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/quicksilver-vs-quicksilverone"
+  },
+  "base": {
+    "rate": "0.015",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/quicksilver-vs-quicksilverone"
+  },
+  "rules": [
+    {
+      "id": "portal_5pct",
+      "categories": [
+        "hotels",
+        "car_rental"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "channel": "portal",
+      "note": "5% on hotels, vacation rentals, rental cars and activities booked through Capital One Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/quicksilver-vs-quicksilverone"
+    }
+  ],
+  "extra_sources": [
+    "https://www.capitalone.com/learn-grow/money-management/capital-one-quicksilver-vs-savor"
+  ],
+  "excluded_by_design": [
+    "sign-up bonus"
+  ]
+}

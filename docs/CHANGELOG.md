@@ -5,6 +5,42 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Rewards Advisor phase 1b: the wallet optimiser (ADR 0032)
+- `rewards_advisor.wallet`: which cards to carry and which card for each kind of spending, ported from the old
+  MILP. The solver only searches; the engine decides every number (shared `eligible_rules`, `earning_segments`,
+  and a replay through `annual_portions`). `POST /v1/wallet` and `/v1/wallet/curve`; every response carries the
+  even-spend assumption. SciPy is a runtime dependency imported lazily (the API starts without it).
+- Golden: the old README sample ($454; $483 / $634 / $737 / $761) plus five hand-worked scenarios; a property
+  test that the solver and engine agree on random spending; the five old tests that were waiting are ported.
+- CI: the Rewards image smoke test runs one optimisation and fails above 400 MB peak RSS (measured 172 MB).
+- `docs/plan.md`: Phase 4 reads real monthly spend from statements.
+
+### Rewards Advisor phase 1: the rules engine (ADRs 0030, 0031)
+- `rewards_advisor.rules`: `reward_for`, `best_card`, `annual_net`; `Decimal` money; caps by month, quarter or
+  year counted by replay; shared caps, rotating quarters, choose-one categories, channels, merchants, points
+  at a fixed cents-per-point; typed warnings for every assumption; unverified terms left out by default.
+- 25 popular US cards as JSON (`rewards_advisor/data/cards/`), each with its issuer source URL, the date
+  checked, a status and an evidence level (`page` or `excerpt`) on every term. All 140 terms were read from
+  search excerpts; 119 are verified because a second issuer source agrees, 9 are valuation policy, 12 are
+  unverified. `open_to_new_applicants` per card: a closed card is left out of `best_card` unless the user
+  holds it.
+- 52 hand-computed golden scenarios (`eval/golden.jsonl`) with the arithmetic; 52 of 52 pass; results page
+  `products/rewards-advisor/docs/rules-results.md` kept current by a test.
+- The old optimiser's maths, a hand-checked $325 case and the README sample are ported; its wallet optimiser
+  is the next phase.
+
+### Rewards Advisor phase 0: its own deploy unit (ADR 0029)
+- `products/rewards-advisor/`: FastAPI skeleton (`/healthz`, `/readyz`, `/metrics`), `REWARDS_` settings
+  (never a bare `DATABASE_URL`), its own `Dockerfile` (core and this product only), second Render Blueprint
+  (`products/rewards-advisor/render.yaml`, custom Blueprint Path), `deploy-rewards` branch,
+  `rewards-deploy.yml` (group `demo-database-rewards`, inert until `REWARDS_DEPLOY_ENABLED`), own path
+  lists (`products/rewards-advisor/paths.txt`), own CI job and coverage gate, deploy steps in
+  `products/rewards-advisor/docs/deploy.md`.
+- `scripts/check_import_boundaries.py`: products import only core, core imports no product; first step of the
+  `lint` job and a pre-commit hook.
+- Claims untouched: renames and script moves deferred (docs/plan.md). The first merge redeploys Claims once
+  (lock, pyproject and CI files change); the image contents are unchanged.
+
 ### READMEs in plain first-person wording
 - Root README and the products, Query Desk, Rewards Advisor and Meal Vision READMEs reworded in the first person.
   Wording only: every number, link, command and the generated results block (and its markers) are unchanged,

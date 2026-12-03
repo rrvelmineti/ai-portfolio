@@ -1,0 +1,10 @@
+# Used by the Rewards CI job (--cov-config) so the 80% gate measures this product alone,
+# not the whole monorepo that the root pyproject's coverage settings cover.
+[run]
+source = products/rewards-advisor/src
+omit = */tests/*
+branch = True
+
+[report]
+show_missing = True
+skip_empty = True

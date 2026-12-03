@@ -1,0 +1,70 @@
+{
+  "id": "wf_autograph_journey",
+  "name": "Wells Fargo Autograph Journey",
+  "issuer": "Wells Fargo",
+  "source_url": "https://creditcards.wellsfargo.com/cards",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "95",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+  },
+  "rules": [
+    {
+      "id": "hotels_5x",
+      "categories": [
+        "hotels"
+      ],
+      "rate": "5",
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+    },
+    {
+      "id": "airlines_4x",
+      "categories": [
+        "flights"
+      ],
+      "rate": "4",
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+    },
+    {
+      "id": "dining_travel_3x",
+      "categories": [
+        "dining",
+        "travel"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "restaurants and other travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+    }
+  ],
+  "extra_sources": [
+    "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards",
+    "checked_on": "2026-12-02",
+    "note": "the issuer page states this value but only one issuer page was read; kept as the engine's 1-cent policy",
+    "evidence": "excerpt"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "$50 airline credit"
+  ],
+  "note": "Wells Fargo states 60,000 points as a $600 cash redemption value."
+}

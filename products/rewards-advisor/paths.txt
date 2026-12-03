@@ -1,0 +1,24 @@
+# Which changes matter to the Rewards Advisor product. Read by scripts/path_gate.py
+# (--paths-file products/rewards-advisor/paths.txt) from CI and from rewards-deploy.yml.
+# A pattern is an exact path, a prefix ending in /**, or an fnmatch glob. `@name` includes
+# another list. The Claims lists live in .github/claims-paths.txt and never mention this
+# product, so a Rewards-only change cannot redeploy or reseed the Claims demo.
+#
+# core/** is on every product's lists: shared code changes test and redeploy every product.
+
+# What changes the running demo: the image, its settings and the scripts the deploy runs.
+[deploy]
+products/rewards-advisor/**
+core/**
+pyproject.toml
+uv.lock
+.python-version
+.github/workflows/rewards-deploy.yml
+scripts/path_gate.py
+
+# What the Rewards test suite and image build must guard.
+[ci]
+@deploy
+.github/workflows/ci.yml
+.github/claims-paths.txt
+conftest.py

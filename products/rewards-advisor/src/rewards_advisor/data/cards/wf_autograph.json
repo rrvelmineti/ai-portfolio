@@ -1,0 +1,53 @@
+{
+  "id": "wf_autograph",
+  "name": "Wells Fargo Autograph",
+  "issuer": "Wells Fargo",
+  "source_url": "https://creditcards.wellsfargo.com/cards",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+  },
+  "base": {
+    "rate": "1",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+  },
+  "rules": [
+    {
+      "id": "everyday_3x",
+      "categories": [
+        "dining",
+        "travel",
+        "gas",
+        "transit",
+        "streaming",
+        "phone_plans"
+      ],
+      "rate": "3",
+      "status": "verified",
+      "note": "restaurants, travel, gas stations, transit, popular streaming services and phone plans",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+    }
+  ],
+  "extra_sources": [
+    "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards"
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://creditcards.wellsfargo.com/cards/wells-fargo-autograph-visa-credit-cards",
+    "checked_on": "2026-12-02",
+    "note": "the issuer page states this value but only one issuer page was read; kept as the engine's 1-cent policy",
+    "evidence": "excerpt"
+  },
+  "excluded_by_design": [
+    "sign-up bonus"
+  ],
+  "note": "Wells Fargo states 20,000 points as a $200 cash redemption value."
+}

@@ -1,0 +1,115 @@
+# Deploy the Rewards Advisor demo after CI passes on main (ADR 0029).
+#
+# DISABLED until the owner turns it on: runs only when the repository variable
+# REWARDS_DEPLOY_ENABLED is "true". Pull requests never deploy (this only follows CI on main).
+#
+# The host is Render (products/rewards-advisor/render.yaml, a second blueprint). Steps: migrate +
+# bootstrap the `rewards_app` role (owner credentials, which exist only as Actions secrets) ->
+# move the `deploy-rewards` branch to the tested commit -> smoke-check /healthz and /readyz ->
+# on failure, move the branch back.
+#
+# Isolation from Claims (ADR 0029): its own concurrency group, its own branch, its own database,
+# its own paths list, and only REWARDS_-prefixed secrets and variables. It never reads
+# DEPLOY_ENABLED, NEON_OWNER_DATABASE_URL, APP_DB_PASSWORD or any DEMO_* value.
+#
+# Secrets: REWARDS_NEON_OWNER_DATABASE_URL, REWARDS_APP_DB_PASSWORD
+# Variables: REWARDS_DEPLOY_ENABLED, REWARDS_DEMO_BASE_URL
+name: Rewards deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print whether a push of this commit would deploy; deploy nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # to move the deploy-rewards branch
+
+concurrency:
+  group: demo-database-rewards   # never shared with Claims' demo-database group
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    if: >-
+      vars.REWARDS_DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.gate.outputs.changed }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      - name: Fetch the deploy branch (absent before the first deploy)
+        run: git fetch --no-tags origin deploy-rewards:refs/remotes/origin/deploy-rewards || true
+
+      - name: Compare with the last deployed commit
+        id: gate
+        run: >-
+          python3 scripts/path_gate.py --paths-file products/rewards-advisor/paths.txt
+          --list deploy --base-branch deploy-rewards --head "$SHA"
+
+  deploy:
+    needs: changes
+    if: >-
+      vars.REWARDS_DEPLOY_ENABLED == 'true' && !inputs.dry_run &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.deploy == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install dependencies
+        run: |
+          uv python install
+          uv sync --locked --no-default-groups --group dev
+
+      - name: Migrate and bootstrap the app role (owner role)
+        env:
+          REWARDS_OWNER_DATABASE_URL: ${{ secrets.REWARDS_NEON_OWNER_DATABASE_URL }}
+          REWARDS_APP_DB_PASSWORD: ${{ secrets.REWARDS_APP_DB_PASSWORD }}
+        run: uv run --no-default-groups --group dev python products/rewards-advisor/scripts/migrate_and_bootstrap.py
+
+      - name: Move the deploy branch to this commit
+        id: move
+        run: |
+          prev=$(git ls-remote origin refs/heads/deploy-rewards | cut -f1)
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+          git push origin "$SHA:refs/heads/deploy-rewards" --force
+          echo "deploy-rewards: ${prev:-none} -> $SHA"
+
+      - name: Smoke check
+        env:
+          REWARDS_DEMO_BASE_URL: ${{ vars.REWARDS_DEMO_BASE_URL }}
+          SMOKE_TIMEOUT_S: "1200"   # a Docker build on the free plan takes minutes
+        run: python3 products/rewards-advisor/scripts/smoke_check.py
+
+      - name: Roll back on failure
+        if: failure() && steps.move.outputs.prev != ''
+        env:
+          PREV: ${{ steps.move.outputs.prev }}
+        run: |
+          git push origin "$PREV:refs/heads/deploy-rewards" --force
+          echo "::error::smoke check failed; deploy-rewards rolled back to $PREV"

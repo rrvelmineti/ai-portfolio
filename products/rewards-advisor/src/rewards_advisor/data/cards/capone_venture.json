@@ -1,0 +1,49 @@
+{
+  "id": "capone_venture",
+  "name": "Capital One Venture",
+  "issuer": "Capital One",
+  "source_url": "https://www.capitalone.com/credit-cards/venture",
+  "checked_on": "2026-12-02",
+  "reward_unit": "points",
+  "annual_fee": {
+    "amount": "95",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/all-about-venture/"
+  },
+  "base": {
+    "rate": "2",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/all-about-venture/"
+  },
+  "rules": [
+    {
+      "id": "portal_5x",
+      "categories": [
+        "hotels",
+        "car_rental"
+      ],
+      "rate": "5",
+      "status": "verified",
+      "channel": "portal",
+      "note": "hotels, vacation rentals and rental cars through Capital One Travel",
+      "evidence": "excerpt",
+      "corroborated_by": "https://www.capitalone.com/learn-grow/money-management/all-about-venture/"
+    }
+  ],
+  "extra_sources": [
+    "https://www.capitalone.com/learn-grow/money-management/ways-to-redeem-venture-miles/"
+  ],
+  "point_value": {
+    "cents": "1",
+    "status": "policy",
+    "source_url": "https://www.capitalone.com/credit-cards/venture",
+    "checked_on": "2026-12-02",
+    "evidence": "excerpt"
+  },
+  "excluded_by_design": [
+    "sign-up bonus",
+    "travel credits"
+  ]
+}

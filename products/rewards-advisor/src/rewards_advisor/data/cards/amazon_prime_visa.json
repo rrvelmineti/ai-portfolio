@@ -1,0 +1,86 @@
+{
+  "id": "amazon_prime_visa",
+  "name": "Amazon Prime Visa",
+  "issuer": "Chase",
+  "source_url": "https://creditcards.chase.com/cash-back-credit-cards/amazon-prime-rewards",
+  "checked_on": "2026-12-02",
+  "reward_unit": "cash",
+  "annual_fee": {
+    "amount": "0",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
+  },
+  "base": {
+    "rate": "0.01",
+    "status": "verified",
+    "evidence": "excerpt",
+    "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
+  },
+  "rules": [
+    {
+      "id": "amazon_5pct",
+      "categories": [
+        "*"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "merchants": [
+        "amazon",
+        "whole_foods",
+        "audible"
+      ],
+      "note": "Amazon.com, Audible, Whole Foods Market",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
+    },
+    {
+      "id": "portal_5pct",
+      "categories": [
+        "travel"
+      ],
+      "rate": "0.05",
+      "status": "verified",
+      "channel": "portal",
+      "note": "Chase Travel, with an eligible Prime membership",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
+    },
+    {
+      "id": "gas_2pct",
+      "categories": [
+        "gas"
+      ],
+      "rate": "0.02",
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
+    },
+    {
+      "id": "transit_2pct",
+      "categories": [
+        "transit"
+      ],
+      "rate": "0.02",
+      "status": "verified",
+      "note": "local transit and commuting, including rideshare",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
+    },
+    {
+      "id": "dining_2pct",
+      "categories": [
+        "dining"
+      ],
+      "rate": "0.02",
+      "status": "verified",
+      "evidence": "excerpt",
+      "corroborated_by": "https://creditcards.chase.com/cash-back-credit-cards/amazon"
+    }
+  ],
+  "membership_required": "amazon_prime",
+  "excluded_by_design": [
+    "sign-up bonus",
+    "Prime Card rotating offers"
+  ]
+}
