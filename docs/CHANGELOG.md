@@ -5,6 +5,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Gateway tool calling, with a restart-on-failure loop (ADR 0035)
+- `core/gateway`: `complete(..., tools=, tool_choice=, only_providers=)`; new `ToolSpec`, `ToolCall`, `role="tool"`
+  messages and `CompletionResult.tool_calls`. Gemini and Groq both go through the shared OpenAI-compatible
+  helper; Gemini's thought signatures are kept as opaque extras and echoed only to the provider that made them.
+  Anthropic and Bedrock refuse tools (their entries are skipped).
+- A conversation holding tool calls is pinned to the provider that made them. `run_tool_loop` runs a whole
+  question on one provider and, if it fails in any round, restarts the question from the start on the next one;
+  tool arguments are checked against their JSON Schema with one corrective retry, then the attempt is dropped.
+  `LoopStats` counts attempts, restarts, corrective retries, rounds, tokens, cost and latency per provider.
+- `RecordingProvider` / `ReplayProvider` record real responses and replay them with no key or network; a request
+  that was not recorded fails loudly. The guardrails guard keeps tool fields when it masks a message.
+
 ### A smarter path gate: dependency files count only when the image's requirements change (ADR 0034)
 - `scripts/path_gate.py` reads `uv.lock` at both commits (standard library only) and compares the resolved
   third-party packages in a product's install closure. `requirements:` lines in the paths files make `uv.lock`
