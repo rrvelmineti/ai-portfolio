@@ -1,0 +1,40 @@
+{
+ "spend": [
+  {
+   "category": "groceries",
+   "annual": "6000"
+  },
+  {
+   "category": "dining",
+   "annual": "3600"
+  },
+  {
+   "category": "gas",
+   "annual": "1800"
+  },
+  {
+   "category": "travel",
+   "annual": "2000"
+  },
+  {
+   "category": "streaming",
+   "annual": "300"
+  },
+  {
+   "category": "drugstore",
+   "annual": "600"
+  },
+  {
+   "category": "online_shopping",
+   "annual": "2400"
+  },
+  {
+   "category": "other",
+   "annual": "6000"
+  }
+ ],
+ "max_cards": 3,
+ "held_cards": [
+  "citi_custom_cash"
+ ]
+}
