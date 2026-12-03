@@ -1,7 +1,7 @@
 # products
 
-The four AI products in this portfolio. Each product is an independent service
-built on top of the shared platform in `core/`. All data used by products is synthetic.
+The four AI products in this portfolio. Each one is a separate service built on the shared platform
+in `core/`, and all of them use synthetic data only.
 
 | Folder | Product |
 |---|---|
@@ -10,5 +10,5 @@ built on top of the shared platform in `core/`. All data used by products is syn
 | `rewards-advisor/` | Rewards Advisor |
 | `meal-vision/` | Meal Vision |
 
-Folder names use hyphens; Python packages inside use underscores
+Folder names use hyphens, and the Python packages inside use underscores
 (e.g. `claims_onboarding`).

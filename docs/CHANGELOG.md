@@ -59,6 +59,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Claims untouched: renames and script moves deferred (docs/plan.md). The first merge redeploys Claims once
   (lock, pyproject and CI files change); the image contents are unchanged.
 
+### READMEs in plain first-person wording
+- Root README and the products, Query Desk, Rewards Advisor and Meal Vision READMEs reworded in the first person.
+  Wording only: every number, link, command and the generated results block (and its markers) are unchanged,
+  checked by script. `products/claims-onboarding/README.md` is left as it is, because it is a claims deploy path.
+
+### Repository housekeeping: rename links and Query Desk current state
+- Links to the old optimiser repository now use its corrected name `card-rewards-optimizer`
+  (`rrvelmineti/credit-card-rewars-optimizer` redirects after the rename).
+- `products/query-desk/docs/current-state.md`: the CSV review and grounded-guidance code that lives in
+  `rrvelmineti/claims-onboarding-platform` under the "Query Desk" name, what was verified (34 tests pass, no live
+  model call, no hosted demo recorded), what the product can reuse and what it drops. Docs only; no code copied.
+  The old repository's README now points here.
+- Docs only; outside every claims `[deploy]` path.
+
 ### Career docs
 - `docs/career/target-roles.md` and `docs/career/skills-map.md`: five target roles and a skills table tied to what is
   built in the repo, with planned items marked and a gaps list. Docs only; outside every claims path list.
@@ -71,7 +85,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Rewards Advisor: current state of the existing app
 - `products/rewards-advisor/docs/current-state.md`: the old Streamlit optimiser
-  (`rrvelmineti/credit-card-rewars-optimizer`), what was verified (10 tests pass, README sample reproduces),
+  (`rrvelmineti/card-rewards-optimizer`, renamed from the misspelled `credit-card-rewars-optimizer`), what was verified (10 tests pass, README sample reproduces),
   what Spec 3 ports and what it drops. Docs only; no code copied.
 
 ### Path-gated CI and deploy (ADR 0028)

@@ -1,7 +1,7 @@
 # Rewards Advisor: current state of the existing app
 
-The source is [`rrvelmineti/credit-card-rewars-optimizer`](https://github.com/rrvelmineti/credit-card-rewars-optimizer)
-(the repository name is spelled "rewars"), one commit titled "Add files via upload", last pushed 2026-11-05.
+The source is [`rrvelmineti/card-rewards-optimizer`](https://github.com/rrvelmineti/card-rewards-optimizer)
+(renamed on GitHub from the misspelled `credit-card-rewars-optimizer`; the old URL redirects), one commit titled "Add files via upload", last pushed 2026-11-05.
 It is a Streamlit app titled "Card Rewards Optimizer". This note records what it does, what Spec 3 ports and
 what it drops. **No code has been copied yet.** Each piece is ported in the Rewards phase that needs it (see
 [`docs/plan.md`](../../../docs/plan.md)).
