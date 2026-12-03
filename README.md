@@ -3,15 +3,18 @@
 [![CI](https://github.com/rrvelmineti/ai-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rrvelmineti/ai-portfolio/actions/workflows/ci.yml)
 [![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Frrvelmineti%2Fai-portfolio%2Fbadges%2Fcoverage.json)](https://github.com/rrvelmineti/ai-portfolio/blob/badges/coverage.json)
 
-**Claims onboarding takes a health plan client's first claims file to go-live.** It masks personal data
-before any model sees it, suggests how each column maps to a standard layout, checks every row with
-versioned rules, writes the client a letter listing what to fix and needs a second person to sign
-off. After go-live, each weekly file reuses the approved mapping and only what *changed* reaches a
-person. Everything is synthetic data; every number below links to the document it came from.
+A new health plan client sends its first claims file with its own column names and unknown quality,
+and onboarding can drag through rounds of send, find problems, resend. I built a product for that:
+**claims onboarding takes a client's first claims file to go-live.** It masks personal data before any
+model sees it, suggests how each column maps to a standard layout, and checks every row with
+versioned rules. It then writes the client a letter listing what to fix, and it needs a second person
+to sign off. After go-live, each weekly file reuses the approved mapping, and only what *changed*
+reaches a person. Everything is synthetic data, and every number below links to the document it came
+from.
 
-Built as the first of four products on one shared platform (auth and audit, a model gateway,
-guardrails, observability). **Only claims onboarding is built**; query-desk, rewards-advisor and
-meal-vision are planned and not started ([plan](docs/plan.md)).
+I built it as the first of four products on one shared platform (auth and audit, a model gateway,
+guardrails, observability). **Only claims onboarding is built.** Query Desk, Rewards Advisor and Meal
+Vision are planned and not started ([plan](docs/plan.md)).
 
 - **Live demo:** https://claims-onboarding-demo.onrender.com/ui (free host, sleeps when idle: the
   first visit takes about a minute to wake)
@@ -22,9 +25,9 @@ meal-vision are planned and not started ([plan](docs/plan.md)).
 
 ## Try it in two minutes
 
-The sign-in card on the demo lists the guest logins (tenant `demo`): `demo-viewer` reads,
+The sign-in card on the demo lists the guest logins (tenant `demo`). `demo-viewer` reads,
 `demo-analyst` maps and checks, `demo-manager` makes the manager decisions (it can't manage users,
-sources or subscribers), `demo-reviewer` is a second analyst. The admin account is private
+sources or subscribers), and `demo-reviewer` is a second analyst. The admin account is private
 ([ADR 0021](docs/decisions/0021-showcase-and-guest-manager.md)).
 
 1. **Home**: sign in as `demo-analyst`. The numbers on the home screen are read from the committed
@@ -78,9 +81,9 @@ Request path and deployments in [docs/architecture.md](docs/architecture.md).
 
 ## Results
 
-Generated from the committed results documents by `scripts/render_results.py`; a test fails if this
-table and those documents disagree. Synthetic data, small held-out sets, one author: read the
-[case study's limits](docs/case-study.md) before the numbers.
+The table below is generated from the committed results documents by `scripts/render_results.py`, and
+a test fails if the table and those documents disagree. The data is synthetic, the held-out sets are
+small and I'm the only author, so read the [case study's limits](docs/case-study.md) before the numbers.
 
 <!-- results:begin -->
 | Measure | Result | Basis | Source |
@@ -105,8 +108,8 @@ table and those documents disagree. Synthetic data, small held-out sets, one aut
 | Estimated AI cost per 1,000 rows at paid rates | **$0.0038** | the same estimate spread over 536 rows, the mean of the frozen recurring files; an estimate | [prices.json](products/claims-onboarding/docs/prices.json) |
 <!-- results:end -->
 
-Estimated costs are an estimate at paid list prices ([`prices.json`](products/claims-onboarding/docs/prices.json));
-the demo runs on free tiers.
+The cost figures are estimates at paid list prices ([`prices.json`](products/claims-onboarding/docs/prices.json)).
+The demo itself runs on free tiers.
 
 ## Repository
 
@@ -119,21 +122,24 @@ the demo runs on free tiers.
 
 ## More ways to run it
 
-The platform demo (AI questions with PII masking and injection blocking) isn't hosted; run
-it locally:
+The platform demo (AI questions with PII masking and injection blocking) isn't hosted, so run it
+locally:
 
 ```bash
 docker compose --profile demo up --build   # then open http://127.0.0.1:8080/
 ```
 
-- **Guest logins** (tenant `demo`): `demo-viewer`, `demo-analyst`, `demo-reviewer` and `demo-manager`.
-  Their passwords are shown on the demo's landing page. The admin account is not public (ADR 0021 explains the guest manager).
-- **Try:** ask the AI a question containing a (synthetic) name or email and see it masked
-  before the model sees it; try a prompt injection and see it blocked; request a refund
-  as one guest and approve it as another.
-- **Limits:** 15 AI calls per guest a day, 60 a day for everyone and 1,500 a month. After
-  that you'll see "Demo limit reached" and when it resets.
-- **First AI call:** it takes a few seconds more while the guardrail models load.
+The guest logins are the same four as above (tenant `demo`): `demo-viewer`, `demo-analyst`,
+`demo-reviewer` and `demo-manager`. Their passwords are shown on the demo's landing page. The admin
+account is not public (ADR 0021 explains the guest manager).
+
+To see what it does, ask the AI a question containing a (synthetic) name or email and watch it get
+masked before the model sees it. Try a prompt injection and see it blocked. Request a refund as one
+guest and approve it as another.
+
+The limits are 15 AI calls per guest a day, 60 a day for everyone and 1,500 a month. After that you'll
+see "Demo limit reached" and when it resets. The first AI call takes a few seconds more while the
+guardrail models load.
 
 **Claims onboarding walkthrough, locally (full profile, one command):** `bash scripts/demo_up.sh` (or
 `scripts\demo_up.ps1` on Windows) opens http://127.0.0.1:8081/ui with a ready-made story.
@@ -148,4 +154,4 @@ uv run pytest
 ```
 
 All data in this repository is synthetic. Secrets are supplied via environment
-variables only — see `.env.example`.
+variables only: see `.env.example`.

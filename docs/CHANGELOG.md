@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### READMEs in plain first-person wording
+- Root README and the products, Query Desk, Rewards Advisor and Meal Vision READMEs reworded in the first person.
+  Wording only: every number, link, command and the generated results block (and its markers) are unchanged,
+  checked by script. `products/claims-onboarding/README.md` is left as it is, because it is a claims deploy path.
+
 ### Repository housekeeping: rename links and Query Desk current state
 - Links to the old optimiser repository now use its corrected name `card-rewards-optimizer`
   (`rrvelmineti/credit-card-rewars-optimizer` redirects after the rename).
