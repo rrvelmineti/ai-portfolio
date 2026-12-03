@@ -17,6 +17,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Claims untouched: renames and script moves deferred (docs/plan.md). The first merge redeploys Claims once
   (lock, pyproject and CI files change); the image contents are unchanged.
 
+### Career docs
+- `docs/career/target-roles.md` and `docs/career/skills-map.md`: five target roles and a skills table tied to what is
+  built in the repo, with planned items marked and a gaps list. Docs only; outside every claims path list.
+
 ### Sign-in card: guest cards
 - The guest table (long passwords squeezing the buttons so "Use" wrapped letter by letter) is replaced by
   one card per guest: role, one line on what it does, and a full-width "Sign in as Analyst" button that
