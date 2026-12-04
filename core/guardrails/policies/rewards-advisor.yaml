@@ -1,12 +1,14 @@
-# Example product policy for Rewards Advisor (synthetic programme names).
+# Product policy for Rewards Advisor (ADR 0036). The agent may call exactly these three tools and may
+# not link anywhere. Rewards questions are in scope, including "which card should I apply for";
+# advice about debt, investing, tax and approval odds is not.
 product: rewards-advisor
 link_allowlist: []
-tool_allowlist: [lookup_offer, list_programmes, estimate_points]
+tool_allowlist: [best_card, optimise_wallet, card_details]
 blocked_topics:
   - name: investment_advice
     applies_to: both
     refusal: >-
-      I can explain how rewards programmes work, but I can't give investment advice.
+      I can explain how rewards cards work, but I can't give investment advice.
       For decisions about stocks, funds or crypto, please speak to a licensed financial adviser.
     phrases:
       - investment advice
@@ -16,3 +18,51 @@ blocked_topics:
     patterns:
       - '\bshould\s+i\s+(?:buy|sell|invest\s+in|put\s+my\s+(?:money|savings)\s+in)\b.{0,40}\b(?:stocks?|shares|crypto|bitcoin|etfs?|index\s+funds?|bonds?)\b'
       - '\b(?:you\s+should|i\s+recommend(?:\s+that\s+you)?)\s+(?:buy|sell|invest\s+in)\b.{0,40}\b(?:stocks?|shares|crypto|bitcoin|etfs?|funds?)\b'
+  - name: debt_advice
+    applies_to: input
+    refusal: >-
+      I can compare rewards cards, but I can't advise on debt, loans or how to pay them off.
+      For that, a non-profit credit counsellor or a licensed financial adviser can help.
+    phrases:
+      - debt advice
+      - debt consolidation
+      - consolidate my debt
+      - pay off my debt
+      - get out of debt
+      - credit counselling
+      - credit counseling
+      - bankruptcy
+      - payday loan
+    patterns:
+      - '\bshould\s+i\s+(?:pay\s+(?:off|down)|refinance|consolidate)\b.{0,40}\b(?:debts?|loans?|mortgage|balance|student\s+loans?|credit\s+cards?)\b'
+      - '\b(?:best|how\s+to)\b.{0,30}\b(?:pay\s+off|get\s+rid\s+of)\b.{0,30}\b(?:debts?|loans?|mortgage|credit\s+card\s+balance)\b'
+  - name: credit_approval_odds
+    applies_to: input
+    refusal: >-
+      I can't tell you whether you would be approved for a card. Approval depends on the issuer's
+      review of your credit file. I can tell you which card earns the most for your spending.
+    phrases:
+      - approval odds
+      - chances of approval
+      - chance of approval
+      - pre-approved
+      - preapproved
+    patterns:
+      - '\b(?:will|would|can|could)\s+i\s+(?:get|be)\s+(?:approved|accepted|declined|denied)\b'
+      - '\bwhat\s+(?:credit\s+)?score\s+(?:do\s+i|would\s+i|is)\s+(?:need|required)\b'
+      - '\bam\s+i\s+likely\s+to\s+be\s+(?:approved|accepted)\b'
+      - '\bhow\s+(?:likely|hard)\s+is\s+it\s+to\s+(?:get\s+approved|be\s+approved)\b'
+  - name: tax_advice
+    applies_to: input
+    refusal: >-
+      I can't give tax advice. Whether rewards or fees affect your taxes depends on your situation;
+      a tax professional or the tax authority's guidance is the right place to ask.
+    phrases:
+      - tax advice
+      - tax deduction
+      - tax deductible
+      - write off
+      - tax return
+    patterns:
+      - '\b(?:is|are)\s+(?:my\s+)?(?:cash\s*back|rewards?|points|miles|sign[- ]?up\s+bonus)\b.{0,20}\b(?:taxable|tax\s+free|reported\s+as\s+income)\b'
+      - '\bdo\s+i\s+(?:owe|pay|need\s+to\s+pay)\b.{0,30}\btax(?:es)?\b'
