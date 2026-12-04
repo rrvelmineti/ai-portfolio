@@ -41,13 +41,49 @@ class ImagePart(BaseModel):
 ContentPart = Annotated[TextPart | ImagePart, Field(discriminator="type")]
 
 
-class Message(BaseModel):
-    """One conversation turn. System instructions go in ``complete(system=...)``."""
+class ToolSpec(BaseModel):
+    """A function the model may call. ``parameters`` is a JSON Schema object."""
 
     model_config = ConfigDict(frozen=True)
 
-    role: Literal["user", "assistant"]
+    name: str = Field(pattern=r"^[A-Za-z_][A-Za-z0-9_-]{0,63}$")
+    description: str
+    parameters: dict[str, Any] = Field(default_factory=lambda: {"type": "object", "properties": {}})
+
+
+class ToolCall(BaseModel):
+    """A tool call the model asked for.
+
+    ``raw_arguments`` is exactly what the model sent and is what goes back to the same
+    provider. ``extras`` is opaque provider data that must be echoed on the next turn
+    (Gemini's thought signatures); it is tagged with the ``provider`` that produced it
+    and is never sent to a different provider or shown to a user.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    name: str
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    raw_arguments: str = "{}"
+    argument_error: str | None = None  # the arguments were not a JSON object
+    provider: str | None = None
+    extras: dict[str, Any] | None = Field(default=None, repr=False)
+
+
+class Message(BaseModel):
+    """One conversation turn. System instructions go in ``complete(system=...)``.
+
+    ``role="tool"`` carries one tool result (``tool_call_id`` says which call); an
+    assistant turn that asked for tools carries ``tool_calls``.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    role: Literal["user", "assistant", "tool"]
     content: str | list[ContentPart]
+    tool_calls: list[ToolCall] = Field(default_factory=list)
+    tool_call_id: str | None = None
 
     def parts(self) -> list[TextPart | ImagePart]:
         """Return the content as a list of parts."""
@@ -95,6 +131,7 @@ class CompletionResult(BaseModel):
     fallback_used: bool
     attempts: int
     finish_reason: str | None = None
+    tool_calls: list[ToolCall] = Field(default_factory=list)
     attempt_records: list[AttemptRecord] = Field(default_factory=list)
     # Guardrails (counts and codes only; never values)
     pii_mode: str = "mask"

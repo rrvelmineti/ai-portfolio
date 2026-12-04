@@ -10,7 +10,9 @@ Products can use these in their own unit tests::
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import json
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from ai_platform_gateway.config import GatewayConfig, default_config
 from ai_platform_gateway.errors import NotSupported
@@ -25,6 +27,7 @@ from ai_platform_gateway.providers.base import (
 )
 from ai_platform_gateway.providers.registry import ProviderRegistry
 from ai_platform_gateway.retry import RetryPolicy
+from ai_platform_gateway.types import ToolCall
 
 Step = ProviderCompletion | ProviderEmbedding | BaseException | str
 
@@ -91,6 +94,28 @@ class NoEmbedProvider(FakeProvider):
 def completion(text: str, inp: int = 10, out: int = 5) -> ProviderCompletion:
     """A scripted completion step."""
     return ProviderCompletion(text=text, input_tokens=inp, output_tokens=out)
+
+
+def tool_call_completion(
+    *calls: tuple[str, Mapping[str, Any]] | ToolCall,
+    text: str = "",
+    extras: Mapping[str, Any] | None = None,
+    inp: int = 10,
+    out: int = 5,
+) -> ProviderCompletion:
+    """A scripted completion that asks for tools: ``("best_card", {"category": "dining"})``.
+
+    ``extras`` imitates provider data that must be echoed back (a thought signature).
+    """
+    made = tuple(
+        c if isinstance(c, ToolCall) else ToolCall(
+            id=f"call_{i}", name=c[0], arguments=dict(c[1]), raw_arguments=json.dumps(c[1]),
+            extras=dict(extras) if extras else None,
+        )
+        for i, c in enumerate(calls)
+    )  # fmt: skip
+    return ProviderCompletion(text=text, input_tokens=inp, output_tokens=out,
+                              finish_reason="tool_calls", tool_calls=made)  # fmt: skip
 
 
 GatewayFactory = Callable[..., Gateway]

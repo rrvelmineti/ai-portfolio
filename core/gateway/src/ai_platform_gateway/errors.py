@@ -95,6 +95,16 @@ class AllProvidersFailed(GatewayError):
         self.attempts = attempts
 
 
+class ToolLoopFailed(GatewayError):
+    """No provider produced a valid answer; ``restarts`` says why each attempt was dropped."""
+
+    def __init__(self, alias: str, restarts: list[tuple[str, str]]) -> None:
+        summary = "; ".join(f"{p}: {why}" for p, why in restarts)
+        super().__init__(f"tool loop failed for alias {alias!r}: {summary}")
+        self.alias = alias
+        self.restarts = restarts
+
+
 class GuardrailError(GatewayError):
     """A guardrail could not run (fail closed): the call was blocked, nothing was sent."""
 

@@ -136,6 +136,7 @@ class BedrockProvider(BaseProvider):
         return self._clients[timeout_s]
 
     def complete(self, request: CompletionRequest) -> ProviderCompletion:
+        self.reject_tools(request)
         inference: dict[str, Any] = {"maxTokens": request.max_tokens}
         if request.temperature is not None:
             inference["temperature"] = request.temperature

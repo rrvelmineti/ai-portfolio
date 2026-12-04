@@ -112,15 +112,17 @@ class GuardrailsGuard:
 
     # ------------------------------------------------------------------ helpers
     def _mask_message(self, session: MaskSession, message: Message) -> Message:
+        if message.role == "tool":  # a tool result is the product's own data, not user text
+            return message
         if isinstance(message.content, str):
-            return Message(role=message.role, content=session.mask(
-                message.content, config=self.config).masked_text)  # fmt: skip
+            return message.model_copy(update={"content": session.mask(
+                message.content, config=self.config).masked_text})  # fmt: skip
         parts = [
             TextPart(text=session.mask(p.text, config=self.config).masked_text)
             if isinstance(p, TextPart) else p
             for p in message.parts()
         ]  # fmt: skip
-        return Message(role=message.role, content=parts)
+        return message.model_copy(update={"content": parts})
 
     def _block_if_pii(self, texts: list[str]) -> None:
         found: set[str] = set()

@@ -142,3 +142,24 @@ def test_redactor_fails_closed(monkeypatch: pytest.MonkeyPatch) -> None:
                         lambda *a, **k: (_ for _ in ()).throw(GuardrailError("x")))  # fmt: skip
     with pytest.raises(GuardrailError):
         mask_call_content(CallContent(system="Ana Ruiz"))
+
+
+def test_tool_turns_keep_their_calls_and_tool_results_are_not_masked() -> None:
+    """A tool result is the product's own data; the assistant's tool calls must survive masking."""
+    from ai_platform_gateway.types import ToolCall
+
+    call = ToolCall(id="c1", name="best_card", arguments={"category": "dining"},
+                    raw_arguments='{"category": "dining"}', provider="gemini",
+                    extras={"extra_content": {"sig": "s"}})  # fmt: skip
+    messages = [
+        Message(role="user", content="Best card for dining? I am Ana Ruiz, SSN 536-22-8471."),
+        Message(role="assistant", content="", tool_calls=[call]),
+        Message(role="tool", tool_call_id="c1", content='{"best": "Ana Ruiz Card"}'),
+    ]
+    prepared = GuardrailsGuard().before_complete(
+        messages, None, pii="mask", injection="off", metadata={}
+    )
+    user, assistant, tool = prepared.messages
+    assert "536-22-8471" not in user.text()
+    assert assistant.tool_calls == [call]  # calls, ids and provider extras survive
+    assert tool.tool_call_id == "c1" and tool.text() == '{"best": "Ana Ruiz Card"}'

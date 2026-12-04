@@ -102,6 +102,26 @@ set_gateway(fake_gateway({"anthropic": FakeProvider("anthropic", [completion('{"
 
 These fakes don't use the network, SDKs or keys.
 
+## Tool calling
+
+```python
+from ai_platform_gateway import ToolSpec, run_tool_loop
+
+result = run_tool_loop(
+    "Which card is best for $500 of dining?",
+    tools=[ToolSpec(name="best_card", description="...", parameters={...JSON Schema...})],
+    execute=lambda call: run_my_tool(call.name, call.arguments),  # raise ToolError for a bad request
+    model="rewards-agent",
+)
+result.text, result.provider, result.tool_rounds, result.restarts, result.cost_usd
+```
+
+Every round of an attempt goes to one provider; if it fails, the question restarts from the beginning on
+the next provider (provider extras such as Gemini's thought signatures are never sent elsewhere). Arguments
+are validated against the schema: one corrective retry, then the attempt is dropped. Tests use
+`tool_call_completion(...)` with `FakeProvider`, or `ReplayProvider` for recorded real responses
+(`ai_platform_gateway.recorded`). See ADR 0035.
+
 ## Aliases and fallback (`src/ai_platform_gateway/models.yaml`)
 
 Routing is config, not code. The file has two sections:

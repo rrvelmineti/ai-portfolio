@@ -15,7 +15,7 @@ from ai_platform_gateway.errors import (
     ProviderUnavailable,
     error_from_status,
 )
-from ai_platform_gateway.types import Message
+from ai_platform_gateway.types import Message, ToolCall, ToolSpec
 
 
 @dataclass(frozen=True)
@@ -29,6 +29,8 @@ class CompletionRequest:
     temperature: float | None
     timeout_s: float
     json_mode: bool = False
+    tools: tuple[ToolSpec, ...] = ()
+    tool_choice: str = "auto"  # "auto" | "none" | "required"
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ class ProviderCompletion:
     input_tokens: int
     output_tokens: int
     finish_reason: str | None = None
+    tool_calls: tuple[ToolCall, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -97,6 +100,17 @@ class BaseProvider:
         """Raise ``NotSupported`` if the request contains images."""
         if any(m.has_images() for m in request.messages):
             raise NotSupported(f"{self.name} adapter does not accept images", provider=self.name)
+
+    def reject_tools(self, request: CompletionRequest) -> None:
+        """Raise ``NotSupported`` if the request uses tool calling (skips this entry)."""
+        if uses_tools(request):
+            raise NotSupported(f"{self.name} adapter does not support tool calling",
+                               provider=self.name)  # fmt: skip
+
+
+def uses_tools(request: CompletionRequest) -> bool:
+    """Whether the request offers tools or carries tool turns."""
+    return bool(request.tools) or any(m.role == "tool" or m.tool_calls for m in request.messages)
 
 
 def map_transport_error(exc: BaseException, provider: str) -> GatewayError | None:

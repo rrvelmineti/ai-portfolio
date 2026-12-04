@@ -29,6 +29,7 @@ models:
 aliases:
   main:    {kind: chat, fallback: [a/chat, b/chat, c/chat]}
   single:  {kind: chat, fallback: [a/chat]}
+  pair:    {kind: chat, fallback: [a/chat, b/chat]}
   nocost:  {kind: chat, fallback: [c/chat]}
   envmod:  {kind: chat, fallback: [d/chat]}
   vec:     {kind: embed, dimensions: 4, fallback: [a/embed, b/embed]}
