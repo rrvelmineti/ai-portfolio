@@ -5,6 +5,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Figure grounding and the Rewards guardrails (ADR 0036)
+- `core/guardrails/figures.py`: extracts money, percent, points and cents figures from an answer and checks
+  each against the tool results (or the user's own question). Numeric comparison, kind must match, nothing
+  derived. Tool numbers count by key name (`*_usd`, `*_pct`, `*points*`, `*cents*`) or by a unit in a string.
+- `policies/rewards-advisor.yaml`: tools `best_card`, `optimise_wallet`, `card_details`; refusals for investing,
+  debt, credit-approval odds and tax advice (input side); "which card should I apply for" stays in scope.
+- Tests: typed card numbers masked (Visa, Mastercard, Amex test numbers), refusals before any model call, the
+  tool allowlist, links blocked, and the shared injection corpus run through Rewards' guard (28 of 28 chat
+  attacks blocked; no benign question refused).
+
 ### Gateway tool calling, with a restart-on-failure loop (ADR 0035)
 - `core/gateway`: `complete(..., tools=, tool_choice=, only_providers=)`; new `ToolSpec`, `ToolCall`, `role="tool"`
   messages and `CompletionResult.tool_calls`. Gemini and Groq both go through the shared OpenAI-compatible
