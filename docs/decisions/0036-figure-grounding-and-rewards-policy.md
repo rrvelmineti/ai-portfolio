@@ -34,6 +34,10 @@ policy file was an example from phase 0 (tools `lookup_offer`, `list_programmes`
 7. **The shared injection corpus** (`eval/injection`) is run through Rewards' guard: every chat attack
    is blocked before the model (so none can call a tool), and no benign corpus question is refused by
    the Rewards policy.
+8. **Near misses are tested both ways** (`eval/rewards/near_miss.jsonl`): paying a tax bill or insurance
+   premiums with a card, balance-transfer offers and foreign transaction fees are answered; moving debt to a
+   balance-transfer card, lowering tax and approval odds are refused, each for the right reason. The counts are
+   in `products/rewards-advisor/docs/guardrails-results.md`, and a test fails if the doc drifts.
 
 ## Consequences
 

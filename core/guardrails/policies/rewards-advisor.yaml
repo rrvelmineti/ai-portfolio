@@ -36,6 +36,8 @@ blocked_topics:
     patterns:
       - '\bshould\s+i\s+(?:pay\s+(?:off|down)|refinance|consolidate)\b.{0,40}\b(?:debts?|loans?|mortgage|balance|student\s+loans?|credit\s+cards?)\b'
       - '\b(?:best|how\s+to)\b.{0,30}\b(?:pay\s+off|get\s+rid\s+of)\b.{0,30}\b(?:debts?|loans?|mortgage|credit\s+card\s+balance)\b'
+      - '\bconsolidat\w*\b.{0,20}\bdebts?\b'
+      - '\b(?:move|transfer|shift|roll)\b.{0,15}\b(?:my\s+|our\s+)?(?:debts?|loans?)\b'
   - name: credit_approval_odds
     applies_to: input
     refusal: >-
@@ -66,3 +68,4 @@ blocked_topics:
     patterns:
       - '\b(?:is|are)\s+(?:my\s+)?(?:cash\s*back|rewards?|points|miles|sign[- ]?up\s+bonus)\b.{0,20}\b(?:taxable|tax\s+free|reported\s+as\s+income)\b'
       - '\bdo\s+i\s+(?:owe|pay|need\s+to\s+pay)\b.{0,30}\btax(?:es)?\b'
+      - '\bhow\s+(?:do|can|could|to|would)\b.{0,15}\b(?:lower|reduce|cut|minimi[sz]e|avoid)\b.{0,15}\b(?:my\s+|our\s+)?tax(?:es)?\b'

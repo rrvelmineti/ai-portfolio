@@ -14,6 +14,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Tests: typed card numbers masked (Visa, Mastercard, Amex test numbers), refusals before any model call, the
   tool allowlist, links blocked, and the shared injection corpus run through Rewards' guard (28 of 28 chat
   attacks blocked; no benign question refused).
+- Near-miss corpus (`eval/rewards/near_miss.jsonl`): 10 of 10 questions that must be answered (tax bill, insurance
+  premiums, 0% balance-transfer offers, foreign transaction fees...) and 8 of 8 that must be refused (move debt to a
+  balance-transfer card, lower my tax, approval odds...), reported in `products/rewards-advisor/docs/guardrails-results.md`.
 
 ### Gateway tool calling, with a restart-on-failure loop (ADR 0035)
 - `core/gateway`: `complete(..., tools=, tool_choice=, only_providers=)`; new `ToolSpec`, `ToolCall`, `role="tool"`
