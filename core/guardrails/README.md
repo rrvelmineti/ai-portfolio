@@ -191,6 +191,25 @@ blocked_topics:
 A match raises `PolicyViolation(topic, refusal)`, which the product shows to the user,
 and is audited as `guardrail.policy_blocked`. Examples are in `policies/`.
 
+## Figure grounding (`figures.py`, ADR 0036)
+
+A product that answers with numbers can check them against what its tools returned:
+
+```python
+from ai_platform_guardrails.figures import check_figures
+
+check = check_figures(answer, tool_results, question=user_question)
+if not check.ok:
+    ...  # check.unsupported lists the figures no tool returned (repair once, then block)
+```
+
+Money, percentages, points/miles and cents are compared as numbers (`60` = `60.00`) and by kind (`$6` is not
+`6%`). A number in a tool result counts when its key names the unit (`reward_usd`, `rate_pct`,
+`earn_points_per_dollar`, `cents_per_point`) or when it sits in a string written with its unit (`"$95"`).
+Figures the user typed in the question may be echoed. Nothing is rounded or derived, so tools should return
+the margins and gains themselves. The Rewards policy (`policies/rewards-advisor.yaml`) and its near-miss
+corpus (`eval/rewards/near_miss.jsonl`) show how a product's refusals are tested both ways.
+
 ## Human approval
 
 - `require_approval(action, payload_summary)` creates a pending row in
