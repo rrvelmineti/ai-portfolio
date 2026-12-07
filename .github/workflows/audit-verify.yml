@@ -61,7 +61,7 @@ jobs:
 
       # The head of every chain, outside the database, for the next run to check against.
       - name: Publish the head hashes
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: audit-heads
           path: heads.json
