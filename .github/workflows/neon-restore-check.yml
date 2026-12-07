@@ -54,7 +54,7 @@ jobs:
 
       - name: Keep the result
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: neon-restore
           path: ${{ runner.temp }}/neon-restore.md

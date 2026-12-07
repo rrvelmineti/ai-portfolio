@@ -197,7 +197,7 @@ jobs:
 
       - name: Keep the coverage total for the badge job
         if: matrix.profile == 'full' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-total
           path: ${{ runner.temp }}/coverage.json
@@ -389,7 +389,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: coverage-total
           path: cov
