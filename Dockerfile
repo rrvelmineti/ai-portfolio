@@ -14,9 +14,9 @@
 # (.github/dependabot.yml). python:3.12-slim = Debian 13 "trixie", Python 3.12.16
 # (2026-11-24). Keep the builder and runtime digests identical.
 
-FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af AS uv
 
-FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS builder
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
 # full (default) or light: the 512 MB profile, no local models (ADR 0008)
 ARG RUNTIME_PROFILE=full
 COPY --from=uv /uv /usr/local/bin/uv
@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
     RUNTIME_PROFILE="$RUNTIME_PROFILE" bash scripts/build_runtime.sh
 
-FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b AS runtime
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
 # Debian security fixes published after the base image was built, and no pip at runtime
 # (the app's venv doesn't need it; it only adds attack surface).
 RUN apt-get update \
